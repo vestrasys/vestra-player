@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
-import { readdir, readFile, realpath, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { readdir, realpath, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Tools } from "@vestra-player/sdk";
-import { extensionOf, imageInfo, imageProblem } from "./images.ts";
+import { extensionOf, imageInfo, imageProblem, readLimited } from "./images.ts";
 import { baseName, HOST_RULES, localFile, type PathRules } from "./local-path.ts";
 
 /** Limits and delays; tests shorten them. */
@@ -336,8 +336,8 @@ export class CoverCache {
     const scaled = await this.#extract(path, "0:v:0", key, signal);
     if (scaled) return scaled;
     try {
-      if ((await stat(path)).size > 16 * 1024 * 1024) return null;
-      return await this.#store(await readFile(path), key);
+      const bytes = await readLimited(path, 16 * 1024 * 1024);
+      return bytes && (await this.#store(bytes, key));
     } catch {
       return null;
     }

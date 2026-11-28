@@ -276,6 +276,29 @@ test("the type check runs under the permission model: it reads the project and t
   assert.equal((await toolchain.pack(session, "local.demo", "")).ok, true);
 });
 
+test("a dangling link planted at the session's tsconfig.json is not followed when the settings are written", async (t) => {
+  const { data, session, toolchain } = await setup();
+  await toolchain.scaffold(session, { name: "demo" }, "");
+  const target = path.join(data, "outside-target.json");
+  const config = path.join(session.dir, "tsconfig.json");
+  await fs.rm(config, { force: true });
+  try {
+    await fs.symlink(target, config, "file");
+  } catch (error) {
+    // Windows without Developer Mode cannot create symbolic links.
+    if (error.code === "EPERM") return t.skip("cannot create symbolic links here");
+    throw error;
+  }
+  await toolchain.typecheck(session, "local.demo").catch(() => {});
+  await assert.rejects(fs.access(target), { code: "ENOENT" }, "the write followed the link");
+  assert.equal((await fs.lstat(config)).isSymbolicLink(), true);
+  // An existing settings file is kept, as before.
+  await fs.rm(config);
+  await fs.writeFile(config, "{}\n");
+  await toolchain.typecheck(session, "local.demo").catch(() => {});
+  assert.equal(await fs.readFile(config, "utf8"), "{}\n");
+});
+
 test("a tool call is cancelled with its signal", async () => {
   const { session, toolchain } = await setup();
   await toolchain.scaffold(session, { name: "demo" }, "");
