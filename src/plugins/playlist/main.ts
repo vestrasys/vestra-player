@@ -1,4 +1,4 @@
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type {
   Command,
@@ -27,9 +27,9 @@ import {
   decodeList,
   formatList,
   LIST_ENTRY_LIMIT,
-  LIST_SIZE_LIMIT,
   listName,
   parseList,
+  readList,
   savePath,
   writeAtomic,
 } from "./listfile.ts";
@@ -541,8 +541,9 @@ export default async function activate(plugin: Plugin, options: Partial<Options>
       if (!LIST_FILES.has(ext)) return queue.notice("Unsupported list format");
       let parsed;
       try {
-        if ((await stat(path)).size > LIST_SIZE_LIMIT) return queue.notice("Cannot open the list: the file is larger than 16 MB");
-        parsed = parseList(decodeList(await readFile(path), ext), ext, dirname(path));
+        const bytes = await readList(path);
+        if (!bytes) return queue.notice("Cannot open the list: the file is larger than 16 MB");
+        parsed = parseList(decodeList(bytes, ext), ext, dirname(path));
       } catch (error) {
         return queue.notice("Cannot open the list: {}", [fitName(errorText(error))]);
       }

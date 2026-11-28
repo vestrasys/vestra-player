@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AssetCheck } from "./index-format.ts";
 import { get, type Fetch } from "./net.ts";
@@ -81,10 +81,19 @@ export class Icons {
     const known = this.#known.get(key);
     if (known !== undefined) return known === "pending" ? null : known;
     try {
-      const stat = statSync(file);
-      if (stat.size > MAX_ICON) throw new Error("too large");
+      // Size, date and bytes all come from one open handle.
+      const fd = openSync(file, "r");
+      let stat, bytes;
+      try {
+        stat = fstatSync(fd);
+        if (stat.size > MAX_ICON) throw new Error("too large");
+        bytes = readFileSync(fd);
+      } finally {
+        closeSync(fd);
+      }
+      if (bytes.length > MAX_ICON) throw new Error("too large");
       const base = join(this.#dir, digest(`${file}\n${stat.size}\n${stat.mtimeMs}`));
-      return this.#store(key, base, readFileSync(file), false);
+      return this.#store(key, base, bytes, false);
     } catch {
       this.#known.set(key, null);
       return null;

@@ -3,8 +3,14 @@
 ## Reporting a vulnerability
 
 Report vulnerabilities privately through GitHub's private vulnerability
-reporting: the repository's **Security** tab ▸ **Report a vulnerability**.
+reporting: <https://github.com/vestrasys/vestra-player/security/advisories/new>
+(the repository's **Security** tab ▸ **Report a vulnerability**).
 Please do not open a public issue for a vulnerability.
+
+We aim to respond to a report within 7 days. We work on the fix in the
+private advisory, and publish the advisory, crediting the reporter unless
+they ask otherwise, once a release with the fix is out. Please keep the
+details private until then.
 
 ## Supported versions
 

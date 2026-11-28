@@ -257,7 +257,7 @@ export class Toolchain {
       const root = path.join(this.dataDir, "node_modules");
       const stamp = path.join(root, "vestra-ai-toolchain.json");
       const want = JSON.stringify({ sdk: this.sdkVersion, digest: await digest(path.join(this.sdk, "package.json")) });
-      if (existsSync(stamp) && (await fs.readFile(stamp, "utf8")) === want) return;
+      if ((await fs.readFile(stamp, "utf8").catch(() => null)) === want) return;
       await fs.rm(root, { recursive: true, force: true });
       for (const [from, to] of [
         [this.sdk, "@vestra-player/sdk"],
@@ -334,7 +334,11 @@ export class Toolchain {
   private async prepare(session: SessionPaths): Promise<string> {
     await this.mirror();
     const config = path.join(session.dir, "tsconfig.json");
-    if (!existsSync(config)) await fs.writeFile(config, `${json(TSCONFIG)}\n`);
+    // "wx" (O_CREAT | O_EXCL) fails on anything already there, a symbolic link
+    // included, so a link planted in the session folder cannot redirect this write.
+    await fs.writeFile(config, `${json(TSCONFIG)}\n`, { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "EEXIST") throw error;
+    });
     const tmp = path.join(session.dir, "tmp", randomBytes(4).toString("hex"));
     await fs.mkdir(tmp, { recursive: true });
     return fs.realpath(tmp);

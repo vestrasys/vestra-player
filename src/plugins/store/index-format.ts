@@ -319,6 +319,6 @@ export function replayed(seen: Seen | undefined, next: RepoIndex): string | null
   }
   const now = new Set(next.revoked.map(revocationId));
   const lost = seen.revoked.find((r) => !now.has(r));
-  if (lost) return `revoked ${lost.replace("\n", " ")}`;
+  if (lost) return `revoked ${lost.replace(/\s+/g, " ")}`;
   return null;
 }

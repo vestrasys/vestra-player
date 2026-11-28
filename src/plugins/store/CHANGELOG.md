@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hardening (code scanning): the log line about a revocation that left the official index replaces every whitespace run in the version range with one space (it replaced only the first newline). An installed plugin’s icon is read through the handle its size and date were checked on. Who must change: nobody.
+
 ## 0.3.4
 
 - No late write to the settings page (ruling 2026-11-22): the automatic repository check runs from the store's own timers, work the player does not see, so it can meet an idle stop, and a `settings.set` it caused could leave just before the player stopped the plugin and be dropped. The Options ▸ Plugins ▸ Plugin Store page now writes nothing because of an automatic check: its repository notes keep what they showed and catch up at the next pass something else causes (an action on the page, the store window). The check itself, the store window, updates and revocations are unchanged. A test checks that an automatic check sends no `settings.set`. Who must change: nobody.

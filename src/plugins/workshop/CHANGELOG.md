@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hardening (code scanning): the session’s fixed `tsconfig.json` is created with `wx` (exclusive create), so a symbolic link left at that path in the session folder is never followed to write outside it; an existing file is kept as before. The toolchain stamp is read without a separate existence check. Who must change: nobody.
+
 ## 2.2.52
 
 - The vendored SDK is 1.11.5 (`npm run vendor:sdk`): `MotionEngine` gains `"apple"` (Apple's frame interpolation on macOS) and `TestHost.appleMotion`, so the documentation tree, the types the AI's tools check against and `llms.txt` know the Apple engine. Who must change: nobody.

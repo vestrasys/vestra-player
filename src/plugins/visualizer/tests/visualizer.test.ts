@@ -6,7 +6,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { HostError, TestHost, startPlugin } from "@vestra-player/sdk/testing";
 import { albumLine, CoverCache, fileName, folderCover, limits, parseProbe } from "../covers.ts";
-import { imageInfo, imageProblem } from "../images.ts";
+import { imageInfo, imageProblem, readLimited } from "../images.ts";
 import { isUrl, localFile } from "../local-path.ts";
 import { NOT_IMAGE, TOO_LARGE, UNREADABLE } from "../logo.ts";
 import activate, { loadingName, PAGE_ID } from "../main.ts";
@@ -117,6 +117,13 @@ test("images: PNG and JPEG sizes from their headers; limits", () => {
   assert.equal(imageProblem(png(5000, 100)), "size");
   assert.equal(imageProblem(jpeg(100, 4097)), "size");
   assert.equal(imageProblem(Buffer.from("not an image")), "type");
+});
+
+test("images: readLimited checks the size on the handle it reads from", async () => {
+  const file = join(folder({ "a.png": png(64, 64) }), "a.png");
+  assert.deepEqual(await readLimited(file, 1024 * 1024), readFileSync(file));
+  assert.equal(await readLimited(file, 10), null, "larger than the limit");
+  await assert.rejects(readLimited(join(scratch, "missing.png"), 1024), { code: "ENOENT" });
 });
 
 test("tags: any case, stream tags for Ogg, album · year; folder cover order; names", () => {

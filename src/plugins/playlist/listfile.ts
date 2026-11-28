@@ -1,4 +1,5 @@
 import { renameSync, writeFileSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { extensionOf } from "./media.ts";
@@ -15,6 +16,22 @@ export type ListEntry = {
 
 export const LIST_SIZE_LIMIT = 16 * 1024 * 1024;
 export const LIST_ENTRY_LIMIT = 20_000;
+
+/**
+ * The bytes of a list file, or `null` when it is larger than `limit`. The size
+ * is checked on the open handle the bytes are then read from, not by a
+ * separate `stat` of the path.
+ */
+export async function readList(path: string, limit = LIST_SIZE_LIMIT): Promise<Buffer | null> {
+  const handle = await open(path, "r");
+  try {
+    if ((await handle.stat()).size > limit) return null;
+    const bytes = await handle.readFile();
+    return bytes.length > limit ? null : bytes;
+  } finally {
+    await handle.close();
+  }
+}
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
