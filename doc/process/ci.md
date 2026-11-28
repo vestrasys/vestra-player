@@ -15,7 +15,11 @@ This document only describes how it actually runs now. The check commands match 
 | `_static.yml` | Reusable: all static checks on ubuntu; the gate for Windows/macOS. The plugin tests also record the property values the plugins send to their Slint views (artifact `ui-record`, output `ui_record`; see "Recorded plugin props" below) |
 | `_build-test.yml` | Reusable (`os`): clippy and test for the whole `src/host` workspace; Windows also runs rustdoc. `ui-record` also checks the recorded plugin props; `ui-only` runs only that check |
 | `_package.yml` | Reusable (`os`, `artifact`, `reuse-host`): release build, or with `reuse-host` the host binary of a published release with the same host input hash (no toolchain, cargo build or cargo about) → `src/packaging/bundle-*.mjs` (including the license check) → upload installers → this platform's `host.json` entry (artifact `host-<artifact>-<os>`) → headless smoke test |
-| `_audit.yml` | Reusable: `cargo deny check advisories` |
+| `_audit.yml` | Reusable: `cargo deny check advisories` (src/host/Cargo.lock) and `osv-scanner` on the npm lockfiles (`src/`, `src/plugins/workshop/`; exceptions in `osv-scanner.toml`) |
+| `.github/workflows/codeql.yml` | CodeQL (advanced setup, `security-extended`, config `.github/codeql/codeql-config.yml`): actions and javascript-typescript on ubuntu, rust on windows-2022 (cfg(windows) code), all `build-mode: none`; push to main, every pull request, Mondays, manual. Results in the Security tab |
+| `.github/workflows/scorecard.yml` | OpenSSF Scorecard: push to main, Mondays, manual; SARIF to code scanning, result published to the OpenSSF API |
+| `.github/workflows/dependency-review.yml` | Pull requests: fails on a new or updated dependency with a known high/critical vulnerability (licenses are cargo deny's and `npm run licenses`'). Not part of `ci-ok` (ci.yml has no pull_request trigger) |
+| `.github/dependabot.yml` | Weekly grouped version updates for the actions and `src/` npm (not the SDK, not cargo, not the workshop's vendored pins); security updates are on in the settings |
 | `.github/actions/setup-rust` | Installs the toolchain from `rust-toolchain.toml`; `Swatinem/rust-cache`, saved only on main (and not by the `ui-only` job, which builds only part of the workspace) |
 | `.github/actions/setup-node` | Node 26 + npm cache; `npm ci` in `src/` and in each plugin with a lockfile (workshop) |
 | `.github/actions/setup-libmpv` | Uses the job token to download the dependency packages from this repository's `deps-*` release as listed in `src/packaging/deps.json`, verifies SHA-256, caches, extracts. Sets `MPV_LIBRARY_DIR` (read by rsmpv-sys's build.rs) and `VESTRA_DEPS_DIR` (read by the packaging scripts). On macOS also sets the rpath (test programs use it to find `@rpath/libmpv.2.dylib`); on Windows adds the DLL directory to PATH |
@@ -40,7 +44,7 @@ plan [ubuntu]  changed paths → docs_only, host, lock, run_windows, run_macos
 │             licenses · test:sdk · plugins:build · plugin -- test <plugins> · sdk:sync-slint
 │             (plugin tests with VESTRA_UI_RECORD → artifact ui-record)
 │             git working tree unchanged
-├─ audit [ubuntu]  (ci.yml only; lock: Cargo.lock / deny.toml changed)  non-blocking, failure only gives a warning
+├─ audit [ubuntu]  (ci.yml only; lock: Cargo.lock / deny.toml / an npm lockfile / osv-scanner.toml changed)  non-blocking, failure only gives a warning
 │
 ├─ windows [windows-2022, 2x]  needs static, if run_windows
 │    clippy -D warnings · cargo test --workspace · recorded plugin props (if ui_record) · cargo doc -D warnings

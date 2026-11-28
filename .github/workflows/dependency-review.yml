@@ -1,0 +1,36 @@
+# New or updated dependencies in a pull request (src/host/Cargo.lock, the
+# package-lock.json files, the workflows' actions): fails on a known
+# vulnerability of high or critical severity. Licenses are not checked here:
+# cargo deny (_static.yml) and `npm run licenses` already enforce the
+# player's license policy. Needs the dependency graph (on by default for
+# public repositories). The summary is in the job summary, not a comment.
+#
+# A workflow of its own, not a job of ci.yml: ci.yml runs on push only (one
+# run per push) and this action needs the pull_request event's base and head.
+# So it is not part of ci-ok; make `dependency-review` a required check
+# separately if it should block a merge. The same action and version as the
+# SDK repository.
+name: dependency-review
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: dependency-review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+          license-check: false
+          comment-summary-in-pr: never

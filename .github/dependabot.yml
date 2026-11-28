@@ -1,0 +1,34 @@
+# Dependabot version updates, one grouped pull request per ecosystem per
+# week at most (security updates are switched on in the repository settings
+# and are not limited by this file). The same layout as the SDK repository.
+# Cargo is left out: Rust updates are deliberate (cargo deny, the pinned
+# toolchain) and RustSec advisories come from _audit.yml. The workshop
+# plugin's npm packages are left out too: they are exact pins bundled into
+# vendor/ (npm run vendor:pi / vendor:sdk), so a bump is a re-vendor.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /src
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # The SDK version moves with the SDK's own releases (test:sdk and the
+      # strict SDK agreement), not as a bot bump.
+      - dependency-name: "@vestra-player/sdk"
+      # A new TypeScript major is a decision of its own.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

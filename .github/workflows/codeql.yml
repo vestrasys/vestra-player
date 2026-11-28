@@ -1,0 +1,73 @@
+# CodeQL code scanning (the security-extended queries; configuration in
+# .github/codeql/codeql-config.yml) of the host (Rust), the runtime, plugins
+# and scripts (JavaScript and TypeScript) and of the GitHub Actions
+# workflows. Results go to the repository's code scanning alerts (Security
+# tab) and, on a pull request, to its checks and annotations. CodeQL is free
+# for public repositories; this workflow is the "advanced setup" (default
+# setup cannot analyse Rust), so CodeQL's "default setup" must stay off.
+#
+# Nothing is built (build-mode: none). Rust is analysed on Windows: the
+# extractor resolves cfg() for the runner's own target, and most of the
+# platform code is cfg(windows) (Linux would skip it; cfg(target_os =
+# "macos") code is not analysed either way). The pinned toolchain
+# (rust-toolchain.toml) plus rust-src lets it resolve the standard library
+# and the crates in src/host/Cargo.lock.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  # Every pull request, whatever it changes, so every merged commit has been
+  # analysed (Scorecard SAST counts the merged pull requests with a run).
+  pull_request:
+  schedule:
+    - cron: "47 3 * * 1" # Mondays 03:47 UTC: new queries on unchanged code
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  analyze:
+    name: ${{ matrix.language }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            os: ubuntu-24.04
+            timeout: 15
+          - language: javascript-typescript
+            os: ubuntu-24.04
+            timeout: 30
+          - language: rust
+            os: windows-2022
+            timeout: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.language == 'rust'
+        uses: ./.github/actions/setup-rust
+        with:
+          cache: "false"
+      - name: rust-src (the standard library's source, for the extractor)
+        if: matrix.language == 'rust'
+        shell: bash
+        run: rustup component add rust-src
+      - uses: github/codeql-action/init@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config-file: ./.github/codeql/codeql-config.yml
+      - uses: github/codeql-action/analyze@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
+        with:
+          category: /language:${{ matrix.language }}
