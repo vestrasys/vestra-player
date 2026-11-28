@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security: bundled undici upgraded to 8.12.4 (was 8.10.2; npm `overrides` in `package.json`, pi stays 1.4.0, `npm run vendor:pi`). Fixes GHSA-2m5v-pch6-74hx (TLS certificate validation bypass through dropped `tls` options in `Agent`), GHSA-qrxm-fqhp-jwvm, GHSA-xjj6-f33q-929c, GHSA-4w7w-5xrc-9h26, GHSA-55wc-3pg8-jfw6, GHSA-4qv8-2p9j-2685, GHSA-9fm3-97px-rjf6 and GHSA-f72v-6w45-q472 (8.12.2), and GHSA-mqg3-3v4r-cm32, GHSA-7xg3-fphp-28hg, GHSA-5rm8-gv32-r954, GHSA-9v6h-8rgp-m69f, GHSA-3g9m-rv3r-w5w2 and GHSA-r4pc-4jcp-7pqc (8.12.4). The bundle installs undici's `Agent` as the global dispatcher, so the AI's requests to the model APIs go through it. Who must change: nobody.
 - Hardening (code scanning): the session’s fixed `tsconfig.json` is created with `wx` (exclusive create), so a symbolic link left at that path in the session folder is never followed to write outside it; an existing file is kept as before. The toolchain stamp is read without a separate existence check. Who must change: nobody.
 
 ## 2.2.52
