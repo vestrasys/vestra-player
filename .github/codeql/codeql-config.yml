@@ -1,0 +1,19 @@
+# CodeQL configuration (.github/workflows/codeql.yml).
+name: vestra-player
+
+# The default queries plus the extended security suite (more queries, a few
+# more false positives).
+queries:
+  - uses: security-extended
+
+# Everything in the repository (the host, runtime, plugins, scripts, tests,
+# packaging, and the workflows for the actions analysis) except installed,
+# built and vendored files. The workshop plugin's vendor/ is third-party code
+# copied in by its vendor scripts (npm run vendor:pi / vendor:sdk); its
+# advisories come from osv-scanner on the lockfile (_audit.yml), not CodeQL.
+paths-ignore:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/target/**"
+  - src/plugins/workshop/vendor
+  - .cache

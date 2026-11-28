@@ -1,0 +1,19 @@
+# osv-scanner configuration (CI: .github/workflows/_audit.yml passes it with
+# --config). osv-scanner fails on any known vulnerability or malicious
+# package in src/package-lock.json and src/plugins/workshop/package-lock.json
+# (nightly.yml blocks on it; ci.yml only warns).
+#
+# A reviewed exception, when a fixed version cannot be used yet and the
+# vulnerable code is not reachable in a harmful way, goes here with a reason
+# and an expiry date (after which the scan fails again). Never add a MAL-
+# (malicious package) id: remove the package instead.
+
+# minimatch 10.2.6, a dependency of @earendil-works/pi-coding-agent 1.4.0
+# (workshop): denial of service through brace/glob expansion. The workshop's
+# vendored pi bundle replaces minimatch with a stub (STUBS in
+# src/plugins/workshop/tests/vendor-pi.mjs), so the package is in the
+# lockfile but not in the plugin.
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-02-28
+reason = "minimatch 10.2.6 via pi-coding-agent 1.4.0: stubbed out of the workshop's vendor/pi bundle, never shipped. Remove when pi depends on minimatch >= 11.0.1."

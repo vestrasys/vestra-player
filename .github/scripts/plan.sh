@@ -59,7 +59,7 @@ has() { [ "$all" = true ] || printf '%s\n' "$files" | grep -Eq "$1"; }
 # changes test everything they could affect. Keep in step with the `paths`
 # of ci-macos.yml.
 host=false; has '^(src/host/|src/runtime/|src/package(-lock)?\.json$|rust-toolchain\.toml$|\.gitattributes$|\.github/)' && host=true
-lock=false; has '^(src/host/Cargo\.lock|src/host/deny\.toml|\.github/workflows/_audit\.yml)$' && lock=true
+lock=false; has '^(src/host/Cargo\.lock|src/host/deny\.toml|src/(plugins/[^/]+/)?package-lock\.json|osv-scanner\.toml|\.github/workflows/_audit\.yml)$' && lock=true
 # A built-in plugin's README / CHANGELOG ship in its package, so a change
 # under src/plugins/ is never docs only: static runs that plugin's tests.
 # src/release.json (the player release version, which only the packages and

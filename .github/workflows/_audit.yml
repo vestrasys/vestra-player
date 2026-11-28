@@ -1,6 +1,9 @@
-# RustSec advisories (cargo-deny). Separate from _static: a new advisory can
-# appear any day without a change here, so ci.yml runs it only when Cargo.lock
-# or deny.toml changes and nightly.yml runs it every day.
+# Known vulnerabilities in the dependencies: RustSec advisories in
+# src/host/Cargo.lock (cargo-deny) and OSV advisories, malicious packages
+# included, in the npm lockfiles (osv-scanner). Separate from _static: a new
+# advisory can appear any day without a change here, so ci.yml runs it only
+# when a lockfile or its configuration changes and nightly.yml runs it every
+# day.
 name: audit
 
 on:
@@ -8,7 +11,7 @@ on:
     inputs:
       blocking:
         description: >
-          Fail the job on an advisory. ci.yml passes false (the advisory is
+          Fail the jobs on an advisory. ci.yml passes false (the advisory is
           reported as a warning and does not block the branch); nightly blocks.
         type: boolean
         default: true
@@ -40,3 +43,32 @@ jobs:
       - name: Report a non-blocking advisory
         if: steps.deny.outcome == 'failure'
         run: echo "::warning title=RustSec advisory::cargo deny check advisories failed; see the step log. nightly.yml fails on it."
+
+  # The npm lockfiles: the runtime's (src/, the SDK and dev tooling) and the
+  # workshop plugin's, whose packages are bundled into the plugin
+  # (vendor/pi). Cargo.lock is left to cargo deny above (the same RustSec
+  # data; exceptions live in deny.toml). Fails on any match, whatever the
+  # severity; a reviewed exception goes into osv-scanner.toml with a reason
+  # and an expiry date. The same scanner and version as the SDK repository.
+  osv-scanner:
+    name: osv-scanner (npm)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: osv-scanner
+        id: osv
+        continue-on-error: ${{ !inputs.blocking }}
+        uses: docker://ghcr.io/google/osv-scanner@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0 # v2.7.0
+        with:
+          args: >-
+            scan source --config osv-scanner.toml
+            --lockfile src/package-lock.json
+            --lockfile src/plugins/workshop/package-lock.json
+      - name: Report a non-blocking advisory
+        if: steps.osv.outcome == 'failure'
+        run: echo "::warning title=OSV advisory::osv-scanner found a known vulnerability in an npm lockfile; see the step log. nightly.yml fails on it."
