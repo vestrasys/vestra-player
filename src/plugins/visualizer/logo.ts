@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import type { ImageRef, Plugin } from "@vestra-player/sdk";
-import { extensionOf, imageInfo, imageProblem, MAX_IMAGE_BYTES } from "./images.ts";
+import { extensionOf, imageInfo, imageProblem, MAX_IMAGE_BYTES, readLimited } from "./images.ts";
 import type { SettingsStore } from "./settings.ts";
 
 export const TOO_LARGE = "Image too large (max 4096×4096, 16 MB)";
@@ -68,11 +68,12 @@ export class Logo {
     }
     let bytes: Buffer;
     try {
-      if ((await stat(picked)).size > MAX_IMAGE_BYTES) {
+      const read = await readLimited(picked, MAX_IMAGE_BYTES);
+      if (!read) {
         this.#osd(TOO_LARGE);
         return false;
       }
-      bytes = await readFile(picked);
+      bytes = read;
     } catch {
       this.#osd(CANNOT_READ);
       return false;

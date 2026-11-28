@@ -1,6 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import { decodeList, LIST_ENTRY_LIMIT, LIST_SIZE_LIMIT, parseList } from "./listfile.ts";
+import { decodeList, LIST_ENTRY_LIMIT, parseList, readList } from "./listfile.ts";
 import { AUDIO, extensionOf, folderError, isMedia, isPackage, LIST_FILES, scanFolder, VIDEO } from "./media.ts";
 import type { NoticeText, ReadFailure, Texts } from "./notices.ts";
 import { type Entry, type Problems, problemClauses } from "./queue.ts";
@@ -125,15 +125,12 @@ export async function weblocUrl(path: string): Promise<string | null> {
   const text = bytes.toString("utf8");
   const match = /<key>URL<\/key>\s*<string>([^<]*)<\/string>/.exec(text);
   if (!match) return null;
-  const url = match[1]!
-    .trim()
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'");
+  // One pass, so `&amp;lt;` stays `&lt;`.
+  const url = match[1]!.trim().replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => ENTITIES[name]!);
   return HTTP.test(url) ? url : null;
 }
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 /**
  * A15: the dropped paths as list entries, in the file manager's order, each expanded:
@@ -163,12 +160,13 @@ export async function expandDrop(paths: readonly string[], options: { signal?: A
     }
     const ext = extensionOf(path);
     if (LIST_FILES.has(ext)) {
-      if ((info?.size ?? 0) > LIST_SIZE_LIMIT) {
-        out.failed.push({ name, failure: { reason: "large" } });
-        continue;
-      }
       try {
-        const parsed = parseList(decodeList(await readFile(path), ext), ext, dirname(path));
+        const bytes = await readList(path);
+        if (!bytes) {
+          out.failed.push({ name, failure: { reason: "large" } });
+          continue;
+        }
+        const parsed = parseList(decodeList(bytes, ext), ext, dirname(path));
         const entries = parsed.entries.slice(0, LIST_ENTRY_LIMIT);
         out.skipped += parsed.skipped + parsed.entries.length - entries.length;
         for (const entry of entries)

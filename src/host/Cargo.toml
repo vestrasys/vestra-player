@@ -42,7 +42,7 @@ i-slint-core = { version = "=1.18.1", default-features = false }
 rfd = "0.17.2"
 base64 = "=0.22.1"
 sha2 = "=0.10.9"
-url = "=2.5.8"
+url = "=2.5.9"
 subtp = "=0.2.0"
 tempfile = "=3.27.0"
 # Installation instances (store proposal §1): GUID v4.

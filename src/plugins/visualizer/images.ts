@@ -1,6 +1,24 @@
+import { open } from "node:fs/promises";
+
 /** What the player accepts for a runtime image (ImageRef). */
 export const MAX_IMAGE_BYTES = 16 * 1024 * 1024;
 export const MAX_IMAGE_SIDE = 4096;
+
+/**
+ * The bytes of a file, or `null` when it is larger than `limit`. The size is
+ * checked on the open handle the bytes are then read from, not by a separate
+ * `stat` of the path.
+ */
+export async function readLimited(path: string, limit: number): Promise<Buffer | null> {
+  const handle = await open(path, "r");
+  try {
+    if ((await handle.stat()).size > limit) return null;
+    const bytes = await handle.readFile();
+    return bytes.length > limit ? null : bytes;
+  } finally {
+    await handle.close();
+  }
+}
 
 export type ImageInfo = { type: "png" | "jpeg"; width: number; height: number };
 

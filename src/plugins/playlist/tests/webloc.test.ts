@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { binaryPlistUrl, weblocUrl } from "../drop.ts";
+import { binaryPlistUrl, expandDrop, weblocUrl } from "../drop.ts";
+import { readList } from "../listfile.ts";
 
 // Made once on macOS with `plutil -convert binary1` from the XML shown beside each.
 const BINARY = {
@@ -68,6 +69,8 @@ test("weblocUrl: XML and binary files; only HTTP(S) links are taken", async () =
   try {
     const files: [string, string | Buffer, string | null][] = [
       ["xml.webloc", xml("<key>URL</key><string> https://example.org/watch?a=1&amp;b=2&lt;3 </string>"), "https://example.org/watch?a=1&b=2<3"],
+      // Entities decode in one pass: an escaped entity stays an entity.
+      ["xml-escaped.webloc", xml("<key>URL</key><string>https://example.org/?q=&amp;lt;b&amp;gt;&amp;amp;&amp;quot;&amp;apos;&quot;&apos;&gt;</string>"), "https://example.org/?q=&lt;b&gt;&amp;&quot;&apos;\"'>"],
       ["xml-file.webloc", xml("<key>URL</key><string>file:///etc/hosts</string>"), null],
       ["xml-none.webloc", xml("<key>Title</key><string>x</string>"), null],
       ["ascii.webloc", bytes("ascii"), "https://www.example.com/watch?v=abc&t=10"],
@@ -79,6 +82,26 @@ test("weblocUrl: XML and binary files; only HTTP(S) links are taken", async () =
       await writeFile(join(root, name), content);
       assert.equal(await weblocUrl(join(root, name)), expected, name);
     }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("readList: the size limit is checked on the handle the bytes come from", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vestra-readlist-"));
+  try {
+    const path = join(root, "list.m3u8");
+    const list = "#EXTM3U\nhttps://example.org/a.mp4\n";
+    await writeFile(path, list);
+    assert.equal((await readList(path, 1024))?.toString("utf8"), list);
+    assert.equal(await readList(path, 10), null, "larger than the limit");
+    await assert.rejects(readList(join(root, "missing.m3u8")), { code: "ENOENT" });
+    // A dropped list over the limit (16 MB) is refused as large, without being parsed.
+    const big = join(root, "big.m3u");
+    await writeFile(big, Buffer.alloc(16 * 1024 * 1024 + 1, 0x20));
+    const dropped = await expandDrop([path, big]);
+    assert.deepEqual(dropped.entries.map((e) => e.source), ["https://example.org/a.mp4"]);
+    assert.deepEqual(dropped.failed, [{ name: "big.m3u", failure: { reason: "large" } }]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
