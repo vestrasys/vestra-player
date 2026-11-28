@@ -339,6 +339,7 @@ export const WORKERS = [
       "player.setLoop",
       "player.setAudioDevice",
       "player.step",
+      "player.seekSubtitle",
       // api/processing_video.rs
       "processing.replace",
       "processing.operation",

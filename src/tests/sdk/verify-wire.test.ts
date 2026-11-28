@@ -423,6 +423,7 @@ test("worker replies: the methods of each worker, from the code", () => {
     "player.setLoop",
     "player.setAudioDevice",
     "player.step",
+    "player.seekSubtitle",
     "processing.replace",
     "processing.operation",
     "video.shaders.set",

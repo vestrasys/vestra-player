@@ -306,6 +306,7 @@ impl Core {
                 text,
                 from: None,
                 actions: None,
+                duration_ms: None,
             }));
         }
     }
@@ -318,6 +319,7 @@ impl Host {
                 text,
                 from,
                 actions,
+                duration_ms,
             } => {
                 let actions = actions.map(|buttons| {
                     (
@@ -328,7 +330,7 @@ impl Host {
                         buttons.titles,
                     )
                 });
-                self.put_osd(&text, from, actions);
+                self.put_osd(&text, from, actions, duration_ms);
             }
             messages::OsdOp::Hide { reason } => self.hide_osd(&reason),
         }
@@ -342,6 +344,7 @@ impl Host {
         text: &str,
         from: Option<u64>,
         actions: Option<(OsdActions, Vec<String>)>,
+        duration_ms: Option<u64>,
     ) {
         if self.shell.is_none() {
             return;
@@ -359,11 +362,11 @@ impl Host {
             visible: true,
         };
         self.write_osd();
-        let ms = if actions.is_some() {
+        let ms = duration_ms.unwrap_or(if actions.is_some() {
             OSD_ACTION_MS
         } else {
             OSD_MS
-        };
+        });
         let now = self.now_ms();
         self.osd_until = Some(now + ms);
         self.osd_shown_at = now;
@@ -549,6 +552,20 @@ impl Host {
             messages::WindowOp::Raise => {
                 if let Some(shell) = &self.shell {
                     crate::ui::view::raise(shell);
+                }
+            }
+            // `window.setMaximized`: never in fullscreen (the core refused
+            // it there; a fullscreen change since then wins).
+            messages::WindowOp::Maximized(on) => {
+                if let Some(shell) = &self.shell
+                    && !shell.window().is_fullscreen()
+                {
+                    shell.window().set_maximized(on);
+                }
+            }
+            messages::WindowOp::Minimized(on) => {
+                if let Some(shell) = &self.shell {
+                    shell.window().set_minimized(on);
                 }
             }
             // Before anything waits on the GPU.

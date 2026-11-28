@@ -269,6 +269,9 @@ struct Resolution {
     resolver_id: String,
     source: String,
     paused: bool,
+    /// mpv's per-file `start` for the resolved load (`Player.open`'s
+    /// `start`, or a renderer restart's resume point).
+    start: Option<f64>,
     ticket: IntentTicket,
     deadline: std::time::Instant,
 }
@@ -687,6 +690,48 @@ impl Sources {
         let added = added_external(&before, &listed(mpv)?)
             .ok_or_else(|| RpcError::new("backend", "mpv did not list the added audio track"))?;
         Ok(json!(added))
+    }
+    /// `player.seekSubtitle { direction, expected? }` (SDK 1.11.6): mpv's
+    /// `sub-seek` (1, -1, 0) on the primary subtitle track, answered once
+    /// mpv took the command. Like a keyframe step seek it is mpv's own seek,
+    /// so a seek still in flight from a source control is dropped
+    /// (`seek_elsewhere`); the position follows from mpv's events.
+    fn sub_seek(&mut self, mpv: &Mpv, params: &Value) -> Result<Value, RpcError> {
+        let skip = match params["direction"].as_str() {
+            Some("next") => "1",
+            Some("previous") => "-1",
+            Some("current") => "0",
+            _ => {
+                return Err(RpcError::invalid("direction is next, previous or current"));
+            }
+        };
+        self.check_expected(params)?;
+        if self.producer() {
+            return Err(RpcError::new(
+                "unsupported",
+                "a generated stream cannot seek",
+            ));
+        }
+        if self.presentation_load().is_none() {
+            return Err(RpcError::new(
+                "unavailable",
+                "subtitle seeks need ready media",
+            ));
+        }
+        if !mpv.get_property::<bool>("seekable").unwrap_or(false) {
+            return Err(RpcError::new("unsupported", "the source cannot seek"));
+        }
+        // `sid` reads "no" (a string) without a primary subtitle track.
+        if mpv.get_property::<i64>("sid").is_err() {
+            return Err(RpcError::new(
+                "unavailable",
+                "no subtitle track is selected",
+            ));
+        }
+        self.seek_elsewhere();
+        mpv.command(&["sub-seek", skip])
+            .map_err(|e| RpcError::new("backend", e.to_string()))?;
+        Ok(Value::Null)
     }
     /// Only call after an accepted actual FileLoaded event. Not a frame fence.
     pub fn ready_load(&self) -> Option<(i64, IntentTicket)> {
@@ -1181,6 +1226,7 @@ impl Sources {
                         serde_json::from_value(params["result"].clone())
                             .map_err(|_| "invalid resolved media descriptor")?;
                     let (source, options) = media.playback(&r.source)?;
+                    let options = format!("{options}{}", start_option(r.start));
                     let entry = load_with_options(mpv, &source, r.paused, &options)?;
                     self.current_local = None;
                     self.entries.clear();
@@ -1333,6 +1379,9 @@ impl Sources {
         }
         if matches!(method, "audio.addTrack" | "audio.selectTrack") {
             return self.audio_track(mpv, method, params).map(Some);
+        }
+        if method == "player.seekSubtitle" {
+            return self.sub_seek(mpv, params).map(Some);
         }
         if matches!(method, "player.audioDevices" | "player.setAudioDevice") {
             return self.audio_device(mpv, owner, method, params).map(Some);
@@ -1655,6 +1704,13 @@ impl Sources {
                     ..
                 }
             );
+            // A resolved address starts where the open asked too.
+            let start = match &intent {
+                SourceIntent::Open {
+                    start: Some(asked), ..
+                } => Some(*asked),
+                _ => start,
+            };
             if let Err(error) = mpv.command(&["stop"]) {
                 let error = error.to_string();
                 let _ = self
@@ -1687,6 +1743,7 @@ impl Sources {
                     resolver_id,
                     source,
                     paused,
+                    start,
                     ticket,
                     deadline: std::time::Instant::now() + std::time::Duration::from_secs(30),
                 },
@@ -1729,8 +1786,12 @@ impl Sources {
             SourceIntent::Open {
                 source,
                 start_paused,
+                start: asked,
                 ..
             } => LocalMedia::open(source, self.lease_streams).and_then(|media| {
+                // The plugin's own start time (`Player.open`'s `start`)
+                // before a renderer restart's resume point.
+                let start = asked.or(start);
                 #[cfg(feature = "producer-audio")]
                 {
                     self.producers.deactivate();
@@ -2359,6 +2420,7 @@ mod resume_tests {
         SourceIntent::Open {
             source: source.into(),
             start_paused: paused,
+            start: None,
             expected: None,
         }
     }
@@ -3567,5 +3629,136 @@ mod lease_tests {
             "{at_load:?}"
         );
         assert_eq!(tracks(true, &tagged), at_load);
+    }
+}
+
+/// SDK 1.11.6's thin playback requests against a real libmpv (silent:
+/// `vo=null`, `ao=null`): `Player.open`'s `start` and `player.seekSubtitle`. Needs `ffmpeg` on PATH (`env.ps1 -Ffmpeg`):
+/// `cargo test --locked -- --ignored sdk_playback`.
+#[cfg(test)]
+mod sdk_playback {
+    use super::*;
+    use rsmpv::Event as MpvEvent;
+    use std::time::{Duration, Instant};
+
+    fn ffmpeg(args: &[&str]) {
+        let ffmpeg = std::env::var("VESTRA_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
+        let made = std::process::Command::new(ffmpeg)
+            .args(["-loglevel", "error", "-y"])
+            .args(args)
+            .status()
+            .unwrap();
+        assert!(made.success(), "{args:?}");
+    }
+
+    #[test]
+    #[ignore = "needs ffmpeg"]
+    fn sdk_playback_start_and_subtitle_seeks() {
+        let dir = std::env::temp_dir().join(format!("vestra-sdk-playback-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let video = dir.join("clip.mkv");
+        let srt = dir.join("lines.srt");
+        // 20 s with a keyframe every second; no audio of its own.
+        ffmpeg(&[
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=160x120:rate=25",
+            "-t",
+            "20",
+            "-c:v",
+            "mpeg4",
+            "-g",
+            "25",
+            video.to_str().unwrap(),
+        ]);
+        std::fs::write(
+            &srt,
+            "1\n00:00:03,000 --> 00:00:04,000\nOne\n\n2\n00:00:08,000 --> 00:00:09,000\nTwo\n\n3\n00:00:15,000 --> 00:00:16,000\nThree\n",
+        )
+        .unwrap();
+        let mpv = Mpv::builder()
+            .unwrap()
+            .set_property("vo", "null")
+            .unwrap()
+            .set_property("ao", "null")
+            .unwrap()
+            .set_property("keep-open", true)
+            .unwrap()
+            .build()
+            .unwrap();
+        let mut sources = Sources::default();
+        let call = |sources: &mut Sources, method: &str, params: Value| {
+            sources
+                .dispatch(&mpv, 1, method, &params)
+                .map(Option::unwrap)
+        };
+        // Pumps events until mpv's next playback restart (a load or a seek
+        // landed), or 20 s; returns the position then.
+        let landed = |sources: &mut Sources| {
+            let end = Instant::now() + Duration::from_secs(20);
+            while Instant::now() < end {
+                while let Some(event) = mpv.poll_event() {
+                    sources.event(&event);
+                    if matches!(event, MpvEvent::PlaybackRestart) {
+                        return mpv.get_property::<f64>("time-pos").unwrap();
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            panic!("no playback restart in time");
+        };
+        // Open at 12 s: the first picture shown is at 12 s, not 0.
+        call(
+            &mut sources,
+            "source.submit",
+            json!({"operationId":1,"intent":{"kind":"open","source":video.to_str().unwrap(),"startPaused":true,"start":12.0}}),
+        )
+        .unwrap();
+        let first = landed(&mut sources);
+        assert!((first - 12.).abs() < 0.05, "opened at {first}");
+        let bad = call(
+            &mut sources,
+            "source.submit",
+            json!({"operationId":2,"intent":{"kind":"open","source":"x","startPaused":true,"start":-1}}),
+        )
+        .unwrap_err();
+        assert_eq!(bad.code, "invalid");
+        // Without a subtitle track nothing can be found.
+        let none = call(
+            &mut sources,
+            "player.seekSubtitle",
+            json!({"direction":"next"}),
+        )
+        .unwrap_err();
+        assert_eq!(none.code, "unavailable");
+        mpv.command(&["sub-add", srt.to_str().unwrap(), "select"])
+            .unwrap();
+        // At 12 s: the next line starts at 15 s, the previous one at 8 s.
+        call(
+            &mut sources,
+            "player.seekSubtitle",
+            json!({"direction":"next"}),
+        )
+        .unwrap();
+        let next = landed(&mut sources);
+        assert!((next - 15.).abs() < 0.05, "next line at {next}");
+        call(
+            &mut sources,
+            "player.seekSubtitle",
+            json!({"direction":"previous"}),
+        )
+        .unwrap();
+        let previous = landed(&mut sources);
+        assert!((previous - 8.).abs() < 0.05, "previous line at {previous}");
+        let bad = call(
+            &mut sources,
+            "player.seekSubtitle",
+            json!({"direction":"last"}),
+        )
+        .unwrap_err();
+        assert_eq!(bad.code, "invalid");
+        drop(mpv);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

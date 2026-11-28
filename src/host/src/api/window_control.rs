@@ -15,6 +15,8 @@ static METHODS: &[&str] = &[
     "window.setAlwaysOnTop",
     "window.setCursorAutoHide",
     "window.setPictureInPicture",
+    "window.setMaximized",
+    "window.setMinimized",
 ];
 impl Capability for WindowControl {
     fn info(&self) -> &'static Info {
@@ -75,6 +77,31 @@ impl Capability for WindowControl {
                 Ok(Some(Value::Null))
             }
             "window.setPictureInPicture" => core.set_picture_in_picture(reply, params),
+            "window.setMaximized" | "window.setMinimized" => {
+                use crate::host::messages::{UiCommand, WindowOp};
+                let maximize = method == "window.setMaximized";
+                let key = if maximize { "maximized" } else { "minimized" };
+                let on = params[key]
+                    .as_bool()
+                    .ok_or_else(|| RpcError::invalid(format!("{key} requires a boolean")))?;
+                if core.headless {
+                    return Err(RpcError::new("unavailable", "no native window"));
+                }
+                // Like `setVideoArea`: the window under fullscreen is not
+                // changed from here.
+                if maximize && core.window_facts["fullscreen"] == true {
+                    return Err(RpcError::new(
+                        "unavailable",
+                        crate::i18n::tr("Not available in fullscreen"),
+                    ));
+                }
+                core.ui_command(UiCommand::Window(if maximize {
+                    WindowOp::Maximized(on)
+                } else {
+                    WindowOp::Minimized(on)
+                }));
+                Ok(Some(Value::Null))
+            }
             _ => {
                 let playing = match string(params, "mode")? {
                     "fullscreen" => false,

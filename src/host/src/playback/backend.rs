@@ -1922,8 +1922,10 @@ impl CoreActions {
     /// step seek in flight (pause, rate and the like do not).
     fn source_request(&mut self, method: &str, params: &Value) {
         let intent = &params["intent"];
-        if method == "source.submit"
-            && (intent["kind"] != "control" || intent["control"]["kind"] == "seek")
+        // A subtitle line seek (`player.seekSubtitle`) is a seek too.
+        if method == "player.seekSubtitle"
+            || method == "source.submit"
+                && (intent["kind"] != "control" || intent["control"]["kind"] == "seek")
         {
             self.end_key_seek();
         }

@@ -775,7 +775,11 @@ impl Host {
             UiCommand::Osd(op) => self.osd_command(op),
             UiCommand::Snapshot(UiSnapshot::Source(shown)) => self.show_source(shown),
             UiCommand::Window(
-                op @ (WindowOp::Fullscreen(_) | WindowOp::Raise | WindowOp::Quit),
+                op @ (WindowOp::Fullscreen(_)
+                | WindowOp::Raise
+                | WindowOp::Maximized(_)
+                | WindowOp::Minimized(_)
+                | WindowOp::Quit),
             ) => self.window_op(op),
             UiCommand::OpenPalette => self.open_palette(),
             UiCommand::PanelMenu(menu) => self.panel_menu(menu),

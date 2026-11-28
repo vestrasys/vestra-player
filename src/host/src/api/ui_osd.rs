@@ -20,6 +20,10 @@ pub const OSD_MIN_COLUMNS: u64 = 8;
 pub const OSD_MAX_COLUMNS: u64 = 1000;
 pub const OSD_ACTIONS: usize = 2;
 pub const OSD_ACTION_CHARS: usize = 40;
+/// `osd.show`'s `durationMs` (SDK 1.11.6): how long a message stays, in
+/// milliseconds; absent, the player's own times (`OSD_MS`, `OSD_ACTION_MS`).
+pub const OSD_MIN_DURATION_MS: u64 = 500;
+pub const OSD_MAX_DURATION_MS: u64 = 30_000;
 
 pub struct UiOsd;
 static INFO: Info = Info {
@@ -70,6 +74,7 @@ fn show(core: &mut Core, reply: &Reply, params: &Value) -> std::result::Result<(
             "osd text needs 1..={OSD_MESSAGE_CHARS} characters"
         )));
     }
+    let duration_ms = parse_duration(&params["durationMs"])?;
     let owner = reply.owner;
     let actions = parse_actions(
         &params["actions"],
@@ -93,8 +98,26 @@ fn show(core: &mut Core, reply: &Reply, params: &Value) -> std::result::Result<(
         text,
         from: Some(owner),
         actions,
+        duration_ms,
     }));
     Ok(())
+}
+
+/// `osd.show`'s `durationMs`: absent, or an integer from
+/// [`OSD_MIN_DURATION_MS`] to [`OSD_MAX_DURATION_MS`].
+fn parse_duration(value: &Value) -> std::result::Result<Option<u64>, RpcError> {
+    match value {
+        Value::Null => Ok(None),
+        value => value
+            .as_u64()
+            .filter(|ms| (OSD_MIN_DURATION_MS..=OSD_MAX_DURATION_MS).contains(ms))
+            .map(Some)
+            .ok_or_else(|| {
+                RpcError::invalid(format!(
+                    "durationMs is an integer from {OSD_MIN_DURATION_MS} to {OSD_MAX_DURATION_MS}"
+                ))
+            }),
+    }
 }
 
 /// `osd.show`'s `actions` (player 0.7.6): absent or a list of at most
@@ -190,6 +213,22 @@ mod tests {
 
     fn parse(actions: Value) -> std::result::Result<Vec<(String, String)>, RpcError> {
         parse_actions(&actions, title, |id| id == "reveal" || id == "copy")
+    }
+
+    #[test]
+    fn a_duration_is_an_integer_of_milliseconds_in_range() {
+        assert_eq!(parse_duration(&Value::Null).unwrap(), None);
+        assert_eq!(parse_duration(&json!(500)).unwrap(), Some(500));
+        assert_eq!(parse_duration(&json!(30_000)).unwrap(), Some(30_000));
+        for bad in [
+            json!(499),
+            json!(30_001),
+            json!(1.5),
+            json!(-1),
+            json!("600"),
+        ] {
+            assert_eq!(parse_duration(&bad).unwrap_err().code, "invalid", "{bad}");
+        }
     }
 
     #[test]

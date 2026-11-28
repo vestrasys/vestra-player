@@ -951,6 +951,8 @@ test("OSD_LIMITS, SECRET_LIMITS, TIMELINE_LIMITS and MESSAGE_LIMIT are the playe
       maxColumns: constant("src/api/ui_osd.rs", "OSD_MAX_COLUMNS"),
       actions: constant("src/api/ui_osd.rs", "OSD_ACTIONS"),
       actionChars: constant("src/api/ui_osd.rs", "OSD_ACTION_CHARS"),
+      minDurationMs: constant("src/api/ui_osd.rs", "OSD_MIN_DURATION_MS"),
+      maxDurationMs: constant("src/api/ui_osd.rs", "OSD_MAX_DURATION_MS"),
     },
     { ...OSD_LIMITS },
     "OSD_LIMITS differ from the player's OSD_* constants",
