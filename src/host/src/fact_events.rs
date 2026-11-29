@@ -18,7 +18,7 @@
 //! | `audio.devices.changed` | the playback thread (`SourceBackend::follow_device`) | the device list, checked every second |
 //! | `audio.tracks.changed` | the core ([`audio_tracks_changed`]) | two consecutive `source.state` broadcasts |
 //! | `window.changed` | the core ([`WindowChange`]) | the window facts at `FactsSettled`; a resize waits for [`QUIET_MS`] without a size change |
-//! | `layout.changed` | the core ([`LayoutChange`]) | `layout.state` at `FactsSettled`, an overlay's pop-out left out |
+//! | `layout.changed` | the core ([`LayoutChange`]) | `layout.state` at `FactsSettled`, the first confirmed one too, an overlay's pop-out left out |
 //! | `app.started` | the core ([`app_started`]) | the end of the start-up mute |
 #![forbid(unsafe_code)]
 
@@ -161,8 +161,12 @@ impl WindowChange {
 /// When `layout.changed` goes out (core): the panel positions as
 /// `layout.state` reports them, at `FactsSettled`, when they differ from
 /// the last ones sent (a slot shown or hidden, docked or detached, another
-/// tab active, a panel added or removed). The first of the run is the
-/// start, not a change. An overlay's pop-out is not a change
+/// tab active, a panel added or removed). The first of the run goes out
+/// too: until the interface confirmed the shell's layout `layout.state`
+/// answers `pending`, and a reader that got that waits for this event, so
+/// the first confirmed layout is a change (from "not known yet"), sent
+/// once; a plugin that reads after it gets the layout from `layout.state`
+/// itself. An overlay's pop-out is not a change
 /// ([`overlay_settled`]): a fullscreen column revealed by the pointer at
 /// the edge and hidden again, the fullscreen bottom bar shown and hidden
 /// by the pointer. Data: `layout.state`'s reply as it is (the SDK hands
@@ -175,13 +179,12 @@ pub(crate) struct LayoutChange {
 
 impl LayoutChange {
     pub(crate) fn layout(&mut self, layout: Value) -> Option<Value> {
-        let first = self.sent.is_none();
         let settled = overlay_settled(&layout);
         if self.sent.as_ref() == Some(&settled) {
             return None;
         }
         self.sent = Some(settled);
-        (!first).then_some(layout)
+        Some(layout)
     }
 }
 
@@ -328,12 +331,14 @@ mod tests {
         assert!(change.facts(pip, 12_000).is_some());
     }
 
+    /// The first confirmed layout goes out once (a reader that got
+    /// `pending` waits for it); then each change, once.
     #[test]
-    fn layout_goes_out_when_it_changes_after_the_first() {
+    fn layout_goes_out_first_and_then_when_it_changes() {
         let mut change = LayoutChange::default();
         let shown = json!({"sidebar": {"effective": true}});
         let hidden = json!({"sidebar": {"effective": false}});
-        assert!(change.layout(shown.clone()).is_none());
+        assert_eq!(change.layout(shown.clone()), Some(shown.clone()));
         assert!(change.layout(shown.clone()).is_none());
         assert_eq!(change.layout(hidden.clone()), Some(hidden));
         assert_eq!(change.layout(shown.clone()), Some(shown));
@@ -351,12 +356,9 @@ mod tests {
         };
         let layout = |sidebar: Value, bottom: Value| json!({"sidebar": sidebar, "bottom": bottom, "adjust": null, "backdrop": null});
         let mut change = LayoutChange::default();
-        // Windowed, both shown: the start.
-        assert!(
-            change
-                .layout(layout(slot(true, Value::Null), slot(true, Value::Null)))
-                .is_none()
-        );
+        // Windowed, both shown: the start, sent once.
+        let start = layout(slot(true, Value::Null), slot(true, Value::Null));
+        assert_eq!(change.layout(start.clone()), Some(start));
         // Fullscreen: the column collapsed at the edge, the bar idle.
         let collapsed = layout(slot(false, json!("fullscreen")), slot(false, json!("idle")));
         assert!(change.layout(collapsed.clone()).is_none());
