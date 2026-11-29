@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.5
 
 - Hardening (code scanning): the log line about a revocation that left the official index replaces every whitespace run in the version range with one space (it replaced only the first newline). An installed plugin’s icon is read through the handle its size and date were checked on. Who must change: nobody.
 

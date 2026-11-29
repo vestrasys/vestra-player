@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.13
 
 - Hardening (code scanning): the idle logo you choose and a folder picture are read through the handle their size was checked on, instead of a size check and a separate read of the path. Same 16 MB limits and messages. Who must change: nobody.
 

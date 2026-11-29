@@ -81,6 +81,10 @@ pub enum SourceIntent {
     Open {
         source: String,
         start_paused: bool,
+        /// mpv's per-file `start`, seconds (SDK 1.11.6 `Player.open`'s
+        /// `start`): the load begins there, no frame of 0 first.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<f64>,
         expected: Option<SourceStamp>,
     },
     Restart {
@@ -469,6 +473,9 @@ impl SourceSession {
             SourceIntent::Open { source, .. } if source.trim().is_empty() => {
                 Err(RequestError::Invalid)
             }
+            SourceIntent::Open {
+                start: Some(start), ..
+            } if !start.is_finite() || *start < 0.0 => Err(RequestError::Invalid),
             SourceIntent::Restart { .. } | SourceIntent::Control { .. }
                 if self.state.source.is_none() =>
             {
@@ -630,12 +637,50 @@ mod tests {
             SourceIntent::Open {
                 source: source.into(),
                 start_paused: false,
+                start: None,
                 expected: None,
             },
         ) {
             Admission::Execute(ticket) => ticket,
             other => panic!("open failed: {other:?}"),
         }
+    }
+
+    #[test]
+    fn an_open_start_is_seconds_from_zero_and_optional_on_the_wire() {
+        let parse =
+            |intent: serde_json::Value| -> SourceIntent { serde_json::from_value(intent).unwrap() };
+        let plain = parse(serde_json::json!({"kind":"open","source":"a","startPaused":false}));
+        assert!(matches!(plain, SourceIntent::Open { start: None, .. }));
+        assert_eq!(
+            serde_json::to_value(&plain).unwrap().get("start"),
+            None,
+            "absent stays absent"
+        );
+        let at = parse(
+            serde_json::json!({"kind":"open","source":"a","startPaused":false,"start":754.5}),
+        );
+        assert!(matches!(at, SourceIntent::Open { start: Some(s), .. } if s == 754.5));
+        for start in [-1.0, f64::INFINITY, f64::NAN] {
+            let mut session = SourceSession::default();
+            let mut book = OperationBook::new(7);
+            let intent = SourceIntent::Open {
+                source: "a".into(),
+                start_paused: false,
+                start: Some(start),
+                expected: None,
+            };
+            assert!(matches!(
+                session.submit(&mut book, 1, intent),
+                Admission::Rejected(RequestError::Invalid)
+            ));
+        }
+        let mut session = SourceSession::default();
+        let mut book = OperationBook::new(7);
+        assert!(matches!(
+            session.submit(&mut book, 1, at),
+            Admission::Execute(_)
+        ));
     }
 
     fn ready(session: &mut SourceSession, ticket: IntentTicket, entry: EntryId) {
@@ -691,6 +736,7 @@ mod tests {
                 SourceIntent::Open {
                     source: "manual".into(),
                     start_paused: false,
+                    start: None,
                     expected: Some(ended),
                 }
             };
@@ -707,6 +753,7 @@ mod tests {
                     SourceIntent::Open {
                         source: "auto-next".into(),
                         start_paused: false,
+                        start: None,
                         expected: Some(ended)
                     }
                 ),
@@ -759,6 +806,7 @@ mod tests {
         let intent = SourceIntent::Open {
             source: "a".into(),
             start_paused: false,
+            start: None,
             expected: None,
         };
         let ticket = open(&mut session, &mut owner, 1, "a");

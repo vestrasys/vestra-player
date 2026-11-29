@@ -798,9 +798,11 @@ export function player(scope) {
             return !!raw && sameStamp(raw.stamp, service().raw.stamp);
         },
         async open(source, options = {}) {
-            const { signal } = options;
+            const { signal, start } = options;
             if (signal?.aborted)
                 throw abortError();
+            if (start !== undefined && !(Number.isFinite(start) && start >= 0))
+                throw failure("invalid", "start must be a finite number of seconds, 0 or more");
             let ticket;
             try {
                 // In its turn: after a read on its way for earlier controls.
@@ -808,6 +810,7 @@ export function player(scope) {
                     kind: "open",
                     source,
                     startPaused: options.paused ?? false,
+                    ...(start ? { start } : {}),
                     ...(options.ifCurrent
                         ? service().expected(options.ifCurrent)
                         : {}),
@@ -941,6 +944,11 @@ export function player(scope) {
         async selectAudioTrack(id, options = {}) {
             await service().withStamp(options.ifCurrent, ({ expected }) => scope.runtime.host.audio.select(id, expected));
             return service().refresh();
+        },
+        async seekSubtitle(direction, options = {}) {
+            if (!["next", "previous", "current"].includes(direction))
+                throw failure("invalid", 'direction is "next", "previous" or "current"');
+            await service().withStamp(options.ifCurrent, ({ expected }) => scope.runtime.host.step.seekSubtitle(direction, expected));
         },
     };
 }

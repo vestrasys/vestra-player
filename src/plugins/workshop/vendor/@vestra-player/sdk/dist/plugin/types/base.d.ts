@@ -991,6 +991,53 @@ export interface MainWindow {
      * @since 1.0.0
      */
     setPictureInPicture(on: boolean): Promise<void>;
+    /**
+     * Maximize the main window (`true`) or restore it (`false`), as its title
+     * bar's button does; `state.maximized` follows. Resolves once the player
+     * asked the system.
+     *
+     * @throws `invalid` (rejects) `maximized` is not a boolean.
+     * @throws `unavailable` (rejects) Fullscreen, or no user interface.
+     *
+     * @example Maximize the window for a wide video
+     * A plugin maximizes the window when a cinema-wide video starts, unless the
+     * user is in fullscreen (where it is refused) or it is maximized already.
+     * ```ts
+     * const { fullscreen, maximized } = plugin.window.state;
+     * if (!fullscreen && !maximized) await plugin.window.setMaximized(true);
+     * ```
+     *
+     * @player 0.11.13
+     * @since 1.11.6
+     */
+    setMaximized(maximized: boolean): Promise<void>;
+    /**
+     * Minimize the main window to the taskbar or Dock (`true`), or bring it
+     * back (`false`). Resolves once the player asked the system. Minimizing
+     * does not pause; a plugin that wants that pauses itself.
+     *
+     * @throws `invalid` (rejects) `minimized` is not a boolean.
+     * @throws `unavailable` (rejects) No user interface.
+     *
+     * @example Hide the player with a boss key
+     * One key pauses playback and minimizes the window. The pause goes first,
+     * so nothing plays while the window is out of sight.
+     * ```ts
+     * plugin.commands.add({
+     *   id: "boss-key",
+     *   title: "Pause and Minimize",
+     *   bindings: ["Ctrl+Shift+B"],
+     *   run: async () => {
+     *     await plugin.player.setPaused(true); // first: nothing plays unseen
+     *     await plugin.window.setMinimized(true); // to the taskbar or Dock
+     *   },
+     * });
+     * ```
+     *
+     * @player 0.11.13
+     * @since 1.11.6
+     */
+    setMinimized(minimized: boolean): Promise<void>;
 }
 /**
  * `plugin.app`: fixed for the life of the plugin process.

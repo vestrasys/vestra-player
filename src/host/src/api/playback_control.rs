@@ -25,6 +25,7 @@ static METHODS: &[&str] = &[
     "player.setLoop",
     "player.setAudioDevice",
     "player.step",
+    "player.seekSubtitle",
     "player.setStepSeek",
     "power.preventSleep",
     "sequence.set",

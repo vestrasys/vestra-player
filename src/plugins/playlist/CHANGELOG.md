@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.13
 
 - Hardening (code scanning): a `.webloc` link decodes its XML entities in one pass, so `&amp;lt;` in a link stays `&lt;` (it became `<`). A list file (dropped, or Open Playlist File) is read through the handle its size was checked on, instead of a size check and a separate read of the path. Same 16 MB limit and messages. Who must change: nobody.
 

@@ -349,6 +349,18 @@ export function servicesHandlers(host, inner) {
             return { width, height, clamped };
         },
         "window.setAlwaysOnTop": (p) => void (host.mainWindow.onTop = p.onTop === true),
+        "window.setMaximized": (p) => {
+            if (typeof p.maximized !== "boolean")
+                throw new HostError("invalid", "maximized requires a boolean");
+            if (host.mainWindow.fullscreen)
+                throw new HostError("unavailable", hostText(host, inner, "Not available in fullscreen"));
+            host.setMainWindow({ maximized: p.maximized });
+        },
+        "window.setMinimized": (p) => {
+            if (typeof p.minimized !== "boolean")
+                throw new HostError("invalid", "minimized requires a boolean");
+            host.mainWindow.minimized = p.minimized;
+        },
         "window.setCursorAutoHide": (p) => {
             if (p.mode !== "fullscreen" && p.mode !== "playing")
                 throw new HostError("invalid", "mode is fullscreen or playing");

@@ -1,6 +1,6 @@
 {
   "id": "vestra.workshop",
-  "version": "2.2.52",
+  "version": "2.2.53",
   "apiVersion": "vestra/1",
   "entry": "main.ts",
   "name": "Vestra Player AI",

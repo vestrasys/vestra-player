@@ -398,6 +398,12 @@ pub(crate) enum WindowOp {
     Fullscreen(FullscreenChange),
     /// `OpenFiles` from another launch: the main window to the front.
     Raise,
+    /// `window.setMaximized` (SDK 1.11.6): maximize or restore the main
+    /// window; the core refused it in fullscreen and answered at once.
+    Maximized(bool),
+    /// `window.setMinimized` (SDK 1.11.6): minimize or bring back the main
+    /// window; answered by the core at once.
+    Minimized(bool),
     /// The player ends its event loop: the host's `quit` command
     /// (`host_command`; plan step S2d(4)). The core stops the handoffs and
     /// writes the state file (the core's since plan step S2c(7)) before it
@@ -489,6 +495,9 @@ pub(crate) enum OsdOp {
         text: String,
         from: Option<u64>,
         actions: Option<OsdButtons>,
+        /// How long it stays (`osd.show`'s `durationMs`); `None`: the
+        /// player's own times.
+        duration_ms: Option<u64>,
     },
     /// The message fades out (`reason` for `VESTRA_DEBUG_OSD`).
     Hide { reason: String },
@@ -1325,6 +1334,7 @@ mod tests {
                     commands: vec!["undo".into()],
                     titles: vec!["Undo".into()],
                 }),
+                duration_ms: None,
             }),
             UiCommand::Osd(OsdOp::Hide {
                 reason: "replaced".into(),
@@ -1516,6 +1526,8 @@ mod tests {
                 WindowOp::Fullscreen(FullscreenChange::Exit) => "Window.Fullscreen.Exit",
                 WindowOp::Fullscreen(FullscreenChange::Toggle) => "Window.Fullscreen.Toggle",
                 WindowOp::Raise => "Window.Raise",
+                WindowOp::Maximized(_) => "Window.Maximized",
+                WindowOp::Minimized(_) => "Window.Minimized",
                 WindowOp::Quit => "Window.Quit",
             },
             UiCommand::Dialog(request) => match request.purpose {
@@ -1726,6 +1738,31 @@ mod tests {
         let unique: std::collections::BTreeSet<_> = names.iter().collect();
         assert_eq!(unique.len(), names.len(), "{names:?}");
         assert_eq!(names.len(), 6 + 41);
+    }
+
+    /// The window states SDK 1.11.6 added (`window.setMaximized`,
+    /// `window.setMinimized`), constructed and matched on their own
+    /// (`every_command` keeps the S2a set its count names): one-way
+    /// commands, ordered, never collapsed.
+    #[test]
+    fn the_window_state_commands_are_ordered() {
+        let added = || {
+            vec![
+                UiCommand::Window(WindowOp::Maximized(true)),
+                UiCommand::Window(WindowOp::Maximized(false)),
+                UiCommand::Window(WindowOp::Minimized(true)),
+            ]
+        };
+        let names: Vec<_> = added().iter().map(command_name).collect();
+        assert_eq!(
+            names,
+            ["Window.Maximized", "Window.Maximized", "Window.Minimized"]
+        );
+        for command in added() {
+            for other in added().iter().chain(every_command().iter()) {
+                assert!(!command.replaces(other) && !other.replaces(&command));
+            }
+        }
     }
 
     /// The variant plan step S2c(6) added, constructed and matched on its

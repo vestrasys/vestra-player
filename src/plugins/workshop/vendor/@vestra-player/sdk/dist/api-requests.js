@@ -43,6 +43,7 @@ export const API_REQUESTS = Object.freeze({
     "Player.previous": [{ method: "sequence.step" }],
     "Player.addAudioTrack": [{ method: "audio.addTrack" }],
     "Player.selectAudioTrack": [{ method: "audio.selectTrack" }],
+    "Player.seekSubtitle": [{ method: "player.seekSubtitle" }],
     "Player.step": [{ method: "player.step" }],
     "Player.setStepSeek": [{ method: "player.setStepSeek" }],
     "Player.setLoop": [{ method: "player.setLoop" }],
@@ -76,6 +77,8 @@ export const API_REQUESTS = Object.freeze({
     "MainWindow.setPictureInPicture": [
         { method: "window.setPictureInPicture" },
     ],
+    "MainWindow.setMaximized": [{ method: "window.setMaximized" }],
+    "MainWindow.setMinimized": [{ method: "window.setMinimized" }],
     "Appearance.set": [{ method: "appearance.set" }],
     "Appearance.setLanguage": [{ method: "appearance.setLanguage" }],
     "Drops.provide": [{ method: "drops.provide" }],

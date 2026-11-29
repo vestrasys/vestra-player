@@ -1913,8 +1913,9 @@ export declare class TestHost implements Transport {
     /**
      * The main window as the player would show it. Change it with
      * `setMainWindow` (the user resized or maximized it, entered fullscreen,
-     * closed the picture-in-picture window); `onTop`, `cursorAutoHide` and
-     * `pictureInPicture.active` record the plugin's `window.set…` calls.
+     * closed the picture-in-picture window); `onTop`, `cursorAutoHide`,
+     * `pictureInPicture.active`, `maximized` and `minimized` record
+     * the plugin's `window.set…` calls.
      * `pictureInPicture.supported: false` stands for Windows and Linux.
      */
     readonly mainWindow: {
@@ -1939,6 +1940,13 @@ export declare class TestHost implements Transport {
         onTop: boolean;
         /** The effective `window.setCursorAutoHide` mode. */
         cursorAutoHide: "fullscreen" | "playing";
+        /**
+         * Whether `window.setMinimized` minimized the main window (default
+         * `false`).
+         *
+         * @since 1.11.6
+         */
+        minimized: boolean;
         /** Picture-in-picture: `supported` (preset) and `active`. */
         pictureInPicture: {
             /** Set to `false` to simulate Windows or Linux. */

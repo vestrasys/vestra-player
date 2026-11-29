@@ -1,6 +1,6 @@
 {
   "id": "vestra.store",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "apiVersion": "vestra/1",
   "entry": "main.ts",
   "name": "Plugin Store",
