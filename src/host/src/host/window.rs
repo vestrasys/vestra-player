@@ -1348,7 +1348,9 @@ impl Core {
         if let Some(state) = self.window_change.facts(shape, now) {
             self.broadcast(crate::fact_events::WINDOW_CHANGED, state);
         }
-        // `pending` until the interface confirmed the shell's layout.
+        // `pending` until the interface confirmed the shell's layout; the
+        // first confirmed one goes out too (a reader that got `pending`
+        // waits for it).
         if let Ok(layout) = self.layout_state()
             && let Some(layout) = self.layout_change.layout(layout)
         {

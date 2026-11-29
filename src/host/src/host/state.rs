@@ -522,7 +522,9 @@ impl Host {
     }
 }
 impl Core {
-    /// Current layout of both positions, or `pending` until the shell is measured.
+    /// Current layout of both positions, or `pending` until the shell is
+    /// measured; the first measured layout then goes out as
+    /// `layout.changed` (`fact_events::LayoutChange`).
     pub(crate) fn layout_state(&self) -> std::result::Result<Value, RpcError> {
         #[cfg(debug_assertions)]
         {

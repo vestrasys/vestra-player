@@ -1006,3 +1006,61 @@ fn no_runner_starts_once_the_quit_has_begun() {
     core.on_demand.quitting = true;
     assert!(!core.runners_may_start());
 }
+
+/// The first confirmed layout is announced. While the window facts are not
+/// the current shell's, `layout.state` answers `pending` and a settle sends
+/// no `layout.changed`; the settle that confirms the layout sends it once,
+/// with what `layout.state` now answers directly; a settle with nothing
+/// changed sends nothing more. A fullscreen column's collapse is still not
+/// a change (`fact_events::overlay_settled`).
+#[test]
+fn the_first_confirmed_layout_is_announced_once() {
+    use crate::fact_events::LAYOUT_CHANGED;
+    let root = tempfile::tempdir().unwrap();
+    let (mut core, _events, _commands) = core(root.path());
+    let slot = |effective: bool, reason: Value| {
+        json!({"owner": 3, "preferred": true, "effective": effective,
+            "reason": reason, "detached": false})
+    };
+    let facts = |generation: u64, sidebar: Value| {
+        json!({"shellGeneration": generation, "fullscreen": false, "maximized": false,
+            "videoArea": {"width": 640., "height": 360.},
+            "slots": {"bottom": null, "sidebar": sidebar, "adjust": null}})
+    };
+    let read = |core: &mut Core| {
+        let route = api::lookup("layout.state").unwrap();
+        let reply = Reply { owner: 42, id: 1 };
+        route.handle(core, &reply, "layout.state", &Value::Null)
+    };
+    // Whether the settle sent `layout.changed` (`broadcast` notes each wake
+    // event it sends, listeners or not), and what with.
+    let settle = |core: &mut Core| {
+        core.on_demand.announced.remove(LAYOUT_CHANGED);
+        core.report(messages::UiReport::FactsSettled);
+        core.on_demand
+            .announced
+            .get(LAYOUT_CHANGED)
+            .map(|(_, data)| data.clone())
+    };
+    core.ui_facts.shell_generation = 1;
+    // Not measured yet, then the facts of a shell that is not the current one.
+    assert_eq!(read(&mut core).unwrap_err().code, "pending");
+    assert_eq!(settle(&mut core), None);
+    core.window_facts = facts(0, slot(true, Value::Null));
+    assert_eq!(read(&mut core).unwrap_err().code, "pending");
+    assert_eq!(settle(&mut core), None);
+    // Confirmed: sent once, the layout a read now answers.
+    core.window_facts = facts(1, slot(true, Value::Null));
+    let layout = read(&mut core).unwrap().unwrap();
+    assert_eq!(layout["sidebar"]["effective"], true);
+    assert_eq!(settle(&mut core), Some(layout.clone()));
+    assert_eq!(settle(&mut core), None);
+    assert_eq!(read(&mut core).unwrap(), Some(layout));
+    // Fullscreen: the column collapsed at the edge is no change; turned off is.
+    core.window_facts = facts(1, slot(false, json!("fullscreen")));
+    assert_eq!(settle(&mut core), None);
+    core.window_facts = facts(1, slot(false, json!("userHidden")));
+    let off = settle(&mut core).expect("turned off");
+    assert_eq!(off["sidebar"]["reason"], "userHidden");
+    assert_eq!(settle(&mut core), None);
+}
