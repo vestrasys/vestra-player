@@ -50,6 +50,10 @@ export declare const OSD_LIMITS: Readonly<{
     readonly actions: 2;
     /** Characters of an action's title, as shown (40; at least 1 that is not white space). */
     readonly actionChars: 40;
+    /** The shortest `OsdShowOptions.durationMs`, milliseconds (500). */
+    readonly minDurationMs: 500;
+    /** The longest `OsdShowOptions.durationMs`, milliseconds (30,000). */
+    readonly maxDurationMs: 30000;
 }>;
 /**
  * Copy and check template arguments: an array or object of at most 16

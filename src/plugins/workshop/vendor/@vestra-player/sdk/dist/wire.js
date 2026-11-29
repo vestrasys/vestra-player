@@ -96,13 +96,15 @@ export function createWire(transport) {
             /** Message and detail are templates formatted with `args`. */
             confirm: (options) => transport.request("dialogs.confirm", options),
         },
-        /** The main window: its state, size, level, pointer hiding and picture-in-picture. */
+        /** The main window: its state, size, level, pointer hiding, picture-in-picture, maximized and minimized. */
         window: {
             state: () => transport.request("window.state"),
             setVideoArea: (width, height) => transport.request("window.setVideoArea", { width, height }),
             setAlwaysOnTop: (onTop) => transport.request("window.setAlwaysOnTop", { onTop }),
             setCursorAutoHide: (mode) => transport.request("window.setCursorAutoHide", { mode }),
             setPictureInPicture: (on) => transport.request("window.setPictureInPicture", { on }),
+            setMaximized: (maximized) => transport.request("window.setMaximized", { maximized }),
+            setMinimized: (minimized) => transport.request("window.setMinimized", { minimized }),
         },
         /** Output devices (mpv ids) and the one to play on. */
         audioOutput: {
@@ -209,6 +211,11 @@ export function createWire(transport) {
                 ...(expected ? { expected } : {}),
             }),
             setStepSeek: (seconds, keyframes) => transport.request("player.setStepSeek", keyframes === undefined ? { seconds } : { seconds, keyframes }),
+            /** mpv's `sub-seek`: `next`, `previous` or `current` line. */
+            seekSubtitle: (direction, expected) => transport.request("player.seekSubtitle", {
+                direction,
+                ...(expected ? { expected } : {}),
+            }),
         },
         clipboard: {
             readText: () => transport.request("clipboard.readText"),
@@ -283,11 +290,12 @@ export function createWire(transport) {
         },
         /** `text` is a template in the plugin's catalog, formatted with `args`. */
         osd: {
-            show: (text, args, actions) => transport.request("osd.show", {
+            show: (text, args, actions, durationMs) => transport.request("osd.show", {
                 text,
                 ...(args === undefined ? {} : { args }),
                 // Sent only when given.
                 ...(actions === undefined ? {} : { actions }),
+                ...(durationMs === undefined ? {} : { durationMs }),
             }),
             panel: (text, args, maxColumns) => transport.request("osd.panel", {
                 text,

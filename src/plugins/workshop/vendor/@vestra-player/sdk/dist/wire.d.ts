@@ -758,7 +758,7 @@ export declare function createWire(transport: Transport): {
             checked: boolean;
         }>;
     };
-    /** The main window: its state, size, level, pointer hiding and picture-in-picture. */
+    /** The main window: its state, size, level, pointer hiding, picture-in-picture, maximized and minimized. */
     window: {
         state: () => Promise<WindowFacts>;
         setVideoArea: (width: number, height: number) => Promise<{
@@ -769,6 +769,8 @@ export declare function createWire(transport: Transport): {
         setAlwaysOnTop: (onTop: boolean) => Promise<void>;
         setCursorAutoHide: (mode: "fullscreen" | "playing") => Promise<void>;
         setPictureInPicture: (on: boolean) => Promise<void>;
+        setMaximized: (maximized: boolean) => Promise<void>;
+        setMinimized: (minimized: boolean) => Promise<void>;
     };
     /** Output devices (mpv ids) and the one to play on. */
     audioOutput: {
@@ -904,6 +906,8 @@ export declare function createWire(transport: Transport): {
     step: {
         step: (unit: string, direction: string, expected?: SourceStamp) => Promise<void>;
         setStepSeek: (seconds: number, keyframes?: boolean) => Promise<void>;
+        /** mpv's `sub-seek`: `next`, `previous` or `current` line. */
+        seekSubtitle: (direction: string, expected?: SourceStamp) => Promise<void>;
     };
     clipboard: {
         readText: () => Promise<string | null>;
@@ -994,7 +998,7 @@ export declare function createWire(transport: Transport): {
         show: (text: TextValueJson, args?: TemplateArgsJson, actions?: {
             title: TextValueJson;
             command: string;
-        }[]) => Promise<void>;
+        }[], durationMs?: number) => Promise<void>;
         panel: (text: TextValueJson | null, args?: TemplateArgsJson, maxColumns?: number) => Promise<void>;
     };
     layout: {
