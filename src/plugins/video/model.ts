@@ -2,15 +2,13 @@ import type { RenderSettings, VideoNode } from "@vestra-player/sdk";
 
 // ---------------------------------------------------------------- colour (色彩 page, E02)
 
-/** Colour sliders in −100…100 plus the Gaussian blur (sigma 0–10); presets and Q replace all of it. */
+/** Colour sliders in −100…100; presets and Q replace all of it. */
 export interface Picture {
   brightness: number;
   contrast: number;
   saturation: number;
   hue: number;
   gamma: number;
-  blurEnabled: boolean;
-  blurStrength: number;
 }
 
 export const defaults: Picture = {
@@ -19,8 +17,6 @@ export const defaults: Picture = {
   saturation: 0,
   hue: 0,
   gamma: 0,
-  blurEnabled: false,
-  blurStrength: 3,
 };
 
 /** Presets never change the hue (E02): it is 0 in every one. */
@@ -28,7 +24,7 @@ export const presets: Record<string, Picture> = {
   original: { ...defaults },
   vivid: { ...defaults, contrast: 15, saturation: 20 },
   cinema: { ...defaults, contrast: 8, saturation: -12, gamma: -5 },
-  soft: { ...defaults, contrast: -8, blurEnabled: true, blurStrength: 1.5 },
+  soft: { ...defaults, contrast: -8 },
 };
 
 export const clamp = (n: number, min: number, max: number) =>
@@ -38,81 +34,15 @@ export const clamp = (n: number, min: number, max: number) =>
 
 /** A switch with a remembered 0–100 strength; off keeps the strength. */
 export type Toggle = { on: boolean; strength: number };
-export const DENOISE_MODES = ["d3", "gradual", "temporal"] as const;
-export type DenoiseMode = (typeof DENOISE_MODES)[number];
 export interface Effects {
   sharpen: Toggle;
-  edge: Toggle;
-  /**
-   * Three independent denoisers. `shown` was the old panel's "which one the row edits"; the
-   * panel now shows all three, and the field is only kept (read and written) so settings files
-   * stay as they were.
-   */
-  denoise: Record<DenoiseMode, Toggle> & { shown: DenoiseMode };
-  deblock: Toggle;
-  deband: Toggle;
   /** E18 倍帧: the switch only; the node also needs the source frame rate (`blendFps`). */
   frameBlend: boolean;
 }
 export const defaultEffects = (): Effects => ({
   sharpen: { on: false, strength: 50 },
-  edge: { on: false, strength: 50 },
-  denoise: {
-    d3: { on: false, strength: 40 },
-    gradual: { on: false, strength: 40 },
-    temporal: { on: false, strength: 40 },
-    shown: "d3",
-  },
-  deblock: { on: false, strength: 25 },
-  deband: { on: false, strength: 40 },
   frameBlend: false,
 });
-
-/**
- * The Picture panel's Denoise chip: one master switch over the three denoisers (they stay
- * independent filters, each with its own switch and strength in the Denoise card; Ctrl+N and
- * Ctrl+M still switch 3D and Temporal alone). The chip is lit while any of them is on.
- * - Off (any on): every denoiser off; the ones that were on are remembered (`last`).
- * - On (all off): the remembered set comes back, or 3D alone when there is none (first use,
- *   or after Reset). Strengths are never touched, as with any switch.
- * Returns the set to remember from now on; `denoise` is changed in place.
- */
-export function switchDenoise(denoise: Effects["denoise"], on: boolean, last: readonly DenoiseMode[]): DenoiseMode[] {
-  const active = DENOISE_MODES.filter((mode) => denoise[mode].on);
-  if (!on) {
-    for (const mode of DENOISE_MODES) denoise[mode].on = false;
-    return active.length > 0 ? active : [...last];
-  }
-  if (active.length > 0) return active;
-  const restore = last.length > 0 ? last : (["d3"] as const);
-  for (const mode of restore) denoise[mode].on = true;
-  return [...restore];
-}
-
-/** The denoisers that are on, in the fixed order. */
-export const activeDenoise = (denoise: Effects["denoise"]): DenoiseMode[] => DENOISE_MODES.filter((mode) => denoise[mode].on);
-
-/**
- * The set the Denoise chip remembers after one denoiser was switched by itself (the Denoise
- * card's rows, Ctrl+N, Ctrl+M): when that turned the last one off, the set that was on before
- * (`before`, read with `activeDenoise` before the switch), so the chip brings back what the user
- * had last; otherwise `last` unchanged. Whichever path turns the last denoiser off updates the
- * memory this way, not only the chip itself.
- */
-export function rememberDenoise(denoise: Effects["denoise"], before: readonly DenoiseMode[], last: readonly DenoiseMode[]): DenoiseMode[] {
-  return before.length > 0 && activeDenoise(denoise).length === 0 ? [...before] : [...last];
-}
-
-/**
- * hqdn3d weights per strength point (luma/chroma spatial, luma/chroma temporal).
- * 3D keeps hqdn3d's own 4:3:6:4.5 ratio (40 = its defaults); 渐进 is a milder
- * balanced mix; 瞬态 is mostly temporal with a little spatial smoothing.
- */
-const DENOISE_WEIGHTS: Record<DenoiseMode, readonly [number, number, number, number]> = {
-  d3: [0.1, 0.075, 0.15, 0.1125],
-  gradual: [0.06, 0.045, 0.06, 0.045],
-  temporal: [0.02, 0.015, 0.2, 0.15],
-};
 
 // ---------------------------------------------------------------- picture (画面 page, E08–E10, E12)
 
@@ -341,8 +271,8 @@ const EQ_FIELDS = ["brightness", "contrast", "saturation", "gamma"] as const;
 export const eqNeutral = (p: Picture) => EQ_FIELDS.every((field) => clamp(p[field], -100, 100) === 0);
 
 /**
- * One fixed order, never user-reorderable: deinterlace → reframe → transform → denoise
- * (3D, 渐进, 瞬态) → deblock → deband → eq → hue → sharpen → edge sharpen → gblur.
+ * One fixed order, never user-reorderable: deinterlace → reframe → transform → eq → hue →
+ * sharpen.
  * Neutral or switched-off effects make no node: with every colour at its default there is
  * no eq node either (any filter in the chain makes the player decode with copy-back, which
  * costs zero-copy hardware decoding and slows exact seeks). Deinterlace Auto is the player's
@@ -372,15 +302,6 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
     const quarter = g.rotate === 90 || g.rotate === 270;
     nodes.push({ kind: "transform", rotate: g.rotate, flipH: quarter ? g.flipV : g.flipH, flipV: quarter ? g.flipH : g.flipV });
   }
-  for (const mode of DENOISE_MODES) {
-    const s = strength(e.denoise[mode]);
-    if (s === 0) continue;
-    const [ls, cs, lt, ct] = DENOISE_WEIGHTS[mode].map((w) => round(w * s, 3)) as [number, number, number, number];
-    nodes.push({ kind: "denoise", lumaSpatial: ls, chromaSpatial: cs, lumaTemporal: lt, chromaTemporal: ct });
-  }
-  if (e.deblock.on) nodes.push({ kind: "deblock", strength: e.deblock.strength < 50 ? "weak" : "strong" });
-  const deband = strength(e.deband);
-  if (deband > 0) nodes.push({ kind: "deband", threshold: round(0.005 + (deband / 100) * 0.045), range: 16 });
   if (keepEq || !eqNeutral(p))
     nodes.push({
       kind: "eq",
@@ -393,9 +314,6 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
   if (hue !== 0) nodes.push({ kind: "hue", degrees: round(hue * 1.8, 2) });
   const sharpen = strength(e.sharpen);
   if (sharpen > 0) nodes.push({ kind: "sharpen", amount: round((sharpen / 100) * 1.5), size: "small" });
-  const edge = strength(e.edge);
-  if (edge > 0) nodes.push({ kind: "sharpen", amount: round(edge / 100), size: "large" });
-  if (p.blurEnabled && p.blurStrength > 0) nodes.push({ kind: "gblur", sigma: clamp(p.blurStrength, 0, 10), steps: 3 });
   if (e.frameBlend && blend !== null) nodes.push({ kind: "frameBlend", fps: blend });
   return nodes;
 }
@@ -441,22 +359,13 @@ export function parse(raw: unknown): Stored {
     saturation: num(p.saturation, 0, -100, 100),
     hue: Math.round(num(p.hue, 0, -100, 100)),
     gamma: num(p.gamma, 0, -100, 100),
-    blurEnabled: p.blurEnabled === true,
-    blurStrength: num(p.blurStrength, defaults.blurStrength, 0, 10),
   };
+  // Settings written before 1.1.17 may hold the removed effects (`picture.blurEnabled`,
+  // `picture.blurStrength`, `effects.edge`, `denoise`, `deblock`, `deband`): they are not
+  // read, so they add no filter, and the next save leaves them out.
   const e = record(value.effects);
-  const d = record(e.denoise);
   const effects: Effects = {
     sharpen: toggle(e.sharpen, base.effects.sharpen),
-    edge: toggle(e.edge, base.effects.edge),
-    denoise: {
-      d3: toggle(d.d3, base.effects.denoise.d3),
-      gradual: toggle(d.gradual, base.effects.denoise.gradual),
-      temporal: toggle(d.temporal, base.effects.denoise.temporal),
-      shown: oneOf(d.shown, DENOISE_MODES, "d3"),
-    },
-    deblock: toggle(e.deblock, base.effects.deblock),
-    deband: toggle(e.deband, base.effects.deband),
     frameBlend: e.frameBlend === true,
   };
   const di = record(value.deinterlace);

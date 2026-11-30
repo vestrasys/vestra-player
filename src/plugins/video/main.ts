@@ -22,12 +22,10 @@ import {
   TONE_MAPPINGS,
   ZOOM_STEP,
   DEINTERLACE_OUTPUTS,
-  DENOISE_MODES,
   POSITION_STEP,
   RATIOS,
   REFRAME_MODES,
   ROTATIONS,
-  activeDenoise,
   aspectIndex,
   aspectMessage,
   blendFps,
@@ -48,12 +46,10 @@ import {
   peakOf,
   presets,
   reframeMessage,
-  rememberDenoise,
   serialize,
-  switchDenoise,
   upright,
 } from "./model.ts";
-import type { DeinterlaceMode, DeinterlaceOutput, DenoiseMode, Fit, Frame, FrameCount, Look, ReframeMode, Rotation, Toggle, ToneMapping } from "./model.ts";
+import type { DeinterlaceMode, DeinterlaceOutput, Fit, Frame, FrameCount, Look, ReframeMode, Rotation, Toggle, ToneMapping } from "./model.ts";
 
 type Color = "brightness" | "contrast" | "saturation" | "hue" | "gamma";
 const colors: readonly Color[] = ["brightness", "contrast", "saturation", "hue", "gamma"];
@@ -94,33 +90,11 @@ const steps = [
 type StepTexts = { title: string; osd: string; off: string };
 type Step = (typeof steps)[number]["up" | "down"];
 /** Effect rows with one 0–100 strength; their filters rebuild, so a drag commits on release. */
-type Strength = "sharpen" | "edge" | DenoiseMode | "deblock" | "deband";
-const strengths: readonly Strength[] = ["sharpen", "edge", ...DENOISE_MODES, "deblock", "deband"];
+type Strength = "sharpen";
+const strengths: readonly Strength[] = ["sharpen"];
 /** 图像处理 switches with a strength: menu title, key, OSD on and off; `toggle` names the setting. */
 const EFFECTS = [
   { id: "video.sharpen", toggle: "sharpen", title: "Sharpen", group: "video-sharpness", bindings: ["Ctrl+R"], on: "Sharpen: on", off: "Sharpen: off" },
-  { id: "video.edge", toggle: "edge", title: "Edge Sharpen", group: "video-sharpness", bindings: [], on: "Edge sharpen: on", off: "Edge sharpen: off" },
-  { id: "video.deblock", toggle: "deblock", title: "Deblock", group: "video-cleanup", bindings: ["Ctrl+H"], on: "Deblock: on", off: "Deblock: off" },
-  { id: "video.deband", toggle: "deband", title: "Deband", group: "video-cleanup", bindings: [], on: "Deband: on", off: "Deband: off" },
-  { id: "video.denoise.d3", toggle: "d3", title: "3D Denoise", group: "video-cleanup", bindings: ["Ctrl+N"], on: "3D denoise: on", off: "3D denoise: off" },
-  {
-    id: "video.denoise.gradual",
-    toggle: "gradual",
-    title: "Gradual Denoise",
-    group: "video-cleanup",
-    bindings: [],
-    on: "Gradual denoise: on",
-    off: "Gradual denoise: off",
-  },
-  {
-    id: "video.denoise.temporal",
-    toggle: "temporal",
-    title: "Temporal Denoise",
-    group: "video-cleanup",
-    bindings: ["Ctrl+M"],
-    on: "Temporal denoise: on",
-    off: "Temporal denoise: off",
-  },
 ] as const;
 type Switch = (typeof EFFECTS)[number];
 /** 图像旋转 menu titles. */
@@ -373,23 +347,8 @@ export default async function activate(plugin: Plugin) {
   /** Best-effort feedback: a missing OSD (headless) must not look like a picture failure. */
   const shown = (message: Promise<void>) => void message.catch(() => undefined);
   const effects = look.effects;
-  const isDenoise = (field: Strength): field is DenoiseMode => (DENOISE_MODES as readonly string[]).includes(field);
-  const toggleOf = (field: Strength): Toggle => (isDenoise(field) ? effects.denoise[field] : effects[field]);
-  const defaultToggle = (field: Strength): Toggle => {
-    const base = defaultEffects();
-    return isDenoise(field) ? base.denoise[field] : base[field];
-  };
-  /** The denoisers the panel's Denoise chip turns back on (see `switchDenoise`); this session only. */
-  let lastDenoise: DenoiseMode[] = [];
-  /**
-   * One switch (a card row, Ctrl+N, Ctrl+M) applied to a toggle: when it turns the last denoiser
-   * off, the chip remembers the set that was on (`rememberDenoise`), whatever the path.
-   */
-  const switchToggle = (toggle: Toggle, on: boolean) => {
-    const before = activeDenoise(effects.denoise);
-    toggle.on = on;
-    lastDenoise = rememberDenoise(effects.denoise, before, lastDenoise);
-  };
+  const toggleOf = (field: Strength): Toggle => effects[field];
+  const defaultToggle = (field: Strength): Toggle => defaultEffects()[field];
 
   // ---------------------------------------------------------------- panel
   /** The commands the panel's buttons run (`run`, by command id), filled where they are added. */
@@ -413,23 +372,10 @@ export default async function activate(plugin: Plugin) {
   /** The AI Upscaling switch as the panel shows it (set below, with the rendering state). */
   let upscalingView = () => ({ checked: false, enabled: false, busy: false, kind: "off", detail: "" as string | Text, tip: "" as string | Text, from: 0, to: 0, gpu: "" });
   panel.bind(() => {
-    const { d3, gradual, temporal } = effects.denoise;
     return {
       ...look.picture,
       sharpenEnabled: effects.sharpen.on,
       sharpenStrength: effects.sharpen.strength,
-      edgeEnabled: effects.edge.on,
-      edgeStrength: effects.edge.strength,
-      d3Enabled: d3.on,
-      d3Strength: d3.strength,
-      gradualEnabled: gradual.on,
-      gradualStrength: gradual.strength,
-      temporalEnabled: temporal.on,
-      temporalStrength: temporal.strength,
-      deblockEnabled: effects.deblock.on,
-      deblockStrength: effects.deblock.strength,
-      debandEnabled: effects.deband.on,
-      debandStrength: effects.deband.strength,
       framesIndex: framesIndex(effects, look.render),
       blendEnough: blendEnough(),
       fitIndex: FITS.findIndex((f) => f.id === look.display.fit),
@@ -478,14 +424,6 @@ export default async function activate(plugin: Plugin) {
         huedown: keyOf("video.hue.down"),
         hueup: keyOf("video.hue.up"),
         sharpen: keyOf("video.sharpen"),
-        edge: keyOf("video.edge"),
-        blur: keyOf("video.gaussian"),
-        deblock: keyOf("video.deblock"),
-        deband: keyOf("video.deband"),
-        // Each denoiser's own key (3D Ctrl+N, Temporal Ctrl+M); the Denoise chip has none.
-        d3: keyOf("video.denoise.d3"),
-        gradual: keyOf("video.denoise.gradual"),
-        temporal: keyOf("video.denoise.temporal"),
         doubling: keyOf("video.frame-blend"),
         interpolation: keyOf("video.interpolation"),
         aspect: keyOf("video.aspect.cycle"),
@@ -511,14 +449,13 @@ export default async function activate(plugin: Plugin) {
   /** Store a slider value; how it takes effect (null when the field is unknown). */
   const storeValue = (field: string, value: number) => {
     if (!Number.isFinite(value)) return null;
-    if (field === "blurStrength") look.picture.blurStrength = clamp(value, 0, 10);
-    else if ((colors as string[]).includes(field)) look.picture[field as Color] = clamp(value, -100, 100);
+    if ((colors as string[]).includes(field)) look.picture[field as Color] = clamp(value, -100, 100);
     else if ((strengths as string[]).includes(field)) toggleOf(field as Strength).strength = clamp(Math.round(value), 0, 100);
     else if (field === "targetPeak") look.render.targetPeak = peakOf(value);
     else return null;
     return field === "targetPeak" ? "render" : (strengths as string[]).includes(field) ? "rebuild" : "live";
   };
-  // eq, hue and gblur change in place while playing; the other filters rebuild, so they wait for release.
+  // eq and hue change in place while playing; the other filters rebuild, so they wait for release.
   // The target brightness (a render option) follows the drag. The first move away from the defaults
   // adds the eq node (one rebuild); from then on the drag updates it in place, also through 0, and
   // the release removes it when every colour is back at its default.
@@ -538,8 +475,7 @@ export default async function activate(plugin: Plugin) {
       look.render.targetPeak = PEAK_DEFAULT;
       return renderChanged();
     }
-    if (field === "blurStrength") look.picture.blurStrength = defaults.blurStrength;
-    else if ((colors as string[]).includes(field)) look.picture[field as Color] = defaults[field as Color];
+    if ((colors as string[]).includes(field)) look.picture[field as Color] = defaults[field as Color];
     else if ((strengths as string[]).includes(field)) toggleOf(field as Strength).strength = defaultToggle(field as Strength).strength;
     else return;
     change();
@@ -557,15 +493,12 @@ export default async function activate(plugin: Plugin) {
   });
   panel.on("toggle", (field: string, on: boolean) => {
     const value = on === true;
-    if (field === "blur") look.picture.blurEnabled = value;
-    else if (field === "shaders") return setShaders(value, false);
+    if (field === "shaders") return setShaders(value, false);
     else if (field === "peakDetect") {
       look.render.peakDetect = value;
       return renderChanged(true);
     } else if (field === "flipV" || field === "flipH") look.geometry[field] = value;
-    // The Denoise chip: the master switch over the three denoisers (`switchDenoise`).
-    else if (field === "denoise") lastDenoise = switchDenoise(effects.denoise, value, lastDenoise);
-    else if ((strengths as string[]).includes(field)) switchToggle(toggleOf(field as Strength), value);
+    else if ((strengths as string[]).includes(field)) toggleOf(field as Strength).on = value;
     else return;
     change();
   });
@@ -740,22 +673,19 @@ export default async function activate(plugin: Plugin) {
   };
 
   // ---------------------------------------------------------------- actions (menu and keys)
-  /** The 图像处理 switches with a strength (Gaussian blur is part of the picture). */
-  const switches = (): Toggle[] => [effects.sharpen, effects.edge, ...DENOISE_MODES.map((mode) => effects.denoise[mode]), effects.deblock, effects.deband];
+  /** The 图像处理 switches with a strength. */
+  const switches = (): Toggle[] => [effects.sharpen];
   /**
-   * 复位 (Q) returns the picture to normal: the colours and the blur back to their defaults, and
-   * every image-processing switch off (sharpen, edges, the three denoisers, deblock, deband, 倍帧,
-   * 运动补偿). Strengths stay, as when a switch is turned off by hand. Flip, rotation,
-   * crop/stretch, aspect, framing, deinterlace and the pixel shaders / HDR options have their
-   * own items and are left alone.
+   * 复位 (Q) returns the picture to normal: the colours back to their defaults, and every
+   * image-processing switch off (sharpen, 倍帧, 运动补偿). Strengths stay, as when a switch is
+   * turned off by hand. Flip, rotation, crop/stretch, aspect, framing, deinterlace and the pixel
+   * shaders / HDR options have their own items and are left alone.
    */
   /** The colours to their defaults and every image-processing switch off; whether a switch was on. */
   const clearPicture = () => {
-    const processing =
-      look.picture.blurEnabled || switches().some((t) => t.on) || effects.frameBlend || look.render.interpolation;
+    const processing = switches().some((t) => t.on) || effects.frameBlend || look.render.interpolation;
     look.picture = { ...defaults };
     for (const toggle of switches()) toggle.on = false;
-    lastDenoise = [];
     switchBlend(false);
     const interpolation = look.render.interpolation;
     look.render.interpolation = false;
@@ -801,7 +731,7 @@ export default async function activate(plugin: Plugin) {
     shown(degrees === 0 ? plugin.osd.show("Rotation: none") : plugin.osd.show("Rotation: {}°", [degrees]));
   };
   const switchEffect = (toggle: Toggle, texts: Switch) => {
-    switchToggle(toggle, !toggle.on);
+    toggle.on = !toggle.on;
     change();
     shown(plugin.osd.show(toggle.on ? texts.on : texts.off));
   };
@@ -1375,7 +1305,7 @@ export default async function activate(plugin: Plugin) {
     run: () => resetFrame(false),
   });
   runs.set("video.frame.reset", () => resetFrame(false));
-  // 408 Image Processing (E04–E06, E08; Gaussian blur too, same id and key).
+  // 408 Image Processing (E04–E06, E08).
   commands.add({
     id: "video.flip.vertical",
     title: "Flip Vertically",
@@ -1398,29 +1328,8 @@ export default async function activate(plugin: Plugin) {
     checked: () => look.geometry.flipH,
     run: () => flip("flipH"),
   });
-  commands.add({
-    id: "video.gaussian",
-    title: "Gaussian Blur",
-    category: category.processing,
-    ...inPicture,
-    order: 408,
-    group: "video-sharpness",
-    bindings: ["Ctrl+B"],
-    checked: () => look.picture.blurEnabled,
-    run: () => {
-      look.picture.blurEnabled = !look.picture.blurEnabled;
-      change();
-      shown(plugin.osd.show(look.picture.blurEnabled ? "Gaussian blur: on" : "Gaussian blur: off"));
-    },
-  });
   const toggles: Record<(typeof EFFECTS)[number]["toggle"], () => Toggle> = {
     sharpen: () => effects.sharpen,
-    edge: () => effects.edge,
-    deblock: () => effects.deblock,
-    deband: () => effects.deband,
-    d3: () => effects.denoise.d3,
-    gradual: () => effects.denoise.gradual,
-    temporal: () => effects.denoise.temporal,
   };
   for (const row of EFFECTS) {
     const toggle = toggles[row.toggle];
@@ -1499,7 +1408,7 @@ export default async function activate(plugin: Plugin) {
     order: 440,
     group: "reset-video",
     bindings: ["Q"],
-    // Several settings at once (colours, blur, every image-processing switch), no undo:
+    // Several settings at once (colours, every image-processing switch), no undo:
     // a caller of commands.run (Ask Vestra) asks the user first (SDK 1.7.9).
     destructive: true,
     run: reset,

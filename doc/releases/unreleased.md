@@ -5,7 +5,9 @@ User-facing notes of versions built since the last release that had no release o
 ## Changes
 
 - **Plugin tabs open at start-up show their content right away.** A sidebar or adjust-column tab open while the player starts now shows its content at once (Clip Export showed "Nothing to export" for an open file until the layout next changed).
+- **Picture: Blur, Edges, Deblock, Deband and Denoise are removed.** They could not keep up with 4K video: turning one on dropped a 4K file to about 10 frames per second, so playback stuttered. Sharpen, the colour sliders, Hue, Frame Doubling and Deinterlace stay. The removed effects' shortcuts Ctrl+B, Ctrl+H, Ctrl+N and Ctrl+M are free now. If one of them was on, the player now starts without it, with no message; the Soft preset now only lowers the contrast.
 
 ## For plugin authors
 
 - The player now sends `layout.changed` once with the first confirmed layout of a run (until then `layout.state` answers `pending`); a plugin started later reads the layout as before and gets no such event. Same event and data; nobody must change anything.
+- Picture Adjustments (`vestra.video`) no longer has the commands `video.gaussian`, `video.edge`, `video.deblock`, `video.deband`, `video.denoise.d3`, `video.denoise.gradual` and `video.denoise.temporal`; `commands.run` with one of them now fails like any unknown command. The player's processing node kinds (`gblur`, `denoise`, `deblock`, `deband`, `sharpen` with `size: "large"`) are unchanged.

@@ -5,7 +5,7 @@
 // text one line (elided, the full text in a tooltip), so nothing overlaps when a row changes; rows
 // that come and go are persistent elements shown with `visible` (only the Advanced fold is an `if`,
 // opened by a click). Effects are on/off chips (Frames' Doubling and Interpolate among them) with a
-// strength row per effect that is on and the Denoise card; Geometry is the editor (`Editor`: a still
+// strength row per effect that is on; Geometry is the editor (`Editor`: a still
 // picture placed by the real settings).
 // Lists are written out (no `for` in the scrolling column: the host's slint_lists test).
 // Key caps come from `plugin.commands.keys` (`Keys`): the user's current keys, "" for none.
@@ -27,13 +27,6 @@ export struct Keys {
     huedown: string,
     hueup: string,
     sharpen: string,
-    edge: string,
-    blur: string,
-    deblock: string,
-    deband: string,
-    d3: string,
-    gradual: string,
-    temporal: string,
     doubling: string,
     interpolation: string,
     aspect: string,
@@ -105,23 +98,8 @@ export global PictureBridge {
     in-out property <float> hue: 0;
     in-out property <float> gamma: 0;
     // Effects
-    in property <bool> blur-enabled;
-    in-out property <float> blur-strength: 3;
     in property <bool> sharpen-enabled;
     in-out property <float> sharpen-strength: 50;
-    in property <bool> edge-enabled;
-    in-out property <float> edge-strength: 50;
-    // The three denoisers: independent filters, each with its own switch and strength.
-    in property <bool> d3-enabled;
-    in-out property <float> d3-strength: 40;
-    in property <bool> gradual-enabled;
-    in-out property <float> gradual-strength: 40;
-    in property <bool> temporal-enabled;
-    in-out property <float> temporal-strength: 40;
-    in property <bool> deblock-enabled;
-    in-out property <float> deblock-strength: 25;
-    in property <bool> deband-enabled;
-    in-out property <float> deband-strength: 40;
     // Frames: 0 off, 1 frame doubling, 2 motion interpolation (they exclude each other).
     in property <int> frames-index: 0;
     // The source is smooth enough: frame doubling adds nothing.
@@ -224,8 +202,6 @@ global Layout {
     // Indent of a status line under its switch: the switch (std-widgets, 40 px) and the gap after it,
     // so the dot lines up with the label (mockups 30 and 31).
     out property <length> status-indent: 46px;
-    // A switch with its label in a row of its own (the Denoise card): the switch, the gap, a label column.
-    out property <length> switch-column: 46px + 64px;
 }
 
 // Status colours of the Rendering section (mockup 31): on (green), waiting for a restart (amber).
@@ -636,12 +612,11 @@ component ColourRow {
     }
 }
 
-// A strength value as shown beside its slider (Gaussian blur's 0–10 with one decimal).
+// A strength value as shown beside its slider.
 component Amount inherits Text {
     in property <float> value;
-    in property <bool> decimal;
     width: 26px;
-    text: root.decimal ? round(root.value * 10) / 10 : round(root.value);
+    text: round(root.value);
     color: Theme.text-list;
     font-size: Theme.font-body;
     horizontal-alignment: right;
@@ -743,7 +718,6 @@ component StrengthRow {
     in property <string> key;
     in property <bool> shown;
     in-out property <float> value;
-    in property <float> maximum: 100;
     callback edited(float);
     callback committed(float);
     callback reset();
@@ -763,54 +737,12 @@ component StrengthRow {
             spacing: 6px;
             Name { text: root.label; }
             Fader {
-                maximum: root.maximum;
                 value <=> root.value;
                 edited(v) => { root.edited(v); }
                 committed(v) => { root.committed(v); }
                 reset => { root.reset(); }
             }
-            Amount { value: root.value; decimal: root.maximum <= 10; }
-        }
-    }
-}
-
-// A denoiser's row in the Denoise card: its own switch, and its strength while it is on.
-component DenoiseRow {
-    in property <string> label;
-    in property <string> tip;
-    in property <string> key;
-    in property <bool> checked;
-    in-out property <float> value;
-    callback toggled(bool);
-    callback edited(float);
-    callback committed(float);
-    callback reset();
-    height: 22px;
-    ToolTipArea {
-        width: 100%;
-        height: 100%;
-        text: root.tip;
-        keys: [{ key: root.key, text: "" }];
-        detail: root.checked ? @tr("· double-click: Default") : "";
-        HorizontalLayout {
-            width: 100%;
-            height: 100%;
-            spacing: 6px;
-            Switch {
-                horizontal-stretch: 0;
-                width: Layout.switch-column;
-                text: root.label;
-                checked: root.checked;
-                toggled(on) => { root.toggled(on); }
-            }
-            Fader {
-                visible: root.checked;
-                value <=> root.value;
-                edited(v) => { root.edited(v); }
-                committed(v) => { root.committed(v); }
-                reset => { root.reset(); }
-            }
-            Amount { visible: root.checked; value: root.value; }
+            Amount { value: root.value; }
         }
     }
 }
@@ -1322,13 +1254,6 @@ export component Picture inherits Rectangle {
         ? [@tr("Default (Source)"), "4:3", "16:9", "16:10", "1.85:1", "2.35:1"]
         : [@tr("Default (Source)"), "4:3", "16:9", "16:10", "1.85:1", "2.35:1", @tr("Custom ({})", PictureBridge.custom-ratio)];
     private property <Keys> keys: PictureBridge.keys;
-    // Denoise: any of the three on (the chip and the card), and which ones ("3D + Temporal").
-    private property <bool> any-denoise: PictureBridge.d3-enabled || PictureBridge.gradual-enabled || PictureBridge.temporal-enabled;
-    private property <string> denoise-first: PictureBridge.d3-enabled ? @tr("3D") : "";
-    private property <string> denoise-second: root.denoise-first
-        + (PictureBridge.gradual-enabled ? (root.denoise-first != "" ? " + " : "") + @tr("Gradual") : "");
-    private property <string> denoise-summary: root.denoise-second
-        + (PictureBridge.temporal-enabled ? (root.denoise-second != "" ? " + " : "") + @tr("Temporal") : "");
     // The readout's crop: "—", the ratio, or the ratio stretched to (with bars).
     private property <string> ratio-label: ["4:3", "16:9", "16:10", "1.85:1", "2.35:1"][PictureBridge.ratio-index];
     private property <string> crop-text: PictureBridge.reframe-index == 0 ? "—"
@@ -1562,9 +1487,9 @@ export component Picture inherits Rectangle {
                 }
 
                 // ---------------------------------------------------------------- Effects
-                // Eight chips (click: on or off), the last two Frames' Doubling and Interpolate
-                // (they exclude each other; Interpolate needs GPU rendering); under them a strength
-                // row for each effect that is on, and the Denoise card while any denoiser is on.
+                // Three chips (click: on or off): Sharpen, then Frames' Doubling and Interpolate
+                // (they exclude each other; Interpolate needs GPU rendering); under them Sharpen's
+                // strength row while it is on.
                 effects-head := Head { text: @tr("Effects"); }
                 GridLayout {
                     spacing: 3px;
@@ -1578,54 +1503,7 @@ export component Picture inherits Rectangle {
                         toggled(on) => { PictureBridge.toggle("sharpen", on); }
                     }
                     Chip {
-                        row: 0;
-                        col: 1;
-                        text: @tr("Edges");
-                        tip: @tr("Wide-radius sharpening that mainly strengthens outlines");
-                        key: root.keys.edge;
-                        checked: PictureBridge.edge-enabled;
-                        toggled(on) => { PictureBridge.toggle("edge", on); }
-                    }
-                    Chip {
                         row: 1;
-                        col: 0;
-                        text: @tr("Blur");
-                        tip: @tr("Gaussian Blur");
-                        key: root.keys.blur;
-                        checked: PictureBridge.blur-enabled;
-                        toggled(on) => { PictureBridge.toggle("blur", on); }
-                    }
-                    Chip {
-                        row: 1;
-                        col: 1;
-                        text: @tr("Deblock");
-                        tip: @tr("Deblock");
-                        key: root.keys.deblock;
-                        checked: PictureBridge.deblock-enabled;
-                        toggled(on) => { PictureBridge.toggle("deblock", on); }
-                    }
-                    Chip {
-                        row: 2;
-                        col: 0;
-                        text: @tr("Deband");
-                        tip: @tr("Deband");
-                        key: root.keys.deband;
-                        checked: PictureBridge.deband-enabled;
-                        toggled(on) => { PictureBridge.toggle("deband", on); }
-                    }
-                    // The master switch of the three denoisers (lit while any is on); it has no
-                    // key of its own, so the tip names the denoisers' keys.
-                    Chip {
-                        row: 2;
-                        col: 1;
-                        text: @tr("Denoise");
-                        tip: @tr("Denoise: turns the denoisers on or off");
-                        tip-keys: [{ key: root.keys.d3, text: @tr("3D") }, { key: root.keys.temporal, text: @tr("Temporal") }];
-                        checked: root.any-denoise;
-                        toggled(on) => { PictureBridge.toggle("denoise", on); }
-                    }
-                    Chip {
-                        row: 3;
                         col: 0;
                         text: @tr("Doubling");
                         tip: PictureBridge.blend-enough ? @tr("Rate already high enough")
@@ -1635,7 +1513,7 @@ export component Picture inherits Rectangle {
                         toggled(on) => { PictureBridge.choose("frames", on ? 1 : 0); }
                     }
                     Chip {
-                        row: 3;
+                        row: 1;
                         col: 1;
                         text: @tr("Interpolate");
                         tip: PictureBridge.render-ready ? @tr("GPU interpolation to the display refresh rate; excludes frame doubling") : root.render-reason;
@@ -1645,8 +1523,8 @@ export component Picture inherits Rectangle {
                         toggled(on) => { PictureBridge.choose("frames", on ? 2 : 0); }
                     }
                 }
-                // The strengths of the effects that are on and the Denoise card: one layout without
-                // spacing, each row 0 px high while off, so nothing shows for an effect that is off.
+                // The strengths of the effects that are on: one layout without spacing, each row
+                // 0 px high while off, so nothing shows for an effect that is off.
                 VerticalLayout {
                     spacing: 0px;
                     StrengthRow {
@@ -1658,117 +1536,6 @@ export component Picture inherits Rectangle {
                         edited(v) => { PictureBridge.adjust("sharpen", v); }
                         committed(v) => { PictureBridge.commit("sharpen", v); }
                         reset => { PictureBridge.reset-field("sharpen"); }
-                    }
-                    StrengthRow {
-                        label: @tr("Edges");
-                        tip: @tr("Wide-radius sharpening that mainly strengthens outlines");
-                        key: root.keys.edge;
-                        shown: PictureBridge.edge-enabled;
-                        value <=> PictureBridge.edge-strength;
-                        edited(v) => { PictureBridge.adjust("edge", v); }
-                        committed(v) => { PictureBridge.commit("edge", v); }
-                        reset => { PictureBridge.reset-field("edge"); }
-                    }
-                    StrengthRow {
-                        label: @tr("Blur");
-                        tip: @tr("Gaussian Blur");
-                        key: root.keys.blur;
-                        maximum: 10;
-                        shown: PictureBridge.blur-enabled;
-                        value <=> PictureBridge.blur-strength;
-                        edited(v) => { PictureBridge.adjust("blurStrength", v); }
-                        committed(v) => { PictureBridge.commit("blurStrength", v); }
-                        reset => { PictureBridge.reset-field("blurStrength"); }
-                    }
-                    StrengthRow {
-                        label: @tr("Deblock");
-                        tip: @tr("Below 50 is weak, 50 and above strong; most visible on low-bitrate MPEG-2/MPEG-4");
-                        key: root.keys.deblock;
-                        shown: PictureBridge.deblock-enabled;
-                        value <=> PictureBridge.deblock-strength;
-                        edited(v) => { PictureBridge.adjust("deblock", v); }
-                        committed(v) => { PictureBridge.commit("deblock", v); }
-                        reset => { PictureBridge.reset-field("deblock"); }
-                    }
-                    StrengthRow {
-                        label: @tr("Deband");
-                        tip: @tr("Deband");
-                        key: root.keys.deband;
-                        shown: PictureBridge.deband-enabled;
-                        value <=> PictureBridge.deband-strength;
-                        edited(v) => { PictureBridge.adjust("deband", v); }
-                        committed(v) => { PictureBridge.commit("deband", v); }
-                        reset => { PictureBridge.reset-field("deband"); }
-                    }
-                    Rectangle { height: root.any-denoise ? 4px : 0px; }
-                    // Denoise: one card, a row per denoiser (three independent filters, each with
-                    // its own switch and strength); the title line sums up which are on.
-                    Rectangle {
-                        visible: root.any-denoise;
-                        height: root.any-denoise ? card.preferred-height : 0px;
-                        border-radius: Theme.radius-control;
-                        border-width: 1px;
-                        border-color: Theme.line;
-                        background: Theme.bg-list;
-                        card := VerticalLayout {
-                            padding-left: 8px;
-                            padding-right: 8px;
-                            padding-top: 4px;
-                            padding-bottom: 4px;
-                            spacing: 0px;
-                            HorizontalLayout {
-                                height: 20px;
-                                spacing: 6px;
-                                Text {
-                                    text: @tr("Denoise");
-                                    color: Theme.text;
-                                    font-size: Theme.font-body;
-                                    vertical-alignment: center;
-                                }
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: root.denoise-summary;
-                                    color: Theme.text-dim;
-                                    font-size: Theme.font-body;
-                                    horizontal-alignment: right;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                            }
-                            DenoiseRow {
-                                label: @tr("3D");
-                                tip: @tr("3D Denoise");
-                                key: root.keys.d3;
-                                checked: PictureBridge.d3-enabled;
-                                value <=> PictureBridge.d3-strength;
-                                toggled(on) => { PictureBridge.toggle("d3", on); }
-                                edited(v) => { PictureBridge.adjust("d3", v); }
-                                committed(v) => { PictureBridge.commit("d3", v); }
-                                reset => { PictureBridge.reset-field("d3"); }
-                            }
-                            DenoiseRow {
-                                label: @tr("Gradual");
-                                tip: @tr("Gradual Denoise");
-                                key: root.keys.gradual;
-                                checked: PictureBridge.gradual-enabled;
-                                value <=> PictureBridge.gradual-strength;
-                                toggled(on) => { PictureBridge.toggle("gradual", on); }
-                                edited(v) => { PictureBridge.adjust("gradual", v); }
-                                committed(v) => { PictureBridge.commit("gradual", v); }
-                                reset => { PictureBridge.reset-field("gradual"); }
-                            }
-                            DenoiseRow {
-                                label: @tr("Temporal");
-                                tip: @tr("Temporal Denoise");
-                                key: root.keys.temporal;
-                                checked: PictureBridge.temporal-enabled;
-                                value <=> PictureBridge.temporal-strength;
-                                toggled(on) => { PictureBridge.toggle("temporal", on); }
-                                edited(v) => { PictureBridge.adjust("temporal", v); }
-                                committed(v) => { PictureBridge.commit("temporal", v); }
-                                reset => { PictureBridge.reset-field("temporal"); }
-                            }
-                        }
                     }
                 }
 
