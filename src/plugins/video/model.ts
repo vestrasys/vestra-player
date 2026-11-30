@@ -32,15 +32,11 @@ export const clamp = (n: number, min: number, max: number) =>
 
 // ---------------------------------------------------------------- effects (效果 page, E04–E06)
 
-/** A switch with a remembered 0–100 strength; off keeps the strength. */
-export type Toggle = { on: boolean; strength: number };
 export interface Effects {
-  sharpen: Toggle;
   /** E18 倍帧: the switch only; the node also needs the source frame rate (`blendFps`). */
   frameBlend: boolean;
 }
 export const defaultEffects = (): Effects => ({
-  sharpen: { on: false, strength: 50 },
   frameBlend: false,
 });
 
@@ -264,15 +260,13 @@ export const defaultLook = (): Look => ({
 });
 
 const round = (n: number, digits = 4) => Math.round(n * 10 ** digits) / 10 ** digits;
-const strength = (t: Toggle) => (t.on ? clamp(t.strength, 0, 100) : 0);
 /** The eq fields (brightness, contrast, saturation, gamma; hue has its own node). */
 const EQ_FIELDS = ["brightness", "contrast", "saturation", "gamma"] as const;
 /** Every eq field at its default: the node would change nothing. */
 export const eqNeutral = (p: Picture) => EQ_FIELDS.every((field) => clamp(p[field], -100, 100) === 0);
 
 /**
- * One fixed order, never user-reorderable: deinterlace → reframe → transform → eq → hue →
- * sharpen.
+ * One fixed order, never user-reorderable: deinterlace → reframe → transform → eq → hue.
  * Neutral or switched-off effects make no node: with every colour at its default there is
  * no eq node either (any filter in the chain makes the player decode with copy-back, which
  * costs zero-copy hardware decoding and slows exact seeks). Deinterlace Auto is the player's
@@ -312,8 +306,6 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
     });
   const hue = Math.round(clamp(p.hue, -100, 100));
   if (hue !== 0) nodes.push({ kind: "hue", degrees: round(hue * 1.8, 2) });
-  const sharpen = strength(e.sharpen);
-  if (sharpen > 0) nodes.push({ kind: "sharpen", amount: round((sharpen / 100) * 1.5), size: "small" });
   if (e.frameBlend && blend !== null) nodes.push({ kind: "frameBlend", fps: blend });
   return nodes;
 }
@@ -337,10 +329,6 @@ const record = (value: unknown): Raw =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Raw) : {};
 const num = (value: unknown, fallback: number, min: number, max: number) =>
   typeof value === "number" && Number.isFinite(value) ? clamp(value, min, max) : fallback;
-const toggle = (value: unknown, fallback: Toggle): Toggle => {
-  const t = record(value);
-  return { on: t.on === true, strength: num(t.strength, fallback.strength, 0, 100) };
-};
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
 
@@ -361,11 +349,10 @@ export function parse(raw: unknown): Stored {
     gamma: num(p.gamma, 0, -100, 100),
   };
   // Settings written before 1.1.17 may hold the removed effects (`picture.blurEnabled`,
-  // `picture.blurStrength`, `effects.edge`, `denoise`, `deblock`, `deband`): they are not
-  // read, so they add no filter, and the next save leaves them out.
+  // `picture.blurStrength`, `effects.sharpen`, `edge`, `denoise`, `deblock`, `deband`): they
+  // are not read, so they add no filter, and the next save leaves them out.
   const e = record(value.effects);
   const effects: Effects = {
-    sharpen: toggle(e.sharpen, base.effects.sharpen),
     frameBlend: e.frameBlend === true,
   };
   const di = record(value.deinterlace);
