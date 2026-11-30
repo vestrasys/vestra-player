@@ -4,9 +4,8 @@
 // disclosure row, closed by default, with a summary of its values). Every row is a layout and every
 // text one line (elided, the full text in a tooltip), so nothing overlaps when a row changes; rows
 // that come and go are persistent elements shown with `visible` (only the Advanced fold is an `if`,
-// opened by a click). Effects are on/off chips (Frames' Doubling and Interpolate among them) with a
-// strength row per effect that is on; Geometry is the editor (`Editor`: a still
-// picture placed by the real settings).
+// opened by a click). Effects are on/off chips (Frames' Doubling and Interpolate); Geometry is the
+// editor (`Editor`: a still picture placed by the real settings).
 // Lists are written out (no `for` in the scrolling column: the host's slint_lists test).
 // Key caps come from `plugin.commands.keys` (`Keys`): the user's current keys, "" for none.
 // The file keeps its name and the names `Picture` / `PictureBridge`, which the host's measurement
@@ -26,7 +25,6 @@ export struct Keys {
     saturationup: string,
     huedown: string,
     hueup: string,
-    sharpen: string,
     doubling: string,
     interpolation: string,
     aspect: string,
@@ -97,10 +95,7 @@ export global PictureBridge {
     in-out property <float> saturation: 0;
     in-out property <float> hue: 0;
     in-out property <float> gamma: 0;
-    // Effects
-    in property <bool> sharpen-enabled;
-    in-out property <float> sharpen-strength: 50;
-    // Frames: 0 off, 1 frame doubling, 2 motion interpolation (they exclude each other).
+    // Effects. Frames: 0 off, 1 frame doubling, 2 motion interpolation (they exclude each other).
     in property <int> frames-index: 0;
     // The source is smooth enough: frame doubling adds nothing.
     in property <bool> blend-enough;
@@ -612,17 +607,6 @@ component ColourRow {
     }
 }
 
-// A strength value as shown beside its slider.
-component Amount inherits Text {
-    in property <float> value;
-    width: 26px;
-    text: round(root.value);
-    color: Theme.text-list;
-    font-size: Theme.font-body;
-    horizontal-alignment: right;
-    vertical-alignment: center;
-}
-
 // An effect chip of the Effects grid: a dot (filled while on), the name, and the key cap when
 // the command has a key. A click, or Space while focused (Tab), asks for the other state; the
 // plugin sets `checked`. A disabled chip (Interpolate without GPU rendering) is dimmed and its
@@ -706,43 +690,6 @@ component Chip {
                 return accept;
             }
             reject
-        }
-    }
-}
-
-// One effect's strength under the chips, there only while the effect is on (the value is kept
-// while it is off): label, slider, value. A double-click on the slider returns the default.
-component StrengthRow {
-    in property <string> label;
-    in property <string> tip;
-    in property <string> key;
-    in property <bool> shown;
-    in-out property <float> value;
-    callback edited(float);
-    callback committed(float);
-    callback reset();
-    height: root.shown ? Layout.row : 0px;
-    visible: root.shown;
-    ToolTipArea {
-        width: 100%;
-        height: 100%;
-        text: root.tip;
-        keys: [{ key: root.key, text: "" }];
-        detail: @tr("· double-click: Default");
-        HorizontalLayout {
-            width: 100%;
-            height: 100%;
-            padding-top: 2px;
-            padding-bottom: 2px;
-            spacing: 6px;
-            Name { text: root.label; }
-            Fader {
-                value <=> root.value;
-                edited(v) => { root.edited(v); }
-                committed(v) => { root.committed(v); }
-                reset => { root.reset(); }
-            }
-            Amount { value: root.value; }
         }
     }
 }
@@ -1487,23 +1434,13 @@ export component Picture inherits Rectangle {
                 }
 
                 // ---------------------------------------------------------------- Effects
-                // Three chips (click: on or off): Sharpen, then Frames' Doubling and Interpolate
-                // (they exclude each other; Interpolate needs GPU rendering); under them Sharpen's
-                // strength row while it is on.
+                // Two chips (click: on or off): Frames' Doubling and Interpolate (they exclude each
+                // other; Interpolate needs GPU rendering).
                 effects-head := Head { text: @tr("Effects"); }
                 GridLayout {
                     spacing: 3px;
                     Chip {
                         row: 0;
-                        col: 0;
-                        text: @tr("Sharpen");
-                        tip: @tr("Sharpen");
-                        key: root.keys.sharpen;
-                        checked: PictureBridge.sharpen-enabled;
-                        toggled(on) => { PictureBridge.toggle("sharpen", on); }
-                    }
-                    Chip {
-                        row: 1;
                         col: 0;
                         text: @tr("Doubling");
                         tip: PictureBridge.blend-enough ? @tr("Rate already high enough")
@@ -1513,7 +1450,7 @@ export component Picture inherits Rectangle {
                         toggled(on) => { PictureBridge.choose("frames", on ? 1 : 0); }
                     }
                     Chip {
-                        row: 1;
+                        row: 0;
                         col: 1;
                         text: @tr("Interpolate");
                         tip: PictureBridge.render-ready ? @tr("GPU interpolation to the display refresh rate; excludes frame doubling") : root.render-reason;
@@ -1521,21 +1458,6 @@ export component Picture inherits Rectangle {
                         enabled: PictureBridge.render-ready;
                         checked: PictureBridge.frames-index == 2;
                         toggled(on) => { PictureBridge.choose("frames", on ? 2 : 0); }
-                    }
-                }
-                // The strengths of the effects that are on: one layout without spacing, each row
-                // 0 px high while off, so nothing shows for an effect that is off.
-                VerticalLayout {
-                    spacing: 0px;
-                    StrengthRow {
-                        label: @tr("Sharpen");
-                        tip: @tr("Sharpen");
-                        key: root.keys.sharpen;
-                        shown: PictureBridge.sharpen-enabled;
-                        value <=> PictureBridge.sharpen-strength;
-                        edited(v) => { PictureBridge.adjust("sharpen", v); }
-                        committed(v) => { PictureBridge.commit("sharpen", v); }
-                        reset => { PictureBridge.reset-field("sharpen"); }
                     }
                 }
 

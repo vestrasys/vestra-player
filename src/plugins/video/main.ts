@@ -31,7 +31,6 @@ import {
   blendFps,
   centred,
   clamp,
-  defaultEffects,
   defaultLook,
   defaults,
   droppedTooMany,
@@ -49,7 +48,7 @@ import {
   serialize,
   upright,
 } from "./model.ts";
-import type { DeinterlaceMode, DeinterlaceOutput, Fit, Frame, FrameCount, Look, ReframeMode, Rotation, Toggle, ToneMapping } from "./model.ts";
+import type { DeinterlaceMode, DeinterlaceOutput, Fit, Frame, FrameCount, Look, ReframeMode, Rotation, ToneMapping } from "./model.ts";
 
 type Color = "brightness" | "contrast" | "saturation" | "hue" | "gamma";
 const colors: readonly Color[] = ["brightness", "contrast", "saturation", "hue", "gamma"];
@@ -89,14 +88,6 @@ const steps = [
 ] as const satisfies readonly { field: Color; keys: readonly [string, string]; order: number; down: StepTexts; up: StepTexts }[];
 type StepTexts = { title: string; osd: string; off: string };
 type Step = (typeof steps)[number]["up" | "down"];
-/** Effect rows with one 0–100 strength; their filters rebuild, so a drag commits on release. */
-type Strength = "sharpen";
-const strengths: readonly Strength[] = ["sharpen"];
-/** 图像处理 switches with a strength: menu title, key, OSD on and off; `toggle` names the setting. */
-const EFFECTS = [
-  { id: "video.sharpen", toggle: "sharpen", title: "Sharpen", group: "video-sharpness", bindings: ["Ctrl+R"], on: "Sharpen: on", off: "Sharpen: off" },
-] as const;
-type Switch = (typeof EFFECTS)[number];
 /** 图像旋转 menu titles. */
 const ROTATION_TITLES = [
   { degrees: 0, title: "No Rotation" },
@@ -347,8 +338,6 @@ export default async function activate(plugin: Plugin) {
   /** Best-effort feedback: a missing OSD (headless) must not look like a picture failure. */
   const shown = (message: Promise<void>) => void message.catch(() => undefined);
   const effects = look.effects;
-  const toggleOf = (field: Strength): Toggle => effects[field];
-  const defaultToggle = (field: Strength): Toggle => defaultEffects()[field];
 
   // ---------------------------------------------------------------- panel
   /** The commands the panel's buttons run (`run`, by command id), filled where they are added. */
@@ -374,8 +363,6 @@ export default async function activate(plugin: Plugin) {
   panel.bind(() => {
     return {
       ...look.picture,
-      sharpenEnabled: effects.sharpen.on,
-      sharpenStrength: effects.sharpen.strength,
       framesIndex: framesIndex(effects, look.render),
       blendEnough: blendEnough(),
       fitIndex: FITS.findIndex((f) => f.id === look.display.fit),
@@ -423,7 +410,6 @@ export default async function activate(plugin: Plugin) {
         saturationup: keyOf("video.saturation.up"),
         huedown: keyOf("video.hue.down"),
         hueup: keyOf("video.hue.up"),
-        sharpen: keyOf("video.sharpen"),
         doubling: keyOf("video.frame-blend"),
         interpolation: keyOf("video.interpolation"),
         aspect: keyOf("video.aspect.cycle"),
@@ -450,15 +436,14 @@ export default async function activate(plugin: Plugin) {
   const storeValue = (field: string, value: number) => {
     if (!Number.isFinite(value)) return null;
     if ((colors as string[]).includes(field)) look.picture[field as Color] = clamp(value, -100, 100);
-    else if ((strengths as string[]).includes(field)) toggleOf(field as Strength).strength = clamp(Math.round(value), 0, 100);
     else if (field === "targetPeak") look.render.targetPeak = peakOf(value);
     else return null;
-    return field === "targetPeak" ? "render" : (strengths as string[]).includes(field) ? "rebuild" : "live";
+    return field === "targetPeak" ? "render" : "live";
   };
-  // eq and hue change in place while playing; the other filters rebuild, so they wait for release.
-  // The target brightness (a render option) follows the drag. The first move away from the defaults
-  // adds the eq node (one rebuild); from then on the drag updates it in place, also through 0, and
-  // the release removes it when every colour is back at its default.
+  // eq and hue change in place while playing. The target brightness (a render option) follows the
+  // drag. The first move away from the defaults adds the eq node (one rebuild); from then on the
+  // drag updates it in place, also through 0, and the release removes it when every colour is back
+  // at its default.
   panel.on("adjust", (field: string, value: number) => {
     const kind = storeValue(field, value);
     if (kind === "render") renderChanged();
@@ -476,7 +461,6 @@ export default async function activate(plugin: Plugin) {
       return renderChanged();
     }
     if ((colors as string[]).includes(field)) look.picture[field as Color] = defaults[field as Color];
-    else if ((strengths as string[]).includes(field)) toggleOf(field as Strength).strength = defaultToggle(field as Strength).strength;
     else return;
     change();
   });
@@ -498,7 +482,6 @@ export default async function activate(plugin: Plugin) {
       look.render.peakDetect = value;
       return renderChanged(true);
     } else if (field === "flipV" || field === "flipH") look.geometry[field] = value;
-    else if ((strengths as string[]).includes(field)) toggleOf(field as Strength).on = value;
     else return;
     change();
   });
@@ -555,7 +538,7 @@ export default async function activate(plugin: Plugin) {
   });
   // The editor's crop box (or, when stretching, the picture inside the bars) dragged to x, y
   // (0–100 %, 50 centred). A crop moves live while dragging; stretching (pad) rebuilds the
-  // filter, so it waits for the release (`done`), as the strength sliders do.
+  // filter, so it waits for the release (`done`).
   panel.on("cropAt", (x: number, y: number, done: boolean) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const r = look.reframe;
@@ -673,19 +656,15 @@ export default async function activate(plugin: Plugin) {
   };
 
   // ---------------------------------------------------------------- actions (menu and keys)
-  /** The 图像处理 switches with a strength. */
-  const switches = (): Toggle[] => [effects.sharpen];
   /**
    * 复位 (Q) returns the picture to normal: the colours back to their defaults, and every
-   * image-processing switch off (sharpen, 倍帧, 运动补偿). Strengths stay, as when a switch is
-   * turned off by hand. Flip, rotation, crop/stretch, aspect, framing, deinterlace and the pixel
-   * shaders / HDR options have their own items and are left alone.
+   * image-processing switch off (倍帧, 运动补偿). Flip, rotation, crop/stretch, aspect, framing,
+   * deinterlace and the pixel shaders / HDR options have their own items and are left alone.
    */
   /** The colours to their defaults and every image-processing switch off; whether a switch was on. */
   const clearPicture = () => {
-    const processing = switches().some((t) => t.on) || effects.frameBlend || look.render.interpolation;
+    const processing = effects.frameBlend || look.render.interpolation;
     look.picture = { ...defaults };
-    for (const toggle of switches()) toggle.on = false;
     switchBlend(false);
     const interpolation = look.render.interpolation;
     look.render.interpolation = false;
@@ -729,11 +708,6 @@ export default async function activate(plugin: Plugin) {
     look.geometry.rotate = degrees;
     apply();
     shown(degrees === 0 ? plugin.osd.show("Rotation: none") : plugin.osd.show("Rotation: {}°", [degrees]));
-  };
-  const switchEffect = (toggle: Toggle, texts: Switch) => {
-    toggle.on = !toggle.on;
-    change();
-    shown(plugin.osd.show(toggle.on ? texts.on : texts.off));
   };
   const setDeinterlace = (mode: DeinterlaceMode) => {
     look.deinterlace.mode = mode;
@@ -1328,23 +1302,6 @@ export default async function activate(plugin: Plugin) {
     checked: () => look.geometry.flipH,
     run: () => flip("flipH"),
   });
-  const toggles: Record<(typeof EFFECTS)[number]["toggle"], () => Toggle> = {
-    sharpen: () => effects.sharpen,
-  };
-  for (const row of EFFECTS) {
-    const toggle = toggles[row.toggle];
-    commands.add({
-      id: row.id,
-      title: row.title,
-      category: category.processing,
-      ...inPicture,
-      order: 408,
-      group: row.group,
-      bindings: [...row.bindings],
-      checked: () => toggle().on,
-      run: () => switchEffect(toggle(), row),
-    });
-  }
   // E18: frame doubling adds frameBlend once the source rate is known; motion interpolation is a GPU render option.
   commands.add({
     id: "video.frame-blend",
