@@ -1,0 +1,89 @@
+Shaders in this package
+=======================
+
+The Picture panel's GPU effects Edges, Blur and Denoise are mpv GLSL user
+shaders under shaders/; Sharpen and Deband are mpv's own options and have no
+file here. The plugin's own code and blur/ are GPL-3.0-or-later, as the rest
+of Vestra Player. The files under cas/ and nlmeans/ are third-party files,
+redistributed under their own licences: MIT (CAS) and LGPL-2.1-or-later
+(non-local means). Every one keeps its copyright and licence notice in its
+header and is unchanged, byte for byte as upstream published it. Each
+directory with third-party files holds its licence text: cas/LICENSE (MIT)
+and nlmeans/COPYING.LESSER (the GNU LGPL, version 2.1). The LGPL files are
+separate files the plugin hands to the player's mpv as they are; they are
+never combined with the plugin's code.
+
+Strength levels are not edits of the shipped files: at run time the plugin
+writes one copy per level into its data directory (mpv caches a shader by
+its path, so a level is a file of its own). For Edges the copy has CAS's
+"#define SHARPENING" set to the level's value (0, 0.25, 0.5, 0.75 or 1) and
+its two "//!WHEN" lines removed (upstream runs the shader only on video shown
+at its own size; the panel's Edges runs at any size); for Blur, blur.glsl's
+SIGMA and RADIUS are set. The Denoise files are used as they are (Light:
+nlmeans_light.glsl, Strong: nlmeans.glsl).
+
+The records at the end ("File:" ... "License:") name, for every third-party
+shader, its upstream repository, commit, path and the sha256 of its bytes,
+which the shipped file has too.
+
+cas/
+  AMD FidelityFX Contrast Adaptive Sharpening (CAS), by AMD; ported to mpv
+  by agyild
+  https://gist.github.com/agyild/bbb4e58298b2f86aa24da3032a0d2ee6
+  Version: gist revision 10e4ca1b6ef173b64391ce2c81b9a95fcd095931
+    (2022-02-21), file CAS.glsl. Later revisions use "//!PARAM", which
+    mpv's gpu-next renderer reads and the player's vo_gpu does not.
+  Licence: MIT, Copyright (c) 2017-2019 Advanced Micro Devices, Inc.
+    (cas/LICENSE, the notice from the file's header). The port adds no
+    licence of its own.
+  Files: CAS.glsl (unchanged)
+
+nlmeans/
+  Non-local means denoising, the LQ (faster, lower quality) variants, by
+  an3223, based on FFmpeg's vf_nlmeans.c by Clément Bœsch
+  https://github.com/AN3223/dotfiles
+  Version: commit 37ae05f9b627bd21278127390f954912fdb3f5c1 (2023-10-07),
+    paths .config/mpv/shaders/LQ/nlmeans_light.glsl (tuned for light noise)
+    and .config/mpv/shaders/LQ/nlmeans.glsl. The full-quality versions are
+    not shipped: their first compile on Direct3D 11 took minutes, freezing
+    the video.
+  Licence: LGPL-2.1-or-later, Copyright (c) 2022 an3223 and Copyright (c)
+    2016 Clément Bœsch, as each file's header says ("either version 2.1 of
+    the License, or (at your option) any later version"). Text:
+    nlmeans/COPYING.LESSER.
+  Files: nlmeans_light.glsl, nlmeans.glsl (both unchanged)
+
+blur/
+  blur.glsl, a separable Gaussian blur written for this plugin
+  (GPL-3.0-or-later, the repository's LICENSE).
+
+Licence texts
+  nlmeans/COPYING.LESSER: the GNU Lesser General Public License, version
+    2.1, from https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt,
+    sha256 20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95
+  cas/LICENSE: the MIT notice from the header of cas/CAS.glsl,
+    sha256 9f7e32076341566f729a58c60c25336409a69c3139c69f46cb7926210baff2f5
+
+Records
+=======
+
+File: cas/CAS.glsl
+Repository: https://gist.github.com/agyild/bbb4e58298b2f86aa24da3032a0d2ee6
+Commit: 10e4ca1b6ef173b64391ce2c81b9a95fcd095931
+Path: CAS.glsl
+SHA256: a945e104f1c7dfa9ffff447e14ea94f661e87f96010df79e1e8a0da2899a9823
+License: MIT
+
+File: nlmeans/nlmeans_light.glsl
+Repository: https://github.com/AN3223/dotfiles
+Commit: 37ae05f9b627bd21278127390f954912fdb3f5c1
+Path: .config/mpv/shaders/LQ/nlmeans_light.glsl
+SHA256: 284d2e7f45faff753b5c812159e3d0a8cfb8a4b6bbb033da570fe8ad792c7e24
+License: LGPL-2.1-or-later
+
+File: nlmeans/nlmeans.glsl
+Repository: https://github.com/AN3223/dotfiles
+Commit: 37ae05f9b627bd21278127390f954912fdb3f5c1
+Path: .config/mpv/shaders/LQ/nlmeans.glsl
+SHA256: 4cc14bf20554b3dab45987f4754676bf151d1bb1e611d660fb9d4d1e11d9d020
+License: LGPL-2.1-or-later

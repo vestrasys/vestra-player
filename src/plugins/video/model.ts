@@ -35,10 +35,200 @@ export const clamp = (n: number, min: number, max: number) =>
 export interface Effects {
   /** E18 倍帧: the switch only; the node also needs the source frame rate (`blendFps`). */
   frameBlend: boolean;
+  /** The GPU effects (#506): GPU rendering only, never in the filter chain. */
+  gpu: GpuEffects;
 }
 export const defaultEffects = (): Effects => ({
   frameBlend: false,
+  gpu: defaultGpuEffects(),
 });
+
+// ---------------------------------------------------------------- GPU effects (#506)
+
+/** A switch with a remembered 0–100 strength; off keeps the strength. */
+export type Toggle = { on: boolean; strength: number };
+export const DENOISE_MODES = ["light", "strong"] as const;
+export type DenoiseMode = (typeof DENOISE_MODES)[number];
+/**
+ * The Effects chips that run on the GPU: Sharpen and Deband are mpv options, Edges (AMD
+ * FidelityFX CAS), Blur (a Gaussian of our own) and Denoise (AN3223's non-local means) are mpv
+ * user shaders through the plugin's shader handle. Saved as `effects.gpu` (settings before 1.1.17
+ * held CPU filters under other keys, which stay unread).
+ */
+export interface GpuEffects {
+  sharpen: Toggle;
+  edges: Toggle;
+  blur: Toggle;
+  deband: Toggle;
+  denoise: { on: boolean; mode: DenoiseMode };
+}
+export const defaultGpuEffects = (): GpuEffects => ({
+  sharpen: { on: false, strength: 50 },
+  edges: { on: false, strength: 50 },
+  blur: { on: false, strength: 30 },
+  deband: { on: false, strength: 40 },
+  denoise: { on: false, mode: "light" },
+});
+/** The GPU effects with a strength row (the panel's field names). */
+export const GPU_STRENGTHS = ["sharpen", "edges", "blur", "deband"] as const;
+export type GpuStrength = (typeof GPU_STRENGTHS)[number];
+/** Any GPU effect is switched on. */
+export const anyGpuEffect = (g: GpuEffects) => GPU_STRENGTHS.some((name) => g[name].on) || g.denoise.on;
+
+const strengthOf = (t: Toggle) => Math.round(clamp(t.strength, 0, 100));
+/**
+ * The fixed levels of the shader effects and of Deband: each runtime change of a shader list or
+ * an mpv option makes the renderer drop about 10–12 frames once, and mpv caches a shader by its
+ * path, so a strength maps to a few levels (a level is a file of its own) and a drag inside one
+ * level changes nothing. Edges: 5 levels (CAS `SHARPENING` 0, 0.25 … 1; upstream's file says 0).
+ */
+export const edgesLevel = (t: Toggle) => Math.round(strengthOf(t) / 25);
+/** Blur: 10 levels, sigma 0.5–5 source pixels (30, the default, is 1.5). */
+export const blurLevel = (t: Toggle) => clamp(Math.round(strengthOf(t) / 10), 1, 10);
+export const blurSigma = (level: number) => level / 2;
+/** Blur's kernel radius in pixels: 3 sigma, at least 1. */
+export const blurRadius = (level: number) => Math.max(1, Math.ceil(3 * blurSigma(level)));
+/**
+ * Deband: 5 levels of mpv's `deband-iterations`, `deband-threshold` and `deband-range`; level 1
+ * is mpv's own default (1, 48, 16), 0 milder, 4 strong (still 60 fps at 4K in the #506
+ * measurements, which ran 4 iterations at threshold 64).
+ */
+export const DEBAND_LEVELS = [
+  { iterations: 1, threshold: 32, range: 16 },
+  { iterations: 1, threshold: 48, range: 16 },
+  { iterations: 2, threshold: 48, range: 16 },
+  { iterations: 3, threshold: 64, range: 20 },
+  { iterations: 4, threshold: 80, range: 24 },
+] as const;
+export const debandLevel = (t: Toggle) => Math.round(strengthOf(t) / 25);
+/** mpv's `sharpen` (an unsharp mask on the scaled picture): strength 0–100 → 0–1. */
+export const sharpenAmount = (t: Toggle) => strengthOf(t) / 100;
+
+/** mpv's equalizer and the other options this plugin sets; `NEUTRAL_MPV` is mpv's default for each. */
+export type MpvOptions = Record<string, number | boolean>;
+export const NEUTRAL_MPV: Readonly<MpvOptions> = {
+  brightness: 0,
+  contrast: 0,
+  saturation: 0,
+  gamma: 0,
+  hue: 0,
+  sharpen: 0,
+  deband: false,
+};
+
+/**
+ * The colour sliders as mpv's equalizer (GPU rendering), close to what the lavfi `eq` / `hue`
+ * nodes do under software rendering (`nodesFor`):
+ * - brightness: lavfi adds slider/100 to the luma; mpv adds brightness/100 → the slider itself.
+ * - contrast: lavfi scales the luma by k = 2^(slider/100) about mid-grey; mpv scales the whole
+ *   picture (chroma too) by 1 + contrast/100 about black. So contrast = (k − 1)·100, the
+ *   brightness gets +50·(1 − k) (the pivot back at mid-grey) and the saturation is divided by k
+ *   (the chroma back to lavfi's), each clamped to mpv's −100…100.
+ * - saturation: lavfi's factor s = 1 + slider/100; mpv's is 1 + saturation/100.
+ * - gamma: lavfi raises the luma to 1/2^(slider/100); mpv raises RGB to 1/8^(gamma/100), so
+ *   gamma = slider/3.
+ * - hue: lavfi turns (U, V) by slider·1.8°; mpv's equalizer turns them by −hue·1.8° (its matrix
+ *   rotates the columns: video/csputils.c), so hue = −slider.
+ */
+export function colourOptions(p: Picture): MpvOptions {
+  const slider = (n: number) => clamp(n, -100, 100);
+  const k = 2 ** (slider(p.contrast) / 100);
+  const s = 1 + slider(p.saturation) / 100;
+  const two = (n: number) => round(clamp(n, -100, 100), 2) + 0; // + 0: no -0
+  return {
+    brightness: two(slider(p.brightness) + 50 * (1 - k)),
+    contrast: two((k - 1) * 100),
+    saturation: two((s / k - 1) * 100),
+    gamma: two(slider(p.gamma) / 3),
+    hue: two(-Math.round(slider(p.hue))),
+  };
+}
+
+/**
+ * Every mpv option this plugin wants now. `on`: picture effects enabled and the effects run on
+ * the GPU; otherwise every option at its neutral value (the values outlive the plugin, so they
+ * are written back). Deband's three tuning options are only part of it while Deband is on (with
+ * `deband` off they do nothing, so they are left as they are).
+ */
+export function mpvOptionsFor(look: Look, on: boolean): MpvOptions {
+  if (!on) return { ...NEUTRAL_MPV };
+  const g = look.effects.gpu;
+  const options: MpvOptions = { ...colourOptions(look.picture), sharpen: g.sharpen.on ? sharpenAmount(g.sharpen) : 0, deband: g.deband.on };
+  if (g.deband.on) {
+    const level = DEBAND_LEVELS[debandLevel(g.deband)]!;
+    options["deband-iterations"] = level.iterations;
+    options["deband-threshold"] = level.threshold;
+    options["deband-range"] = level.range;
+  }
+  return options;
+}
+
+/**
+ * One shader file of the effects handle: `file` is its name, `derived` says it is written into the
+ * data directory from a template (`template` in the package's shaders/ folder, with `defines`
+ * replaced); otherwise it is the package's own file, used as it is.
+ */
+export type EffectShader =
+  | { effect: "denoise"; file: string; derived: false }
+  | { effect: "edges" | "blur"; file: string; derived: true; template: string; defines: Record<string, string>; dropWhen: boolean };
+
+/** The package's shader files (paths relative to the plugin's directory). */
+export const SHADER_FILES = {
+  cas: "shaders/cas/CAS.glsl",
+  blur: "shaders/blur/blur.glsl",
+  light: "shaders/nlmeans/nlmeans_light.glsl",
+  strong: "shaders/nlmeans/nlmeans.glsl",
+} as const;
+
+/**
+ * The effects handle's list, in the order mpv should run them (#506): Denoise (LUMA and CHROMA,
+ * before upscaling) → Edges (CAS, LUMA) → Blur (MAIN). Deband and Sharpen are mpv options and run
+ * at their own fixed places (deband first, sharpen after the colour conversion).
+ */
+export function effectShaders(g: GpuEffects): EffectShader[] {
+  const list: EffectShader[] = [];
+  if (g.denoise.on) list.push({ effect: "denoise", file: SHADER_FILES[g.denoise.mode], derived: false });
+  if (g.edges.on) {
+    const level = edgesLevel(g.edges);
+    list.push({
+      effect: "edges",
+      file: `edges-${level}.glsl`,
+      derived: true,
+      template: SHADER_FILES.cas,
+      defines: { SHARPENING: (level / 4).toFixed(2) },
+      // Upstream runs CAS only on video shown at its own size (`//!WHEN`); here it always runs.
+      dropWhen: true,
+    });
+  }
+  if (g.blur.on) {
+    const level = blurLevel(g.blur);
+    list.push({
+      effect: "blur",
+      file: `blur-${level}.glsl`,
+      derived: true,
+      template: SHADER_FILES.blur,
+      defines: { SIGMA: blurSigma(level).toFixed(1), RADIUS: String(blurRadius(level)) },
+      dropWhen: false,
+    });
+  }
+  return list;
+}
+
+/**
+ * A derived shader file: the template with each `#define NAME value` of `defines` set (every
+ * occurrence; each name must occur) and, with `dropWhen`, its `//!WHEN` lines removed. Line ends
+ * stay as the template has them.
+ */
+export function deriveShader(template: string, defines: Record<string, string>, dropWhen: boolean): string {
+  let text = template;
+  for (const [name, value] of Object.entries(defines)) {
+    const pattern = new RegExp(`^(#define ${name}[ \\t]+)[^ \\t\\r\\n/]+`, "gm");
+    if (!pattern.test(text)) throw new Error(`the shader template has no #define ${name}`);
+    text = text.replace(pattern, `$1${value}`);
+  }
+  if (dropWhen) text = text.replace(/^\/\/!WHEN[^\n]*\n/gm, "");
+  return text;
+}
 
 // ---------------------------------------------------------------- picture (画面 page, E08–E10, E12)
 
@@ -276,8 +466,10 @@ export const eqNeutral = (p: Picture) => EQ_FIELDS.every((field) => clamp(p[fiel
  * neutral values anyway: a slider dragged through 0 then updates in place instead of
  * removing and re-adding the node (each a chain rebuild) in the middle of the drag.
  * `blend` (E18, from `blendFps`) adds frameBlend last; the host keeps it last anyway.
+ * `colour` false: the colours are mpv's equalizer (GPU rendering, `colourOptions`), so there is
+ * no eq or hue node and the frames stay on the GPU.
  */
-export function nodesFor(look: Look, blend: number | null = null, keepEq = false): VideoNode[] {
+export function nodesFor(look: Look, blend: number | null = null, keepEq = false, colour = true): VideoNode[] {
   const { picture: p, effects: e, deinterlace, reframe, geometry: g } = look;
   const nodes: VideoNode[] = [];
   if (deinterlace.mode === "auto") nodes.push({ kind: "deinterlace", when: "auto", output: "field" });
@@ -296,7 +488,7 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
     const quarter = g.rotate === 90 || g.rotate === 270;
     nodes.push({ kind: "transform", rotate: g.rotate, flipH: quarter ? g.flipV : g.flipH, flipV: quarter ? g.flipH : g.flipV });
   }
-  if (keepEq || !eqNeutral(p))
+  if (colour && (keepEq || !eqNeutral(p)))
     nodes.push({
       kind: "eq",
       brightness: clamp(p.brightness, -100, 100) / 100,
@@ -305,7 +497,7 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
       gamma: 2 ** (clamp(p.gamma, -100, 100) / 100),
     });
   const hue = Math.round(clamp(p.hue, -100, 100));
-  if (hue !== 0) nodes.push({ kind: "hue", degrees: round(hue * 1.8, 2) });
+  if (colour && hue !== 0) nodes.push({ kind: "hue", degrees: round(hue * 1.8, 2) });
   if (e.frameBlend && blend !== null) nodes.push({ kind: "frameBlend", fps: blend });
   return nodes;
 }
@@ -331,6 +523,11 @@ const num = (value: unknown, fallback: number, min: number, max: number) =>
   typeof value === "number" && Number.isFinite(value) ? clamp(value, min, max) : fallback;
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
+/** A switch and its 0–100 strength (a whole number); a broken part keeps the default. */
+const toggle = (value: unknown, fallback: Toggle): Toggle => {
+  const t = record(value);
+  return { on: t.on === true, strength: Math.round(num(t.strength, fallback.strength, 0, 100)) };
+};
 
 /**
  * Lenient: a broken field falls back to its default. An unknown `version` starts
@@ -348,12 +545,23 @@ export function parse(raw: unknown): Stored {
     hue: Math.round(num(p.hue, 0, -100, 100)),
     gamma: num(p.gamma, 0, -100, 100),
   };
-  // Settings written before 1.1.17 may hold the removed effects (`picture.blurEnabled`,
+  // Settings written before 1.1.17 may hold the removed CPU effects (`picture.blurEnabled`,
   // `picture.blurStrength`, `effects.sharpen`, `edge`, `denoise`, `deblock`, `deband`): they
-  // are not read, so they add no filter, and the next save leaves them out.
+  // are not read, so they add nothing, and the next save leaves them out. The GPU effects
+  // (1.1.18) are `effects.gpu`.
   const e = record(value.effects);
+  const g = record(e.gpu);
+  const gpuBase = base.effects.gpu;
+  const denoise = record(g.denoise);
   const effects: Effects = {
     frameBlend: e.frameBlend === true,
+    gpu: {
+      sharpen: toggle(g.sharpen, gpuBase.sharpen),
+      edges: toggle(g.edges, gpuBase.edges),
+      blur: toggle(g.blur, gpuBase.blur),
+      deband: toggle(g.deband, gpuBase.deband),
+      denoise: { on: denoise.on === true, mode: oneOf(denoise.mode, DENOISE_MODES, gpuBase.denoise.mode) },
+    },
   };
   const di = record(value.deinterlace);
   const deinterlace: Deinterlace = {

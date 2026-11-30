@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { copyFile, mkdir, readdir } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import type {
@@ -15,7 +15,10 @@ import type {
 } from "@vestra-player/sdk";
 import {
   DEINTERLACE_MODES,
+  DENOISE_MODES,
   FITS,
+  GPU_STRENGTHS,
+  NEUTRAL_MPV,
   MAX_SHADERS,
   PAN_STEP,
   PEAK_DEFAULT,
@@ -26,18 +29,23 @@ import {
   RATIOS,
   REFRAME_MODES,
   ROTATIONS,
+  anyGpuEffect,
   aspectIndex,
   aspectMessage,
   blendFps,
   centred,
   clamp,
+  defaultGpuEffects,
   defaultLook,
   defaults,
+  deriveShader,
   droppedTooMany,
+  effectShaders,
   framed,
   framesIndex,
   isHdr,
   isShaderName,
+  mpvOptionsFor,
   nextAspect,
   nodesFor,
   parse,
@@ -48,7 +56,7 @@ import {
   serialize,
   upright,
 } from "./model.ts";
-import type { DeinterlaceMode, DeinterlaceOutput, Fit, Frame, FrameCount, Look, ReframeMode, Rotation, ToneMapping } from "./model.ts";
+import type { DeinterlaceMode, DeinterlaceOutput, Fit, Frame, FrameCount, GpuStrength, Look, MpvOptions, ReframeMode, Rotation, ToneMapping } from "./model.ts";
 
 type Color = "brightness" | "contrast" | "saturation" | "hue" | "gamma";
 const colors: readonly Color[] = ["brightness", "contrast", "saturation", "hue", "gamma"];
@@ -121,6 +129,18 @@ const percent = (n: number) => Math.round(n * 100);
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 /** A timer that does not keep the plugin process alive. */
 const pause = (ms: number) => new Promise<void>((done) => void setTimeout(done, ms).unref?.());
+/** The plugin's own directory: its shaders/ folder (the Edges and Blur templates, the Denoise files). */
+const PACKAGE = import.meta.dirname;
+/**
+ * GPU effects (#506): each runtime change of an mpv option or of the shader list makes the renderer
+ * drop about 10–12 frames once, so while a slider moves (or a colour key repeats) the changes go
+ * out at most this often; a release, a switch or a preset goes out at once.
+ */
+const GPU_THROTTLE_MS = 250;
+/** The mpv options this plugin sets: read at start, then written only when they differ. */
+const MPV_TRACKED = [...Object.keys(NEUTRAL_MPV), "deband-iterations", "deband-threshold", "deband-range"];
+/** mpv keeps its equalizer as 32-bit floats: 0.1 reads back as 0.10000000149. */
+const sameMpv = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-3 : a === b);
 
 /**
  * Picture tool: the Picture panel in the adjust column (Alt+1), one owned video filter, the
@@ -176,6 +196,13 @@ export default async function activate(plugin: Plugin) {
     if (error.code !== "unsupported") console.error(`[${plugin.id}]`, error);
   });
   const render = renderScope.video.render();
+  // The GPU effects' shaders (Edges, Blur, Denoise): one handle, in the same scope, so that
+  // `unsupported` (software rendering) stays out of the log as for the render options.
+  const effectShadersHandle = renderScope.video.shaders("effects");
+  /** The player's rendering state (`plugin.rendering`), read further down; null until then. */
+  let rendering: RenderingState | null = null;
+  /** The effects handle was refused with `unsupported`: the player renders in software (for the rest of the run). */
+  let shadersRefused = false;
   const shaderFolder = join(plugin.dataDirectory, "shaders");
   const shaderPath = (name: string) => join(shaderFolder, name);
   const gpuReady = () => !(render.status.state === "failed" && render.status.error.code === "unsupported");
@@ -289,18 +316,172 @@ export default async function activate(plugin: Plugin) {
    */
   const apply = (dragging = false) => {
     sentBlend = blendRate();
-    const nodes = enabled ? nodesFor(look, sentBlend, dragging && sentEq) : [];
+    const nodes = enabled ? nodesFor(look, sentBlend, dragging && sentEq, !effectsOnGpu()) : [];
     const key = JSON.stringify(nodes);
     if (key === sent && filter.status.state !== "failed") return;
     sent = key;
     sentEq = nodes.some((n) => n.kind === "eq");
     filter.set(nodes);
   };
-  const change = (dragging = false) => {
+  /**
+   * A colour or effect changed: the chain, the settings and the GPU effects. `now` false (a drag,
+   * a repeating colour key) coalesces the GPU change (`syncGpu`).
+   */
+  const change = (dragging = false, now = !dragging) => {
     apply(dragging);
     persist();
+    syncGpu(now);
     if (wantsMeasure()) void measure();
   };
+
+  // ---------------------------------------------------------------- GPU effects (#506)
+  // Under GPU rendering the colours are mpv's equalizer (`colourOptions`), Sharpen and Deband mpv
+  // options, Edges, Blur and Denoise shaders of the `effects` handle: none of them is a node of the
+  // chain, so the frames stay on the GPU (zero-copy decoding). Under software rendering libmpv has
+  // no equalizer, shaders or deband: the colours stay lavfi nodes and the GPU effects are greyed
+  // with the reason, their settings kept.
+  /**
+   * The effects run on the GPU: the player draws on the GPU (its rendering state; until that is
+   * read, the render options' answer) and neither the render options nor the effects handle were
+   * refused as software rendering.
+   */
+  function effectsOnGpu() {
+    if (!gpuReady() || shadersRefused) return false;
+    return rendering !== null ? rendering.mode === "gpu" : render.status.state === "applied";
+  }
+  /** What mpv holds of `MPV_TRACKED` (read at start, then what this plugin wrote); missing: not known. */
+  const mpvHeld = new Map<string, unknown>();
+  let mpvKnown = false;
+  let shadersSent = "[]";
+  let shadersAnnounce = false;
+  let lastSync = 0;
+  let syncTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastOnGpu = false;
+  const log = (line: string) => console.log(`[${plugin.id}] ${line}`);
+  /** Derived shader files written (or checked) in this run, by path. */
+  const derived = new Set<string>();
+  const templates = new Map<string, string>();
+  /** The effects handle's paths: the package's Denoise files and the derived Edges / Blur levels. */
+  const effectPaths = (): string[] => {
+    const paths: string[] = [];
+    for (const shader of effectShaders(look.effects.gpu)) {
+      if (!shader.derived) {
+        paths.push(join(PACKAGE, shader.file));
+        continue;
+      }
+      try {
+        const folder = join(plugin.dataDirectory, "effects");
+        const path = join(folder, shader.file);
+        if (!derived.has(path)) {
+          let template = templates.get(shader.template);
+          if (template === undefined) templates.set(shader.template, (template = readFileSync(join(PACKAGE, shader.template), "utf8")));
+          const text = deriveShader(template, shader.defines, shader.dropWhen);
+          // mpv caches a shader by its path: a level is a file of its own, written once.
+          if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
+            mkdirSync(folder, { recursive: true });
+            writeFileSync(`${path}.tmp`, text);
+            renameSync(`${path}.tmp`, path);
+          }
+          derived.add(path);
+        }
+        paths.push(path);
+      } catch (error) {
+        log(`effects: ${shader.effect} unavailable: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    return paths;
+  };
+  /** Send what differs from what mpv and the player hold, and log it. */
+  const flushGpu = (force = false) => {
+    lastSync = Date.now();
+    if (syncTimer !== null) clearTimeout(syncTimer);
+    syncTimer = null;
+    if (stopped) return;
+    const on = enabled && effectsOnGpu();
+    const changes: string[] = [];
+    if (mpvKnown) {
+      const wanted: MpvOptions = mpvOptionsFor(look, on);
+      for (const [name, value] of Object.entries(wanted)) {
+        if (mpvHeld.has(name) && sameMpv(mpvHeld.get(name), value)) continue;
+        mpvHeld.set(name, value);
+        changes.push(`${name}=${value}`);
+        plugin.mpv.set(name, value).catch((error: unknown) => {
+          mpvHeld.delete(name);
+          log(`effects: mpv ${name}=${value} refused: ${error instanceof Error ? error.message : String(error)}`);
+        });
+      }
+    }
+    // Under software rendering the player holds no list (it removed it at the switch).
+    const paths = on ? effectPaths() : [];
+    const key = JSON.stringify(paths);
+    if (key !== shadersSent || (force && paths.length > 0)) {
+      shadersSent = key;
+      shadersAnnounce = paths.length > 0;
+      effectShadersHandle.set(paths);
+      changes.push(`shaders=[${paths.map((path) => basename(path)).join(", ")}]`);
+    }
+    if (changes.length > 0) log(`effects (${on ? "on the GPU" : enabled ? "not on the GPU" : "picture effects off"}): ${changes.join(" ")}`);
+  };
+  /** The GPU effects follow the settings: at once, or (`now` false) at most every 250 ms. */
+  function syncGpu(now = true) {
+    if (now) return flushGpu();
+    if (syncTimer !== null) return;
+    syncTimer = setTimeout(() => flushGpu(), Math.max(0, lastSync + GPU_THROTTLE_MS - Date.now()));
+    syncTimer.unref?.();
+  }
+  /** The renderer became known or changed (GPU confirmed, or software rendering): colours move between mpv and the chain. */
+  const effectsChanged = () => {
+    const onGpu = effectsOnGpu();
+    if (onGpu === lastOnGpu) return;
+    lastOnGpu = onGpu;
+    apply();
+    flushGpu();
+    plugin.update();
+  };
+  // What mpv holds now: a value this plugin set in an earlier run (the values outlive it) is
+  // written again only when it differs.
+  void Promise.all(
+    MPV_TRACKED.map((name) =>
+      plugin.mpv.get(name).then(
+        (value) => void mpvHeld.set(name, value),
+        () => undefined,
+      ),
+    ),
+  ).then(() => {
+    mpvKnown = true;
+    flushGpu();
+  });
+  effectShadersHandle.onStatus((status) => {
+    if (status.state !== "failed") return;
+    const announce = shadersAnnounce;
+    shadersAnnounce = false;
+    if (status.error.code === "unsupported") {
+      // Software rendering (at the first list, or the player's switch during the run): the player
+      // removed the list; the colours go back to the chain.
+      shadersRefused = true;
+      shadersSent = "[]";
+      effectsChanged();
+    } else if (status.error.code === "failed" && announce) {
+      log(`effects: ${status.error.message}`);
+      shown(plugin.osd.show("Shader failed to load"));
+    }
+    plugin.update();
+  });
+  render.onStatus(() => effectsChanged());
+  // Stutter reports: the decoder in use, as mpv reports it (zero-copy `d3d11va`, copy-back `d3d11va-copy`, `no`).
+  let hwdec: unknown = undefined;
+  plugin.mpv.observe("hwdec-current", (value) => {
+    if (value === hwdec) return;
+    hwdec = value;
+    log(`hwdec-current: ${value === null ? "none" : String(value)}`);
+  });
+  // The mpv values outlive the plugin, but a stopping plugin can send nothing more (the SDK refuses
+  // requests after the player's runtime.stop): the next start reads them and writes what the
+  // settings say (neutral for what is off). The player removes the shaders itself.
+  plugin.onDispose(() => {
+    if (syncTimer !== null) clearTimeout(syncTimer);
+    syncTimer = null;
+  });
   /** Switching 倍帧 by hand also retries a source whose picture did not show up in time. */
   const switchBlend = (on: boolean) => {
     look.effects.frameBlend = on;
@@ -361,8 +542,21 @@ export default async function activate(plugin: Plugin) {
   /** The AI Upscaling switch as the panel shows it (set below, with the rendering state). */
   let upscalingView = () => ({ checked: false, enabled: false, busy: false, kind: "off", detail: "" as string | Text, tip: "" as string | Text, from: 0, to: 0, gpu: "" });
   panel.bind(() => {
+    const g = effects.gpu;
     return {
       ...look.picture,
+      // The GPU effects: greyed with the reason unless they run on the GPU (settings kept).
+      effectsReady: effectsOnGpu(),
+      sharpenEnabled: g.sharpen.on,
+      sharpenStrength: g.sharpen.strength,
+      edgesEnabled: g.edges.on,
+      edgesStrength: g.edges.strength,
+      blurEnabled: g.blur.on,
+      blurStrength: g.blur.strength,
+      debandEnabled: g.deband.on,
+      debandStrength: g.deband.strength,
+      denoiseEnabled: g.denoise.on,
+      denoiseIndex: DENOISE_MODES.indexOf(g.denoise.mode),
       framesIndex: framesIndex(effects, look.render),
       blendEnough: blendEnough(),
       fitIndex: FITS.findIndex((f) => f.id === look.display.fit),
@@ -399,7 +593,7 @@ export default async function activate(plugin: Plugin) {
       gpu: gpuView(),
       upscaling: upscalingView(),
       effectEnabled: enabled,
-      ...statusLine(filter.status, view.status, render.status),
+      ...statusLine(filter.status, view.status, render.status, effectShadersHandle.status),
       // Read here, so the caps follow every key change (`commands.keys`).
       keys: {
         brightnessdown: keyOf("video.brightness.down"),
@@ -437,22 +631,34 @@ export default async function activate(plugin: Plugin) {
     if (!Number.isFinite(value)) return null;
     if ((colors as string[]).includes(field)) look.picture[field as Color] = clamp(value, -100, 100);
     else if (field === "targetPeak") look.render.targetPeak = peakOf(value);
-    else return null;
+    else if (isGpuStrength(field)) {
+      effects.gpu[field].strength = clamp(Math.round(value), 0, 100);
+      return "gpu";
+    } else return null;
     return field === "targetPeak" ? "render" : "live";
   };
+  const isGpuStrength = (field: string): field is GpuStrength => (GPU_STRENGTHS as readonly string[]).includes(field);
   // eq and hue change in place while playing. The target brightness (a render option) follows the
   // drag. The first move away from the defaults adds the eq node (one rebuild); from then on the
   // drag updates it in place, also through 0, and the release removes it when every colour is back
   // at its default.
+  // A GPU effect's strength: saved at once, sent at most every 250 ms while dragging and on release.
   panel.on("adjust", (field: string, value: number) => {
     const kind = storeValue(field, value);
     if (kind === "render") renderChanged();
     else if (kind === "live") change(true);
+    else if (kind === "gpu") {
+      persist();
+      syncGpu(false);
+    }
   });
   panel.on("commit", (field: string, value: number) => {
     const kind = storeValue(field, value);
     if (kind === "render") renderChanged();
-    else if (kind) change();
+    else if (kind === "gpu") {
+      persist();
+      syncGpu();
+    } else if (kind) change();
   });
   /** A slider's double-click: that slider back to its default. */
   panel.on("resetField", (field: string) => {
@@ -461,6 +667,7 @@ export default async function activate(plugin: Plugin) {
       return renderChanged();
     }
     if ((colors as string[]).includes(field)) look.picture[field as Color] = defaults[field as Color];
+    else if (isGpuStrength(field)) effects.gpu[field].strength = defaultGpuEffects()[field].strength;
     else return;
     change();
   });
@@ -473,6 +680,7 @@ export default async function activate(plugin: Plugin) {
   panel.on("toggleEffect", (on: boolean) => {
     enabled = on === true;
     apply();
+    syncGpu();
     if (wantsMeasure()) void measure();
   });
   panel.on("toggle", (field: string, on: boolean) => {
@@ -482,6 +690,8 @@ export default async function activate(plugin: Plugin) {
       look.render.peakDetect = value;
       return renderChanged(true);
     } else if (field === "flipV" || field === "flipH") look.geometry[field] = value;
+    // The GPU effects' chips (panel controls only: no command, no key).
+    else if (isGpuStrength(field) || field === "denoise") effects.gpu[field].on = value;
     else return;
     change();
   });
@@ -506,6 +716,7 @@ export default async function activate(plugin: Plugin) {
       }
     } else if (field === "reframe" && index < REFRAME_MODES.length) look.reframe.mode = REFRAME_MODES[index]!;
     else if (field === "ratio" && index < RATIOS.length) look.reframe.ratio = index;
+    else if (field === "denoise" && index < DENOISE_MODES.length) effects.gpu.denoise.mode = DENOISE_MODES[index]!;
     else if (field === "deinterlace" && index < DEINTERLACE_MODES.length) look.deinterlace.mode = DEINTERLACE_MODES[index]!.id;
     else if (field === "output" && index < DEINTERLACE_OUTPUTS.length) look.deinterlace.output = DEINTERLACE_OUTPUTS[index]!.id;
     else if (field === "aspect" && index <= RATIOS.length + (look.display.customAspect ? 1 : 0)) {
@@ -561,6 +772,7 @@ export default async function activate(plugin: Plugin) {
     if (filter.status.state === "failed") filter.retry();
     if (view.status.state === "failed") showView();
     if (render.status.state === "failed" && gpuReady()) applyRender(true, true);
+    if (effectShadersHandle.status.state === "failed" && effectShadersHandle.status.error.code === "failed") flushGpu(true);
   });
 
   // ---------------------------------------------------------------- display layer (E11, E13)
@@ -658,13 +870,17 @@ export default async function activate(plugin: Plugin) {
   // ---------------------------------------------------------------- actions (menu and keys)
   /**
    * 复位 (Q) returns the picture to normal: the colours back to their defaults, and every
-   * image-processing switch off (倍帧, 运动补偿). Flip, rotation, crop/stretch, aspect, framing,
-   * deinterlace and the pixel shaders / HDR options have their own items and are left alone.
+   * image-processing switch off (the GPU effects, 倍帧, 运动补偿; strengths kept). Flip, rotation,
+   * crop/stretch, aspect, framing, deinterlace and the pixel shaders / HDR options have their own
+   * items and are left alone.
    */
   /** The colours to their defaults and every image-processing switch off; whether a switch was on. */
   const clearPicture = () => {
-    const processing = effects.frameBlend || look.render.interpolation;
+    const processing = effects.frameBlend || look.render.interpolation || anyGpuEffect(effects.gpu);
     look.picture = { ...defaults };
+    // Every GPU effect off; the strengths and the Denoise mode stay, as when switched off by hand.
+    for (const name of GPU_STRENGTHS) effects.gpu[name].on = false;
+    effects.gpu.denoise.on = false;
     switchBlend(false);
     const interpolation = look.render.interpolation;
     look.render.interpolation = false;
@@ -694,7 +910,8 @@ export default async function activate(plugin: Plugin) {
   };
   const step = (texts: Step, field: Color, delta: number) => {
     look.picture[field] = clamp(Math.round(look.picture[field]) + delta, -100, 100);
-    change();
+    // A held key repeats: the chain changes in place, the GPU equalizer at most every 250 ms.
+    change(false, false);
     shown(plugin.osd.show(enabled ? texts.osd : texts.off, [signed(look.picture[field])]));
   };
   const flip = (field: "flipV" | "flipH") => {
@@ -1415,7 +1632,9 @@ export default async function activate(plugin: Plugin) {
   // the panel's Rendering section and a command. The player keeps the choice and applies it at the
   // next start; the switch only shows and changes it. A title cannot change in place, so the
   // command lives in a child scope rebuilt when it changes.
-  let rendering: RenderingState | null = await plugin.rendering.state().catch(() => null);
+  rendering = await plugin.rendering.state().catch(() => null);
+  // The renderer is known now: the colours move to mpv's equalizer under GPU rendering.
+  effectsChanged();
   let renderingMenu: Scope | null = null;
   let renderingTitle: string | null = null;
   let switching = false;
@@ -1494,6 +1713,7 @@ export default async function activate(plugin: Plugin) {
     const next = await plugin.rendering.state().catch(() => null);
     if (stopped) return;
     if (next) rendering = next;
+    effectsChanged();
     plugin.update();
     await showRendering();
   };
@@ -1624,12 +1844,13 @@ export default async function activate(plugin: Plugin) {
         // Only this plugin's own filters do: say which, so the line names what works. Deinterlace
         // Auto is the player's own deinterlacer and neutral values make no node, so with the
         // panel at its defaults nothing here waits. Deinterlace Always (bwdif) is an Advanced
-        // preference that neither reset touches: "deinterlace" asks for Auto; with Colour,
-        // Effects or Geometry away from their defaults too, "effects-off" asks for the master
+        // preference that neither reset touches: "deinterlace" asks for Auto; with Frame
+        // Doubling or Geometry away from their defaults too (upscaling needs GPU rendering, where
+        // the colours and the GPU effects are no filter), "effects-off" asks for the master
         // switch (the one action that clears both); those alone, "effects" (Reset All).
         if (cause === "copy-back" && plugins.length > 0) {
           const always = enabled && look.deinterlace.mode === "on";
-          const adjusted = enabled && nodesFor(look, blendRate()).some((n) => n.kind !== "deinterlace");
+          const adjusted = enabled && nodesFor(look, blendRate(), false, !effectsOnGpu()).some((n) => n.kind !== "deinterlace");
           return { kind: always ? (adjusted ? "effects-off" : "deinterlace") : "effects", detail: message };
         }
         // No plugin named: copy-back for another reason (the player has no hardware decoding setting).
@@ -1772,7 +1993,7 @@ export default async function activate(plugin: Plugin) {
  * chain first, then the display layer, then the render options. Software rendering is not a failure
  * here: the GPU controls are greyed with the reason instead.
  */
-function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStatus) {
+function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStatus, effects: FilterStatus) {
   if (filter.state === "failed")
     return { failed: true, status: filter.error.code === "unsupported" ? "no-picture" : "filter", detail: filter.error.message, conflict: false };
   if (view.state === "failed") return { failed: true, status: "view", ...reason(view.error) };
@@ -1782,6 +2003,10 @@ function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStat
       status: shaderFailed(render.error) ? "shader" : render.error.code === "conflict" ? "render-conflict" : "render",
       ...reason(render.error),
     };
+  // An effect's shader (Edges, Blur, Denoise) did not compile: mpv's message in the tooltip.
+  // `unsupported` is software rendering (the effects are greyed); `previous-crash` the player says itself.
+  if (effects.state === "failed" && effects.error.code === "failed")
+    return { failed: true, status: "effects-shader", detail: effects.error.message, conflict: false };
   return { failed: false, status: "", detail: "", conflict: false };
 }
 
