@@ -8,1100 +8,995 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: main.ts:181 main.ts:1057 main.ts:1454
+#: main.ts:173 main.ts:1029 main.ts:1405
 #, x-machine
 msgid "Picture"
 msgstr "Image"
 
-#: main.ts:232 picture.slint:1314
+#: main.ts:224 picture.slint:1246
 #, x-machine
 msgid "Shader failed to load"
 msgstr "Échec du chargement du shader"
 
-#: main.ts:233
+#: main.ts:225
 #, x-machine
 msgid "Render options unavailable: another plugin controls them"
 msgstr "Options de rendu indisponibles : un autre plugin les contrôle"
 
-#: main.ts:236
+#: main.ts:228
 #, x-machine
 msgid "Render options unavailable: {}"
 msgstr "Options de rendu indisponibles : {}"
 
-#: main.ts:641
+#: main.ts:594
 #, x-machine
 msgid "Display unavailable: another plugin controls the display"
 msgstr "Affichage indisponible : un autre plugin contrôle l'affichage"
 
-#: main.ts:643
+#: main.ts:596
 #, x-machine
 msgid "Display unavailable: {}"
 msgstr "Affichage indisponible : {}"
 
-#: main.ts:653
+#: main.ts:606
 #, x-machine
 msgid "Aspect ratio: Default"
 msgstr "Format d'image : par défaut"
 
-#: main.ts:653
+#: main.ts:606
 #, x-machine
 msgid "Aspect ratio: {}"
 msgstr "Format d'image : {}"
 
-#: main.ts:653
+#: main.ts:606
 #, x-machine
 msgid "Aspect ratio: Custom - {}"
 msgstr "Format d'image : personnalisé - {}"
 
-#: main.ts:658 main.ts:1162 picture.slint:1919
+#: main.ts:611 main.ts:1134 picture.slint:1686
 #, x-machine
 msgid "Keep Aspect Ratio"
 msgstr "Conserver le format d'image"
 
-#: main.ts:658 main.ts:1162 picture.slint:1919
+#: main.ts:611 main.ts:1134 picture.slint:1686
 #, x-machine
 msgid "Ignore Aspect Ratio"
 msgstr "Ignorer le format d'image"
 
-#: main.ts:658 picture.slint:1919
+#: main.ts:611 picture.slint:1686
 #, x-machine
 msgid "Fill Window"
 msgstr "Remplir la fenêtre"
 
-#: main.ts:664
+#: main.ts:617
 #, x-machine
 msgid "Framing: larger ({}%)"
 msgstr "Cadrage : plus grand ({} %)"
 
-#: main.ts:664
+#: main.ts:617
 #, x-machine
 msgid "Framing: smaller ({}%)"
 msgstr "Cadrage : plus petit ({} %)"
 
-#: main.ts:671
+#: main.ts:624
 #, x-machine
 msgid "Framing: move right ({}%, {}%)"
 msgstr "Cadrage : vers la droite ({} %, {} %)"
 
-#: main.ts:671
+#: main.ts:624
 #, x-machine
 msgid "Framing: move left ({}%, {}%)"
 msgstr "Cadrage : vers la gauche ({} %, {} %)"
 
-#: main.ts:671
+#: main.ts:624
 #, x-machine
 msgid "Framing: move up ({}%, {}%)"
 msgstr "Cadrage : vers le haut ({} %, {} %)"
 
-#: main.ts:671
+#: main.ts:624
 #, x-machine
 msgid "Framing: move down ({}%, {}%)"
 msgstr "Cadrage : vers le bas ({} %, {} %)"
 
-#: main.ts:676
+#: main.ts:629
 #, x-machine
 msgid "Framing: centered"
 msgstr "Cadrage : centré"
 
-#: main.ts:676
+#: main.ts:629
 #, x-machine
 msgid "Framing: reset"
 msgstr "Cadrage : réinitialisé"
 
-#: main.ts:748
+#: main.ts:698
 #, x-machine
 msgid "Picture reset; image processing off"
 msgstr "Image réinitialisée ; traitement de l'image désactivé"
 
-#: main.ts:748
+#: main.ts:698
 #, x-machine
 msgid "Picture reset"
 msgstr "Image réinitialisée"
 
-#: main.ts:764
+#: main.ts:714
 #, x-machine
 msgid "Picture panel reset"
 msgstr "Panneau Image réinitialisé"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Brightness -1% ({}%)"
 msgstr "Luminosité -1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Brightness +1% ({}%)"
 msgstr "Luminosité +1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Contrast -1% ({}%)"
 msgstr "Contraste -1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Contrast +1% ({}%)"
 msgstr "Contraste +1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Saturation -1% ({}%)"
 msgstr "Saturation -1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Saturation +1% ({}%)"
 msgstr "Saturation +1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Hue -1% ({}%)"
 msgstr "Teinte -1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Hue +1% ({}%)"
 msgstr "Teinte +1 % ({} %)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Brightness -1% ({}%) (picture effects off)"
 msgstr "Luminosité -1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Brightness +1% ({}%) (picture effects off)"
 msgstr "Luminosité +1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Contrast -1% ({}%) (picture effects off)"
 msgstr "Contraste -1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Contrast +1% ({}%) (picture effects off)"
 msgstr "Contraste +1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Saturation -1% ({}%) (picture effects off)"
 msgstr "Saturation -1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Saturation +1% ({}%) (picture effects off)"
 msgstr "Saturation +1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Hue -1% ({}%) (picture effects off)"
 msgstr "Teinte -1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:769
+#: main.ts:719
 #, x-machine
 msgid "Hue +1% ({}%) (picture effects off)"
 msgstr "Teinte +1 % ({} %) (effets d'image désactivés)"
 
-#: main.ts:775
+#: main.ts:725
 #, x-machine
 msgid "Flip vertically: on"
 msgstr "Retournement vertical : activé"
 
-#: main.ts:775
+#: main.ts:725
 #, x-machine
 msgid "Flip vertically: off"
 msgstr "Retournement vertical : désactivé"
 
-#: main.ts:776
+#: main.ts:726
 #, x-machine
 msgid "Flip horizontally: on"
 msgstr "Retournement horizontal : activé"
 
-#: main.ts:776
+#: main.ts:726
 #, x-machine
 msgid "Flip horizontally: off"
 msgstr "Retournement horizontal : désactivé"
 
-#: main.ts:781
+#: main.ts:731
 #, x-machine
 msgid "Rotation: none"
 msgstr "Rotation : aucune"
 
-#: main.ts:781
+#: main.ts:731
 #, x-machine
 msgid "Rotation: {}°"
 msgstr "Rotation : {}°"
 
-#: main.ts:786
+#: main.ts:736
 #, x-machine
 msgid "Sharpen: on"
 msgstr "Netteté : activée"
 
-#: main.ts:786
-#, x-machine
-msgid "Edge sharpen: on"
-msgstr "Netteté des contours : activée"
-
-#: main.ts:786
-#, x-machine
-msgid "Deblock: on"
-msgstr "Dégroupage : activé"
-
-#: main.ts:786
-#, x-machine
-msgid "Deband: on"
-msgstr "Suppression des bandes : activée"
-
-#: main.ts:786
-#, x-machine
-msgid "3D denoise: on"
-msgstr "Débruitage 3D : activé"
-
-#: main.ts:786
-#, x-machine
-msgid "Gradual denoise: on"
-msgstr "Débruitage progressif : activé"
-
-#: main.ts:786
-#, x-machine
-msgid "Temporal denoise: on"
-msgstr "Débruitage temporel : activé"
-
-#: main.ts:786
+#: main.ts:736
 #, x-machine
 msgid "Sharpen: off"
 msgstr "Netteté : désactivée"
 
-#: main.ts:786
-#, x-machine
-msgid "Edge sharpen: off"
-msgstr "Netteté des contours : désactivée"
-
-#: main.ts:786
-#, x-machine
-msgid "Deblock: off"
-msgstr "Dégroupage : désactivé"
-
-#: main.ts:786
-#, x-machine
-msgid "Deband: off"
-msgstr "Suppression des bandes : désactivée"
-
-#: main.ts:786
-#, x-machine
-msgid "3D denoise: off"
-msgstr "Débruitage 3D : désactivé"
-
-#: main.ts:786
-#, x-machine
-msgid "Gradual denoise: off"
-msgstr "Débruitage progressif : désactivé"
-
-#: main.ts:786
-#, x-machine
-msgid "Temporal denoise: off"
-msgstr "Débruitage temporel : désactivé"
-
-#: main.ts:791
+#: main.ts:741
 #, x-machine
 msgid "Deinterlace: auto"
 msgstr "Désentrelacement : auto"
 
-#: main.ts:791
+#: main.ts:741
 #, x-machine
 msgid "Deinterlace: always"
 msgstr "Désentrelacement : toujours"
 
-#: main.ts:791
+#: main.ts:741
 #, x-machine
 msgid "Deinterlace: never"
 msgstr "Désentrelacement : jamais"
 
-#: main.ts:796
+#: main.ts:746
 #, x-machine
 msgid "Deinterlace output: by frame"
 msgstr "Sortie du désentrelacement : par image"
 
-#: main.ts:796
+#: main.ts:746
 #, x-machine
 msgid "Deinterlace output: by field (double rate)"
 msgstr "Sortie du désentrelacement : par trame (fréquence doublée)"
 
-#: main.ts:803
+#: main.ts:753
 #, x-machine
 msgid "Crop/stretch: none"
 msgstr "Rognage/étirement : aucun"
 
-#: main.ts:803
+#: main.ts:753
 #, x-machine
 msgid "Crop/stretch: stretch to {}"
 msgstr "Rognage/étirement : étirer en {}"
 
-#: main.ts:803
+#: main.ts:753
 #, x-machine
 msgid "Crop/stretch: crop to {}"
 msgstr "Rognage/étirement : rogner en {}"
 
-#: main.ts:810
+#: main.ts:760
 #, x-machine
 msgid "Crop position ({}%, {}%)"
 msgstr "Position du rognage ({} %, {} %)"
 
-#: main.ts:825
+#: main.ts:775
 #, x-machine
 msgid "Frame doubling: off"
 msgstr "Doublement d'images : désactivé"
 
-#: main.ts:825
+#: main.ts:775
 #, x-machine
 msgid "Frame doubling: on (motion interpolation turned off)"
 msgstr "Doublement d'images : activé (interpolation de mouvement désactivée)"
 
-#: main.ts:825
+#: main.ts:775
 #, x-machine
 msgid "Frame doubling: on"
 msgstr "Doublement d'images : activé"
 
-#: main.ts:825
+#: main.ts:775
 #, x-machine
 msgid "Frame doubling: on (picture effects off)"
 msgstr "Doublement d'images : activé (effets d'image désactivés)"
 
-#: main.ts:845
+#: main.ts:795
 #, x-machine
 msgid "Motion interpolation: off"
 msgstr "Interpolation de mouvement : désactivée"
 
-#: main.ts:845
+#: main.ts:795
 #, x-machine
 msgid "Motion interpolation: on (frame doubling turned off)"
 msgstr "Interpolation de mouvement : activée (doublement d'images désactivé)"
 
-#: main.ts:845
+#: main.ts:795
 #, x-machine
 msgid "Motion interpolation: on"
 msgstr "Interpolation de mouvement : activée"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: auto (not an HDR source)"
 msgstr "Mappage des tons HDR : auto (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: off (not an HDR source)"
 msgstr "Mappage des tons HDR : désactivé (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: BT.2390 (not an HDR source)"
 msgstr "Mappage des tons HDR : BT.2390 (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: Hable (not an HDR source)"
 msgstr "Mappage des tons HDR : Hable (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: Mobius (not an HDR source)"
 msgstr "Mappage des tons HDR : Mobius (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: Reinhard (not an HDR source)"
 msgstr "Mappage des tons HDR : Reinhard (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: clip (not an HDR source)"
 msgstr "Mappage des tons HDR : écrêtage (source non HDR)"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: auto"
 msgstr "Mappage des tons HDR : auto"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: off"
 msgstr "Mappage des tons HDR : désactivé"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: BT.2390"
 msgstr "Mappage des tons HDR : BT.2390"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: Hable"
 msgstr "Mappage des tons HDR : Hable"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: Mobius"
 msgstr "Mappage des tons HDR : Mobius"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: Reinhard"
 msgstr "Mappage des tons HDR : Reinhard"
 
-#: main.ts:853
+#: main.ts:803
 #, x-machine
 msgid "HDR tone mapping: clip"
 msgstr "Mappage des tons HDR : écrêtage"
 
-#: main.ts:858
+#: main.ts:808
 #, x-machine
 msgid "Dynamic peak detection: on"
 msgstr "Détection dynamique des pics : activée"
 
-#: main.ts:858
+#: main.ts:808
 #, x-machine
 msgid "Dynamic peak detection: off"
 msgstr "Détection dynamique des pics : désactivée"
 
-#: main.ts:866
+#: main.ts:816
 #, x-machine
 msgid "Pixel shaders: off"
 msgstr "Pixel shaders : désactivés"
 
-#: main.ts:867
+#: main.ts:817
 #, x-machine
 msgid "Pixel shaders: no shaders"
 msgstr "Pixel shaders : aucun shader"
 
-#: main.ts:868
+#: main.ts:818
 #, x-machine
 msgid "Pixel shaders: on ({})"
 msgstr "Pixel shaders : activés ({})"
 
-#: main.ts:919
+#: main.ts:891
 #, x-machine
 msgid "Many frames dropped with field output, try frame output; many dropped with frame doubling, consider turning it off"
 msgstr "Beaucoup d'images perdues avec la sortie par trame, essayez la sortie par image ; beaucoup perdues avec le doublement d'images, envisagez de le désactiver"
 
-#: main.ts:919
+#: main.ts:891
 #, x-machine
 msgid "Many frames dropped with field output, try frame output"
 msgstr "Beaucoup d'images perdues avec la sortie par trame, essayez la sortie par image"
 
-#: main.ts:919
+#: main.ts:891
 #, x-machine
 msgid "Many frames dropped with frame doubling, consider turning it off"
 msgstr "Beaucoup d'images perdues avec le doublement d'images, envisagez de le désactiver"
 
-#: main.ts:953 main.ts:969
+#: main.ts:925 main.ts:941
 #, x-machine
 msgid "At most {} shaders"
 msgstr "{} shaders au maximum"
 
-#: main.ts:964
+#: main.ts:936
 #, x-machine
 msgid "Add Shader (.glsl)"
 msgstr "Ajouter un shader (.glsl)"
 
-#: main.ts:967
+#: main.ts:939
 #, x-machine
 msgid "Only .glsl or .hook shader files can be added"
 msgstr "Seuls les fichiers de shader .glsl ou .hook peuvent être ajoutés"
 
-#: main.ts:974
+#: main.ts:946
 #, x-machine
 msgid "Could not copy the shader: {}"
 msgstr "Impossible de copier le shader : {}"
 
-#: main.ts:983
+#: main.ts:955
 #, x-machine
 msgid "Could not open the shader folder: {}"
 msgstr "Impossible d'ouvrir le dossier des shaders : {}"
 
 #. {} is a list of file names.
-#: main.ts:992
+#: main.ts:964
 #, x-machine
 msgid "Removed missing shaders: {}"
 msgstr "Shaders manquants retirés : {}"
 
 #. {} is a list of file names.
-#: main.ts:993
+#: main.ts:965
 #, x-machine
 msgid "Shaders reloaded ({})"
 msgstr "Shaders rechargés ({})"
 
-#: main.ts:1048
+#: main.ts:1020
 #, x-machine
 msgid "Pixel Shaders"
 msgstr "Pixel shaders"
 
-#: main.ts:1049
+#: main.ts:1021
 #, x-machine
 msgid "HDR Tone Mapping"
 msgstr "Mappage des tons HDR"
 
-#: main.ts:1050 picture.slint:1982
+#: main.ts:1022 picture.slint:1749
 #, x-machine
 msgid "Deinterlace"
 msgstr "Désentrelacement"
 
-#: main.ts:1051 picture.slint:1895
+#: main.ts:1023 picture.slint:1662
 #, x-machine
 msgid "Aspect"
 msgstr "Format"
 
-#: main.ts:1052
+#: main.ts:1024
 #, x-machine
 msgid "Crop/Stretch"
 msgstr "Rogner/étirer"
 
-#: main.ts:1053 main.ts:1326
+#: main.ts:1025 main.ts:1298
 #, x-machine
 msgid "Framing"
 msgstr "Cadrage"
 
-#: main.ts:1054
+#: main.ts:1026
 #, x-machine
 msgid "Image Processing"
 msgstr "Traitement de l'image"
 
-#: main.ts:1055
+#: main.ts:1027
 #, x-machine
 msgid "Rotation"
 msgstr "Rotation"
 
-#: main.ts:1056
+#: main.ts:1028
 #, x-machine
 msgid "Reset"
 msgstr "Réinitialiser"
 
-#: main.ts:1068
+#: main.ts:1040
 #, x-machine
 msgid "Use Shaders"
 msgstr "Utiliser les shaders"
 
-#: main.ts:1075 main.ts:1081 main.ts:1092 main.ts:1103 main.ts:1114 main.ts:1416 main.ts:1815 ui/shaders.slint:131
+#: main.ts:1047 main.ts:1053 main.ts:1064 main.ts:1075 main.ts:1086 main.ts:1367 main.ts:1770 ui/shaders.slint:131
 #, x-machine
 msgid "Needs GPU rendering (currently software rendering)"
 msgstr "Nécessite le rendu GPU (rendu logiciel actuellement)"
 
-#: main.ts:1079
+#: main.ts:1051
 #, x-machine
 msgid "Shader List…"
 msgstr "Liste des shaders…"
 
-#: main.ts:1080
+#: main.ts:1052
 #, x-machine
 msgid "Open Shader Folder"
 msgstr "Ouvrir le dossier des shaders"
 
-#: main.ts:1081
+#: main.ts:1053
 #, x-machine
 msgid "Reload Shaders"
 msgstr "Recharger les shaders"
 
-#: main.ts:1085 main.ts:1135 picture.slint:1337 picture.slint:1338
+#: main.ts:1057 main.ts:1107 picture.slint:1262 picture.slint:1263
 #, x-machine
 msgid "Auto"
 msgstr "Auto"
 
-#: main.ts:1085 picture.slint:1338 picture.slint:1866
+#: main.ts:1057 picture.slint:1263 picture.slint:1633
 #, x-machine
 msgid "Off"
 msgstr "Désactivé"
 
-#: main.ts:1085
+#: main.ts:1057
 #, x-machine
 msgid "BT.2390"
 msgstr "BT.2390"
 
-#: main.ts:1085
+#: main.ts:1057
 #, x-machine
 msgid "Hable"
 msgstr "Hable"
 
-#: main.ts:1085
+#: main.ts:1057
 #, x-machine
 msgid "Mobius"
 msgstr "Mobius"
 
-#: main.ts:1085
+#: main.ts:1057
 #, x-machine
 msgid "Reinhard"
 msgstr "Reinhard"
 
-#: main.ts:1085 picture.slint:1338
+#: main.ts:1057 picture.slint:1263
 #, x-machine
 msgid "Clip"
 msgstr "Écrêtage"
 
-#: main.ts:1097 picture.slint:2064
+#: main.ts:1069 picture.slint:1831
 #, x-machine
 msgid "Dynamic Peak Detection"
 msgstr "Détection dynamique des pics"
 
-#: main.ts:1109
+#: main.ts:1081
 #, x-machine
 msgid "HDR Settings…"
 msgstr "Paramètres HDR…"
 
-#: main.ts:1121 main.ts:1422
+#: main.ts:1093 main.ts:1373
 #, x-machine
 msgid "Cycle"
 msgstr "Faire défiler"
 
-#: main.ts:1135 picture.slint:1337
+#: main.ts:1107 picture.slint:1262
 #, x-machine
 msgid "Always"
 msgstr "Toujours"
 
-#: main.ts:1135 picture.slint:1337
+#: main.ts:1107 picture.slint:1262
 #, x-machine
 msgid "Never"
 msgstr "Jamais"
 
-#: main.ts:1147
+#: main.ts:1119
 #, x-machine
 msgid "By Frame"
 msgstr "Par image"
 
-#: main.ts:1147 picture.slint:2000
+#: main.ts:1119 picture.slint:1767
 #, x-machine
 msgid "By Field (Double Rate)"
 msgstr "Par trame (fréquence doublée)"
 
-#: main.ts:1154 picture.slint:1999
+#: main.ts:1126 picture.slint:1766
 #, x-machine
 msgid "Auto outputs by field (double rate); this setting applies to Always"
 msgstr "Auto produit par trame (fréquence doublée) ; ce réglage s’applique à « Toujours »"
 
-#: main.ts:1162
+#: main.ts:1134
 #, x-machine
 msgid "Fill Window (Crop Excess)"
 msgstr "Remplir la fenêtre (rogner l'excédent)"
 
-#: main.ts:1173
+#: main.ts:1145
 #, x-machine
 msgid "Cycle Aspect Ratio"
 msgstr "Faire défiler les formats d'image"
 
-#: main.ts:1183 picture.slint:1322 picture.slint:1323
+#: main.ts:1155 picture.slint:1254 picture.slint:1255
 #, x-machine
 msgid "Default (Source)"
 msgstr "Par défaut (source)"
 
-#: main.ts:1230 picture.slint:1323
+#: main.ts:1202 picture.slint:1255
 #, x-machine
 msgid "Custom ({})"
 msgstr "Personnalisé ({})"
 
-#: main.ts:1231
+#: main.ts:1203
 #, x-machine
 msgid "Custom (x:y)"
 msgstr "Personnalisé (x:y)"
 
-#: main.ts:1231
+#: main.ts:1203
 #, x-machine
 msgid "Enter one with Custom Aspect Ratio… first"
 msgstr "Définissez-en d'abord un via « Format d'image personnalisé… »"
 
-#: main.ts:1234 picture.slint:1912
+#: main.ts:1206 picture.slint:1679
 #, x-machine
 msgid "Custom Aspect Ratio…"
 msgstr "Format d'image personnalisé…"
 
-#: main.ts:1246
+#: main.ts:1218
 #, x-machine
 msgid "None"
 msgstr "Aucun"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Stretch to 4:3"
 msgstr "Étirer en 4:3"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Stretch to 16:9"
 msgstr "Étirer en 16:9"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Stretch to 16:10"
 msgstr "Étirer en 16:10"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Stretch to 1.85:1"
 msgstr "Étirer en 1,85:1"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Stretch to 2.35:1"
 msgstr "Étirer en 2,35:1"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Crop to 4:3"
 msgstr "Rogner en 4:3"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Crop to 16:9"
 msgstr "Rogner en 16:9"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Crop to 16:10"
 msgstr "Rogner en 16:10"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Crop to 1.85:1"
 msgstr "Rogner en 1,85:1"
 
-#: main.ts:1259
+#: main.ts:1231
 #, x-machine
 msgid "Crop to 2.35:1"
 msgstr "Rogner en 2,35:1"
 
-#: main.ts:1279
+#: main.ts:1251
 #, x-machine
 msgid "Move Left"
 msgstr "Déplacer vers la gauche"
 
-#: main.ts:1279
+#: main.ts:1251
 #, x-machine
 msgid "Move Right"
 msgstr "Déplacer vers la droite"
 
-#: main.ts:1279 ui/shaders.slint:91 ui/shaders.slint:114
+#: main.ts:1251 ui/shaders.slint:91 ui/shaders.slint:114
 #, x-machine
 msgid "Move Up"
 msgstr "Déplacer vers le haut"
 
-#: main.ts:1279 ui/shaders.slint:91 ui/shaders.slint:115
+#: main.ts:1251 ui/shaders.slint:91 ui/shaders.slint:115
 #, x-machine
 msgid "Move Down"
 msgstr "Déplacer vers le bas"
 
-#: main.ts:1291
+#: main.ts:1263
 #, x-machine
 msgid "Crop Position"
 msgstr "Position du rognage"
 
-#: main.ts:1314
+#: main.ts:1286
 #, x-machine
 msgid "Zoom In"
 msgstr "Zoom avant"
 
-#: main.ts:1314
+#: main.ts:1286
 #, x-machine
 msgid "Zoom Out"
 msgstr "Zoom arrière"
 
-#: main.ts:1314
+#: main.ts:1286
 #, x-machine
 msgid "Pan →"
 msgstr "Panoramique →"
 
-#: main.ts:1314
+#: main.ts:1286
 #, x-machine
 msgid "Pan ←"
 msgstr "Panoramique ←"
 
-#: main.ts:1314
+#: main.ts:1286
 #, x-machine
 msgid "Pan ↑"
 msgstr "Panoramique ↑"
 
-#: main.ts:1314
+#: main.ts:1286
 #, x-machine
 msgid "Pan ↓"
 msgstr "Panoramique ↓"
 
-#: main.ts:1314 picture.slint:1828
+#: main.ts:1286 picture.slint:1595
 #, x-machine
 msgid "Center Frame"
 msgstr "Centrer l'image"
 
-#: main.ts:1339 picture.slint:1804
+#: main.ts:1311 picture.slint:1571
 #, x-machine
 msgid "Flip Vertically"
 msgstr "Retourner verticalement"
 
-#: main.ts:1350 picture.slint:1811
+#: main.ts:1322 picture.slint:1578
 #, x-machine
 msgid "Flip Horizontally"
 msgstr "Retourner horizontalement"
 
-#: main.ts:1361 picture.slint:1593 picture.slint:1674
-#, x-machine
-msgid "Gaussian Blur"
-msgstr "Flou gaussien"
-
-#: main.ts:1371
-#, x-machine
-msgid "Gaussian blur: on"
-msgstr "Flou gaussien : activé"
-
-#: main.ts:1371
-#, x-machine
-msgid "Gaussian blur: off"
-msgstr "Flou gaussien : désactivé"
-
-#: main.ts:1387 picture.slint:1574 picture.slint:1575 picture.slint:1653 picture.slint:1654
+#: main.ts:1338 picture.slint:1499 picture.slint:1500 picture.slint:1531 picture.slint:1532
 #, x-machine
 msgid "Sharpen"
 msgstr "Netteté"
 
-#: main.ts:1387
-#, x-machine
-msgid "Edge Sharpen"
-msgstr "Netteté des contours"
-
-#: main.ts:1387 picture.slint:1601 picture.slint:1602 picture.slint:1684
-#, x-machine
-msgid "Deblock"
-msgstr "Dégroupage"
-
-#: main.ts:1387 picture.slint:1610 picture.slint:1611 picture.slint:1694 picture.slint:1695
-#, x-machine
-msgid "Deband"
-msgstr "Suppression des bandes"
-
-#: main.ts:1387 picture.slint:1740
-#, x-machine
-msgid "3D Denoise"
-msgstr "Débruitage 3D"
-
-#: main.ts:1387 picture.slint:1751
-#, x-machine
-msgid "Gradual Denoise"
-msgstr "Débruitage progressif"
-
-#: main.ts:1387 picture.slint:1762
-#, x-machine
-msgid "Temporal Denoise"
-msgstr "Débruitage temporel"
-
-#: main.ts:1400
+#: main.ts:1351
 #, x-machine
 msgid "Frame Doubling"
 msgstr "Doublement d'images"
 
-#: main.ts:1410
+#: main.ts:1361
 #, x-machine
 msgid "Motion Interpolation"
 msgstr "Interpolation de mouvement"
 
-#: main.ts:1433
+#: main.ts:1384
 #, x-machine
 msgid "No Rotation"
 msgstr "Aucune rotation"
 
-#: main.ts:1433
+#: main.ts:1384
 #, x-machine
 msgid "90°"
 msgstr "90°"
 
-#: main.ts:1433
+#: main.ts:1384
 #, x-machine
 msgid "180°"
 msgstr "180°"
 
-#: main.ts:1433
+#: main.ts:1384
 #, x-machine
 msgid "270°"
 msgstr "270°"
 
-#: main.ts:1447
+#: main.ts:1398
 #, x-machine
 msgid "Picture…"
 msgstr "Image…"
 
-#: main.ts:1466
+#: main.ts:1420
 #, x-machine
 msgid "Picture Panel"
 msgstr "Panneau Image"
 
-#: main.ts:1478
+#: main.ts:1433
 #, x-machine
 msgid "Brightness -1%"
 msgstr "Luminosité -1 %"
 
-#: main.ts:1478
+#: main.ts:1433
 #, x-machine
 msgid "Contrast -1%"
 msgstr "Contraste -1 %"
 
-#: main.ts:1478
+#: main.ts:1433
 #, x-machine
 msgid "Saturation -1%"
 msgstr "Saturation -1 %"
 
-#: main.ts:1478
+#: main.ts:1433
 #, x-machine
 msgid "Hue -1%"
 msgstr "Teinte -1 %"
 
-#: main.ts:1489
+#: main.ts:1444
 #, x-machine
 msgid "Brightness +1%"
 msgstr "Luminosité +1 %"
 
-#: main.ts:1489
+#: main.ts:1444
 #, x-machine
 msgid "Contrast +1%"
 msgstr "Contraste +1 %"
 
-#: main.ts:1489
+#: main.ts:1444
 #, x-machine
 msgid "Saturation +1%"
 msgstr "Saturation +1 %"
 
-#: main.ts:1489
+#: main.ts:1444
 #, x-machine
 msgid "Hue +1%"
 msgstr "Teinte +1 %"
 
 #. {} is the player's own message, already in the interface language.
-#: main.ts:1515
+#: main.ts:1470
 #, x-machine
 msgid "{}"
 msgstr "{}"
 
-#: main.ts:1528
+#: main.ts:1483
 #, x-machine
 msgid "GPU Rendering (Restart to Apply)"
 msgstr "Rendu GPU (redémarrer pour appliquer)"
 
-#: main.ts:1528 picture.slint:1451
+#: main.ts:1483 picture.slint:1376
 #, x-machine
 msgid "GPU Rendering"
 msgstr "Rendu GPU"
 
-#: main.ts:1538 main.ts:1815 picture.slint:1345 picture.slint:1355 picture.slint:1443
+#: main.ts:1493 main.ts:1770 picture.slint:1270 picture.slint:1280 picture.slint:1368
 #, x-machine
 msgid "Switching…"
 msgstr "Changement en cours…"
 
-#: main.ts:1547
+#: main.ts:1502
 #, x-machine
 msgid "Restart Player to Apply"
 msgstr "Redémarrer le lecteur pour appliquer"
 
-#: main.ts:1605
+#: main.ts:1560
 #, x-machine
 msgid "GPU rendering unavailable: {}"
 msgstr "Rendu GPU indisponible : {}"
 
-#: main.ts:1606
+#: main.ts:1561
 #, x-machine
 msgid "Could not save the rendering choice: {}"
 msgstr "Impossible d’enregistrer le choix du rendu : {}"
 
-#: main.ts:1615
+#: main.ts:1570
 #, x-machine
 msgid "GPU rendering chosen; the next start still uses software rendering: {}"
 msgstr "Rendu GPU choisi ; le prochain démarrage utilisera quand même le rendu logiciel : {}"
 
-#: main.ts:1616
+#: main.ts:1571
 #, x-machine
 msgid "GPU rendering: on"
 msgstr "Rendu GPU : activé"
 
-#: main.ts:1616
+#: main.ts:1571
 #, x-machine
 msgid "GPU rendering: off"
 msgstr "Rendu GPU : désactivé"
 
-#: main.ts:1627
+#: main.ts:1582
 #, x-machine
 msgid "Restart Vestra Player now to apply?"
 msgstr "Redémarrer Vestra Player maintenant pour appliquer ?"
 
-#: main.ts:1628
+#: main.ts:1583
 #, x-machine
 msgid "Vestra Player will draw on the GPU from the restart on. A local file continues where it is. If you choose Later, GPU rendering starts the next time you open Vestra Player."
 msgstr "Après le redémarrage, Vestra Player affichera l’image avec le GPU. Un fichier local reprend là où il en est. Avec Plus tard, le rendu GPU commence à la prochaine ouverture de Vestra Player."
 
-#: main.ts:1628
+#: main.ts:1583
 #, x-machine
 msgid "Vestra Player will use software rendering from the restart on. A local file continues where it is. If you choose Later, software rendering starts the next time you open Vestra Player."
 msgstr "Après le redémarrage, Vestra Player utilisera le rendu logiciel. Un fichier local reprend là où il en est. Avec Plus tard, le rendu logiciel commence à la prochaine ouverture de Vestra Player."
 
-#: main.ts:1631
+#: main.ts:1586
 #, x-machine
 msgid "Restart Now"
 msgstr "Redémarrer maintenant"
 
-#: main.ts:1632
+#: main.ts:1587
 #, x-machine
 msgid "Later"
 msgstr "Plus tard"
 
-#: main.ts:1637
+#: main.ts:1592
 #, x-machine
 msgid "GPU rendering: on (applies at the next start)"
 msgstr "Rendu GPU : activé (au prochain démarrage)"
 
-#: main.ts:1637
+#: main.ts:1592
 #, x-machine
 msgid "GPU rendering: off (applies at the next start)"
 msgstr "Rendu GPU : désactivé (au prochain démarrage)"
 
-#: main.ts:1650
+#: main.ts:1605
 #, x-machine
 msgid "Could not restart the player: {}"
 msgstr "Impossible de redémarrer le lecteur : {}"
 
-#: main.ts:1703
+#: main.ts:1658
 #, x-machine
 msgid "Waiting · turn off {}'s effects"
 msgstr "En attente · coupez les effets de {}"
 
-#: main.ts:1704
+#: main.ts:1659
 #, x-machine
 msgid "{} keeps the frames in memory for its effects, but upscaling needs them on the GPU. Turn its effects off to upscale."
 msgstr "{} garde les images en mémoire pour ses effets, mais la mise à l'échelle les veut sur le GPU. Désactivez ses effets pour la mise à l'échelle."
 
-#: main.ts:1708
+#: main.ts:1663
 #, x-machine
 msgid "Waiting · turn off the effects of {}"
 msgstr "En attente · coupez les effets de {}"
 
-#: main.ts:1709
+#: main.ts:1664
 #, x-machine
 msgid "{} keep the frames in memory for their effects, but upscaling needs them on the GPU. Turn their effects off to upscale."
 msgstr "{} gardent les images en mémoire pour leurs effets, mais la mise à l'échelle les veut sur le GPU. Désactivez leurs effets pour la mise à l'échelle."
 
-#: main.ts:1743
+#: main.ts:1698
 #, x-machine
 msgid "Not available on this GPU: {}"
 msgstr "Indisponible sur ce GPU : {}"
 
-#: main.ts:1784
+#: main.ts:1739
 #, x-machine
 msgid "AI upscaling unavailable: {}"
 msgstr "Mise à l'échelle IA indisponible : {}"
 
-#: main.ts:1790
+#: main.ts:1745
 #, x-machine
 msgid "AI upscaling: on (Super Resolution must also be on in the NVIDIA app)"
 msgstr "Mise à l'échelle IA : activée (Super Resolution doit aussi être activé dans l'application NVIDIA)"
 
-#: main.ts:1795
+#: main.ts:1750
 #, x-machine
 msgid "AI upscaling: off"
 msgstr "Mise à l'échelle IA : désactivée"
 
-#: main.ts:1808 picture.slint:1487
+#: main.ts:1763 picture.slint:1412
 #, x-machine
 msgid "AI Upscaling"
 msgstr "Mise à l'échelle IA"
 
-#: main.ts:1815 picture.slint:1377
+#: main.ts:1770 picture.slint:1302
 #, x-machine
 msgid "Not available on this system (Windows with an NVIDIA RTX GPU)"
 msgstr "Indisponible sur ce système (Windows avec un GPU NVIDIA RTX)"
@@ -1119,11 +1014,11 @@ msgstr "Couleur, traitement de l'image, format d'image, rognage, rotation et HDR
 #: manifest.json
 #, x-machine
 msgid ""
-"Adjust brightness, contrast, saturation and hue; image processing such as sharpening, denoising and deblocking; flip, rotation, deinterlacing and frame doubling; aspect ratio, crop/stretch and zooming and panning the frame; with GPU rendering also HDR tone mapping, pixel shaders and motion interpolation.\n"
+"Adjust brightness, contrast, saturation and hue; sharpening, flip, rotation, deinterlacing and frame doubling; aspect ratio, crop/stretch and zooming and panning the frame; with GPU rendering also HDR tone mapping, pixel shaders and motion interpolation.\n"
 "Each control shows its key.\n"
 "→ Adjustments and Effects ▸ Picture (Alt+1)"
 msgstr ""
-"Réglage de la luminosité, du contraste, de la saturation et de la teinte ; traitement de l'image comme la netteté, le débruitage et le dégroupage ; retournement, rotation, désentrelacement et doublement d'images ; format d'image, rognage/étirement, zoom et panoramique de l'image ; avec le rendu GPU, également le mappage des tons HDR, les pixel shaders et l'interpolation de mouvement.\n"
+"Réglage de la luminosité, du contraste, de la saturation et de la teinte ; netteté, retournement, rotation, désentrelacement et doublement d'images ; format d'image, rognage/étirement, zoom et panoramique de l'image ; avec le rendu GPU, également le mappage des tons HDR, les pixel shaders et l'interpolation de mouvement.\n"
 "Chaque commande affiche sa touche.\n"
 "→ Réglages et effets ▸ Image (Alt+1)"
 
@@ -1147,92 +1042,77 @@ msgstr "couleur"
 msgid "filters"
 msgstr "filtres"
 
-#: picture.slint:607 picture.slint:757 picture.slint:794 picture.slint:2034
+#: picture.slint:583 picture.slint:731 picture.slint:1801
 #, x-machine
 msgid "· double-click: Default"
 msgstr "· double-clic : défaut"
 
-#: picture.slint:672
+#: picture.slint:647
 #, x-machine
 msgid "· click: on or off"
 msgstr "· clic : activer / désactiver"
 
-#: picture.slint:1206
+#: picture.slint:1138
 #, x-machine
 msgid "Pick a ratio below"
 msgstr "Choisissez un rapport ci-dessous"
 
-#: picture.slint:1206
+#: picture.slint:1138
 #, x-machine
 msgid "Screen"
 msgstr "Écran"
 
-#: picture.slint:1310
+#: picture.slint:1242
 #, x-machine
 msgid "Needs GPU rendering: turn it on under Rendering, then restart"
 msgstr "Nécessite le rendu GPU : activez-le sous Rendu, puis redémarrez"
 
-#: picture.slint:1311
+#: picture.slint:1243
 #, x-machine
 msgid "No picture in the current source"
 msgstr "Aucune image dans la source actuelle"
 
-#: picture.slint:1312
+#: picture.slint:1244
 #, x-machine
 msgid "Picture processing failed"
 msgstr "Échec du traitement de l'image"
 
-#: picture.slint:1313
+#: picture.slint:1245
 #, x-machine
 msgid "Display unavailable"
 msgstr "Affichage indisponible"
 
-#: picture.slint:1315
+#: picture.slint:1247
 #, x-machine
 msgid "Render options unavailable"
 msgstr "Options de rendu indisponibles"
 
-#: picture.slint:1316
+#: picture.slint:1248
 #, x-machine
 msgid "Render settings failed"
 msgstr "Échec de l'application des paramètres de rendu"
 
-#: picture.slint:1319
+#: picture.slint:1251
 #, x-machine
 msgid "Another plugin controls the display"
 msgstr "Un autre plugin contrôle l'affichage"
 
-#: picture.slint:1320
+#: picture.slint:1252
 #, x-machine
 msgid "Another plugin controls the render options"
 msgstr "Un autre plugin contrôle les options de rendu"
 
-#: picture.slint:1327 picture.slint:1623 picture.slint:1739
-#, x-machine
-msgid "3D"
-msgstr "3D"
-
-#: picture.slint:1329 picture.slint:1750
-#, x-machine
-msgid "Gradual"
-msgstr "Progressif"
-
-#: picture.slint:1331 picture.slint:1623 picture.slint:1761
-#, x-machine
-msgid "Temporal"
-msgstr "Temporel"
-
-#: picture.slint:1335
+#: picture.slint:1260
 #, x-machine
 msgid "{} with bars"
 msgstr "{} avec bandes"
 
-#: picture.slint:1339
+#: picture.slint:1264
 #, x-machine
 msgid "Advanced"
 msgstr "Avancé"
 
-#: picture.slint:1340
+#: picture.slint:1265
 #, x-machine
 msgid "{n} shader"
 msgid_plural "{n} shaders"
@@ -1240,455 +1120,425 @@ msgstr[0] "{n} shader"
 msgstr[1] "{n} shaders"
 
 #. the closed Advanced row's summary: {0} the deinterlace mode, {1} the HDR tone mapping, {2} "3 shaders".
-#: picture.slint:1342
+#: picture.slint:1267
 #, x-machine
 msgid "Deinterlace {0} · HDR {1} · {2}"
 msgstr "Désentrelacement {0} · HDR {1} · {2}"
 
-#: picture.slint:1346
+#: picture.slint:1271
 #, x-machine
 msgid "Restart to apply · GPU from the next start"
 msgstr "Redémarrez pour appliquer · GPU dès le prochain démarrage"
 
-#: picture.slint:1347
+#: picture.slint:1272
 #, x-machine
 msgid "Restart to apply · software rendering from the next start"
 msgstr "Redémarrez pour appliquer · rendu logiciel dès le prochain démarrage"
 
-#: picture.slint:1348
+#: picture.slint:1273
 #, x-machine
 msgid "On the GPU · {}"
 msgstr "Sur le GPU · {}"
 
-#: picture.slint:1348
+#: picture.slint:1273
 #, x-machine
 msgid "On the GPU"
 msgstr "Sur le GPU"
 
-#: picture.slint:1349
+#: picture.slint:1274
 #, x-machine
 msgid "Software rendering · {}"
 msgstr "Rendu logiciel · {}"
 
-#: picture.slint:1350
+#: picture.slint:1275
 #, x-machine
 msgid "Software rendering · turn on, then restart"
 msgstr "Rendu logiciel · activez, puis redémarrez"
 
 #. {0} and {1} are the video's height and the shown height in pixels (1080, 2160), {2} the GPU's name.
-#: picture.slint:1359
+#: picture.slint:1284
 #, x-machine
 msgid "Upscaling {0}p → {1}p on {2}"
 msgstr "Mise à l'échelle {0}p → {1}p sur {2}"
 
-#: picture.slint:1360
+#: picture.slint:1285
 #, x-machine
 msgid "Upscaling {0}p → {1}p"
 msgstr "Mise à l'échelle {0}p → {1}p"
 
-#: picture.slint:1361
+#: picture.slint:1286
 #, x-machine
 msgid "Upscaling on the GPU"
 msgstr "Mise à l'échelle sur le GPU"
 
-#: picture.slint:1362
+#: picture.slint:1287
 #, x-machine
 msgid "On · upscales video shown larger than its size"
 msgstr "Activé · met à l'échelle les vidéos affichées plus grandes que leur taille"
 
-#: picture.slint:1363
+#: picture.slint:1288
 #, x-machine
 msgid "On · this video is not shown larger than its size"
 msgstr "Activé · cette vidéo n'est pas affichée plus grande que sa taille"
 
-#: picture.slint:1367
+#: picture.slint:1292
 #, x-machine
 msgid "Waiting · reset picture adjustments"
 msgstr "En attente · réinitialisez les réglages"
 
-#: picture.slint:1368
+#: picture.slint:1293
 #, x-machine
 msgid "Waiting · set Deinterlace to Auto"
 msgstr "En attente · désentrelacement Auto"
 
-#: picture.slint:1369
+#: picture.slint:1294
 #, x-machine
 msgid "Waiting · turn off picture effects"
 msgstr "En attente · coupez les effets"
 
-#: picture.slint:1371
+#: picture.slint:1296
 #, x-machine
 msgid "Waiting · frames copied to memory"
 msgstr "En attente · images en mémoire"
 
-#: picture.slint:1372
+#: picture.slint:1297
 #, x-machine
 msgid "Waiting · hardware decoding is off"
 msgstr "En attente · sans décodage matériel"
 
-#: picture.slint:1373
+#: picture.slint:1298
 #, x-machine
 msgid "Waiting · video decoded in software"
 msgstr "En attente · décodage logiciel"
 
-#: picture.slint:1374
+#: picture.slint:1299
 #, x-machine
 msgid "Waiting · another hardware decoder"
 msgstr "En attente · autre décodeur matériel"
 
-#: picture.slint:1375
+#: picture.slint:1300
 #, x-machine
 msgid "Waiting · {}"
 msgstr "En attente · {}"
 
-#: picture.slint:1376
+#: picture.slint:1301
 #, x-machine
 msgid "Needs GPU rendering (software rendering now)"
 msgstr "Nécessite le rendu GPU (rendu logiciel actuellement)"
 
-#: picture.slint:1378
+#: picture.slint:1303
 #, x-machine
 msgid "Not available on this GPU · {}"
 msgstr "Indisponible sur ce GPU · {}"
 
-#: picture.slint:1380
+#: picture.slint:1305
 #, x-machine
 msgid "Off · sharpens video shown larger than its size"
 msgstr "Désactivé · rend plus nettes les vidéos affichées plus grandes que leur taille"
 
-#: picture.slint:1383
+#: picture.slint:1308
 #, x-machine
 msgid "Colour, Effects or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale."
 msgstr "Couleur, Effets ou Géométrie (retournement, rotation, recadrage/étirement) hors de leurs valeurs par défaut ont besoin des images en mémoire, mais la mise à l'échelle les veut sur le GPU. Réinitialisez-les (Tout réinitialiser) pour la mise à l'échelle."
 
-#: picture.slint:1384
+#: picture.slint:1309
 #, x-machine
 msgid "Deinterlace Always filters every frame in memory, but upscaling needs the frames on the GPU. Auto still deinterlaces interlaced video and lets it upscale."
 msgstr "Désentrelacement Toujours filtre chaque image en mémoire, mais la mise à l'échelle veut les images sur le GPU. Auto désentrelace toujours la vidéo entrelacée et permet la mise à l'échelle."
 
-#: picture.slint:1385
+#: picture.slint:1310
 #, x-machine
 msgid "Deinterlace Always and Colour, Effects or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale."
 msgstr "Désentrelacement Toujours et Couleur, Effets ou Géométrie hors de leurs valeurs par défaut ont besoin des images en mémoire, mais la mise à l'échelle les veut sur le GPU. Coupez les effets d'image (ou Tout réinitialiser et Désentrelacement sur Auto) pour la mise à l'échelle."
 
-#: picture.slint:1387
+#: picture.slint:1312
 #, x-machine
 msgid "The video is decoded on the GPU, but its frames are copied to memory, and upscaling needs them on the GPU."
 msgstr "La vidéo est décodée sur le GPU, mais ses images sont copiées en mémoire, et la mise à l'échelle les veut sur le GPU."
 
-#: picture.slint:1388
+#: picture.slint:1313
 #, x-machine
 msgid "Hardware decoding is off, and upscaling needs the video decoded on the GPU."
 msgstr "Le décodage matériel est désactivé, et la mise à l'échelle demande une vidéo décodée sur le GPU."
 
-#: picture.slint:1389
+#: picture.slint:1314
 #, x-machine
 msgid "This video is decoded in software (for example a format the GPU does not decode), but upscaling needs it decoded on the GPU. Videos the GPU decodes are upscaled."
 msgstr "Cette vidéo est décodée par logiciel (par exemple un format que le GPU ne décode pas), mais la mise à l'échelle demande une vidéo décodée sur le GPU. Les vidéos que le GPU décode sont mises à l'échelle."
 
-#: picture.slint:1390
+#: picture.slint:1315
 #, x-machine
 msgid "This video is decoded with another hardware decoder, and upscaling needs it decoded on the GPU that renders it."
 msgstr "Cette vidéo est décodée par un autre décodeur matériel, et la mise à l'échelle demande qu'elle soit décodée sur le GPU qui l'affiche."
 
-#: picture.slint:1430
+#: picture.slint:1355
 #, x-machine
 msgid "Rendering"
 msgstr "Rendu"
 
-#: picture.slint:1445
+#: picture.slint:1370
 #, x-machine
 msgid "Restart Vestra Player to apply"
 msgstr "Redémarrez Vestra Player pour l'appliquer"
 
-#: picture.slint:1446
+#: picture.slint:1371
 #, x-machine
 msgid "Draw the video on the GPU from the next start"
 msgstr "Dessiner la vidéo sur le GPU dès le prochain démarrage"
 
-#: picture.slint:1463
+#: picture.slint:1388
 #, x-machine
 msgid "Restart"
 msgstr "Redémarrer"
 
-#: picture.slint:1483
+#: picture.slint:1408
 #, x-machine
 msgid "NVIDIA RTX Video Super Resolution: sharpens video shown larger than its size. Needs GPU rendering on an NVIDIA RTX GPU, and Super Resolution turned on in the NVIDIA app (System ▸ Video ▸ RTX Video Enhancement)."
 msgstr "NVIDIA RTX Video Super Resolution : rend plus nettes les vidéos affichées plus grandes que leur taille. Nécessite le rendu GPU sur un GPU NVIDIA RTX et Super Resolution activé dans l'application NVIDIA (Système ▸ Vidéo ▸ RTX Video Enhancement)."
 
-#: picture.slint:1496
+#: picture.slint:1421
 #, x-machine
 msgid "NVIDIA RTX Video Super Resolution"
 msgstr "NVIDIA RTX Video Super Resolution"
 
-#: picture.slint:1507
+#: picture.slint:1432
 #, x-machine
 msgid "Colour"
 msgstr "Couleur"
 
-#: picture.slint:1511
+#: picture.slint:1436
 #, x-machine
 msgid "Original"
 msgstr "Original"
 
-#: picture.slint:1512
+#: picture.slint:1437
 #, x-machine
 msgid "Vivid"
 msgstr "Vif"
 
-#: picture.slint:1513
+#: picture.slint:1438
 #, x-machine
 msgid "Cinema"
 msgstr "Cinéma"
 
-#: picture.slint:1514
+#: picture.slint:1439
 #, x-machine
 msgid "Soft"
 msgstr "Doux"
 
-#: picture.slint:1520
+#: picture.slint:1445
 #, x-machine
 msgid "Brightness"
 msgstr "Luminosité"
 
-#: picture.slint:1529
+#: picture.slint:1454
 #, x-machine
 msgid "Contrast"
 msgstr "Contraste"
 
-#: picture.slint:1538
+#: picture.slint:1463
 #, x-machine
 msgid "Saturation"
 msgstr "Saturation"
 
-#: picture.slint:1547
+#: picture.slint:1472
 #, x-machine
 msgid "Hue"
 msgstr "Teinte"
 
-#: picture.slint:1556
+#: picture.slint:1481
 #, x-machine
 msgid "Gamma"
 msgstr "Gamma"
 
-#: picture.slint:1568
+#: picture.slint:1493
 #, x-machine
 msgid "Effects"
 msgstr "Effets"
 
-#: picture.slint:1583 picture.slint:1663
-#, x-machine
-msgid "Edges"
-msgstr "Contours"
-
-#: picture.slint:1584 picture.slint:1664
-#, x-machine
-msgid "Wide-radius sharpening that mainly strengthens outlines"
-msgstr "Renforcement de netteté à grand rayon qui accentue surtout les contours"
-
-#: picture.slint:1592 picture.slint:1673
-#, x-machine
-msgid "Blur"
-msgstr "Flou"
-
-#: picture.slint:1621 picture.slint:1723
-#, x-machine
-msgid "Denoise"
-msgstr "Débruitage"
-
-#: picture.slint:1622
-#, x-machine
-msgid "Denoise: turns the denoisers on or off"
-msgstr "Débruitage : active ou désactive les débruiteurs"
-
-#: picture.slint:1630
+#: picture.slint:1508
 #, x-machine
 msgid "Doubling"
 msgstr "Doubler"
 
-#: picture.slint:1631
+#: picture.slint:1509
 #, x-machine
 msgid "Rate already high enough"
 msgstr "Fréquence déjà suffisante"
 
-#: picture.slint:1632
+#: picture.slint:1510
 #, x-machine
 msgid "Doubles the frame rate (up to 60), blending each in-between frame from its neighbours"
 msgstr "Double la fréquence d'images (jusqu'à 60), en créant chaque image intermédiaire par fusion de ses voisines"
 
-#: picture.slint:1640
+#: picture.slint:1518
 #, x-machine
 msgid "Interpolate"
 msgstr "Interpoler"
 
-#: picture.slint:1641
+#: picture.slint:1519
 #, x-machine
 msgid "GPU interpolation to the display refresh rate; excludes frame doubling"
 msgstr "Interpolation GPU à la fréquence de rafraîchissement de l'écran ; exclut le doublement d'images"
 
-#: picture.slint:1685
-#, x-machine
-msgid "Below 50 is weak, 50 and above strong; most visible on low-bitrate MPEG-2/MPEG-4"
-msgstr "Faible en dessous de 50, fort à partir de 50 ; surtout visible sur les MPEG-2/MPEG-4 à faible débit"
-
-#: picture.slint:1778
+#: picture.slint:1545
 #, x-machine
 msgid "Geometry"
 msgstr "Géométrie"
 
-#: picture.slint:1784
+#: picture.slint:1551
 #, x-machine
 msgid "Rotate Left"
 msgstr "Pivoter à gauche"
 
-#: picture.slint:1789
+#: picture.slint:1556
 #, x-machine
 msgid "Rotate Right"
 msgstr "Pivoter à droite"
 
-#: picture.slint:1819
+#: picture.slint:1586
 #, x-machine
 msgid "Leave Crop Mode"
 msgstr "Quitter le mode recadrage"
 
-#: picture.slint:1819
+#: picture.slint:1586
 #, x-machine
 msgid "Crop: pick a ratio, then drag the box"
 msgstr "Recadrer : choisissez un rapport, puis faites glisser le cadre"
 
-#: picture.slint:1829
+#: picture.slint:1596
 #, x-machine
 msgid "Reset Framing"
 msgstr "Réinitialiser le cadrage"
 
-#: picture.slint:1837
+#: picture.slint:1604
 #, x-machine
 msgid "Zoom {}%"
 msgstr "Zoom {} %"
 
 #. {0} and {1} are the picture's offset in percent, across and down (+3, -2).
-#: picture.slint:1842
+#: picture.slint:1609
 #, x-machine
 msgid "Offset {0}, {1}"
 msgstr "Décalage {0}, {1}"
 
-#: picture.slint:1844
+#: picture.slint:1611
 #, x-machine
 msgid "Crop {}"
 msgstr "Recadrage {}"
 
 #. the crop box's position in percent, across and down (50 = centred).
-#: picture.slint:1849
+#: picture.slint:1616
 #, x-machine
 msgid "at {0}%, {1}%"
 msgstr "à {0} %, {1} %"
 
-#: picture.slint:1860
+#: picture.slint:1627
 #, x-machine
 msgid "Crop to a ratio; drag the box in the editor to choose the part kept"
 msgstr "Recadrer à un rapport ; faites glisser le cadre dans l’éditeur pour choisir la partie gardée"
 
-#: picture.slint:1878
+#: picture.slint:1645
 #, x-machine
 msgid "Stretch to the ratio: add bars instead of cutting the picture"
 msgstr "Étirer au rapport : ajouter des bandes au lieu de couper l’image"
 
-#: picture.slint:1882
+#: picture.slint:1649
 #, x-machine
 msgid "Add bars instead of cutting"
 msgstr "Bandes au lieu de couper"
 
-#: picture.slint:1896
+#: picture.slint:1663
 #, x-machine
 msgid "Aspect ratio"
 msgstr "Format d'image"
 
-#: picture.slint:1918
+#: picture.slint:1685
 #, x-machine
 msgid "Fit"
 msgstr "Ajustement"
 
-#: picture.slint:1923
+#: picture.slint:1690
 #, x-machine
 msgid "Keep"
 msgstr "Conserver"
 
-#: picture.slint:1924
+#: picture.slint:1691
 #, x-machine
 msgid "Stretch"
 msgstr "Étirer"
 
-#: picture.slint:1925
+#: picture.slint:1692
 #, x-machine
 msgid "Fill"
 msgstr "Remplir"
 
-#: picture.slint:2004
+#: picture.slint:1771
 #, x-machine
 msgid "Double rate"
 msgstr "Fréquence doublée"
 
-#: picture.slint:2012
+#: picture.slint:1779
 #, x-machine
 msgid "HDR"
 msgstr "HDR"
 
-#: picture.slint:2014
+#: picture.slint:1781
 #, x-machine
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays · Not an HDR source"
 msgstr "Mappage des tons des sources HDR (PQ / HLG) sur les écrans SDR · Source non HDR"
 
-#: picture.slint:2015
+#: picture.slint:1782
 #, x-machine
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays"
 msgstr "Mappage des tons des sources HDR (PQ / HLG) sur les écrans SDR"
 
-#: picture.slint:2033
+#: picture.slint:1800
 #, x-machine
 msgid "Target brightness"
 msgstr "Luminosité cible"
 
-#: picture.slint:2050
+#: picture.slint:1817
 #, x-machine
 msgid "{} nits"
 msgstr "{} nits"
 
-#: picture.slint:2068
+#: picture.slint:1835
 #, x-machine
 msgid "Peak detection"
 msgstr "Détection des pics"
 
-#: picture.slint:2077
+#: picture.slint:1844
 #, x-machine
 msgid "Shaders"
 msgstr "Shaders"
 
-#: picture.slint:2078
+#: picture.slint:1845
 #, x-machine
 msgid "mpv user shaders (.glsl), run in list order"
 msgstr "Shaders utilisateur mpv (.glsl), exécutés dans l'ordre de la liste"
 
-#: picture.slint:2089
+#: picture.slint:1856
 #, x-machine
 msgid "List…"
 msgstr "Liste…"
 
-#: picture.slint:2119
+#: picture.slint:1886
 #, x-machine
 msgid "Retry"
 msgstr "Réessayer"
 
-#: picture.slint:2135 picture.slint:2139
+#: picture.slint:1902 picture.slint:1906
 #, x-machine
 msgid "Enable picture effects"
 msgstr "Activer les effets d'image"
 
-#: picture.slint:2148
+#: picture.slint:1915
 #, x-machine
 msgid "Colour, effects and geometry back to their defaults; the Advanced settings stay"
 msgstr "Couleur, effets et géométrie par défaut ; les réglages avancés restent"
 
-#: picture.slint:2153
+#: picture.slint:1920
 #, x-machine
 msgid "Reset All"
 msgstr "Tout réinitialiser"

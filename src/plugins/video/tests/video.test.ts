@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Locale, Text } from "@vestra-player/sdk";
 import { HostError, startPlugin, TestHost } from "@vestra-player/sdk/testing";
 import activate from "../main.ts";
-import { activeDenoise, aspectIndex, aspectMessage, blendFps, defaultLook, defaults, droppedTooMany, eqNeutral, framed, framesIndex, isHdr, isShaderName, nextAspect, nodesFor, parse, parseAspect, peakOf, presets, rememberDenoise, serialize, shaderList, switchDenoise } from "../model.ts";
+import { aspectIndex, aspectMessage, blendFps, defaultLook, defaults, droppedTooMany, eqNeutral, framed, framesIndex, isHdr, isShaderName, nextAspect, nodesFor, parse, parseAspect, peakOf, presets, serialize, shaderList } from "../model.ts";
 import type { Look, Picture } from "../model.ts";
 
 const directory = new URL("..", import.meta.url);
@@ -91,16 +91,12 @@ async function withData(run: (data: string) => Promise<void>) {
 
 // ---------------------------------------------------------------- model
 
-test("neutral: automatic deinterlace only; eq, blur, hue and strengths add nodes only when they act", () => {
+test("neutral: automatic deinterlace only; eq, hue and strengths add nodes only when they act", () => {
   assert.deepEqual(nodesFor(defaultLook()), [autoDeinterlace]);
-  assert.deepEqual(nodesFor(look({ blurEnabled: true, blurStrength: 4 })).at(-1), { kind: "gblur", sigma: 4, steps: 3 });
-  assert.equal(nodesFor(look({ blurEnabled: true, blurStrength: 0 })).length, 1);
-  assert.deepEqual(nodesFor(look({ blurEnabled: true, blurStrength: 15 })).at(-1), { kind: "gblur", sigma: 10, steps: 3 });
   assert.deepEqual(nodesFor(look({ hue: 100 })).at(-1), { kind: "hue", degrees: 180 }, "E02: 1% = 1.8°");
   assert.deepEqual(nodesFor(look({ hue: -6 })).at(-1), { kind: "hue", degrees: -10.8 });
   const zero = defaultLook();
   zero.effects.sharpen = { on: true, strength: 0 };
-  zero.effects.deband = { on: true, strength: 0 };
   assert.deepEqual(nodesFor(zero), [autoDeinterlace], "on at strength 0 makes no node");
   assert.deepEqual(nodesFor({ ...defaultLook(), deinterlace: { mode: "off", output: "frame" } }), [], "nothing active: an empty chain");
 });
@@ -127,7 +123,6 @@ test("the eq node exists only while a colour differs from its default; `keepEq` 
   assert.deepEqual(nodesFor(look({ saturation: -12 })).at(-1), { ...neutralEq, saturation: 0.88 });
   assert.deepEqual(nodesFor(look({ gamma: -5 })).at(-1), { ...neutralEq, gamma: 2 ** -0.05 });
   assert.deepEqual(nodesFor(look({ hue: 3 })), [autoDeinterlace, { kind: "hue", degrees: 5.4 }], "hue has its own node; no eq");
-  assert.deepEqual(nodesFor(look({ blurEnabled: true })), [autoDeinterlace, { kind: "gblur", sigma: 3, steps: 3 }]);
   assert.deepEqual(nodesFor(look({ brightness: 0.4 })).at(-1), { ...neutralEq, brightness: 0.004 }, "a fraction from a drag counts");
   assert.deepEqual(nodesFor(look(), null, true), [autoDeinterlace, neutralEq]);
   assert.deepEqual(nodesFor(look({ hue: 3 }), null, true), [autoDeinterlace, neutralEq, { kind: "hue", degrees: 5.4 }], "eq first among the colour nodes");
@@ -137,36 +132,19 @@ test("the eq node exists only while a colour differs from its default; `keepEq` 
 
 test("the full chain keeps the fixed order and maps strengths to the host's ranges", () => {
   const all = look(
-    { brightness: 10, hue: 20, blurEnabled: true, blurStrength: 2 },
+    { brightness: 10, hue: 20 },
     { deinterlace: { mode: "on", output: "field" }, reframe: { mode: "crop", ratio: 4, x: 50, y: 0 }, geometry: { flipH: false, flipV: true, rotate: 180 } },
   );
-  const e = all.effects;
-  e.sharpen = { on: true, strength: 100 };
-  e.edge = { on: true, strength: 50 };
-  e.denoise.d3 = { on: true, strength: 40 };
-  e.denoise.gradual = { on: true, strength: 100 };
-  e.denoise.temporal = { on: true, strength: 100 };
-  e.deblock = { on: true, strength: 50 };
-  e.deband = { on: true, strength: 100 };
+  all.effects.sharpen = { on: true, strength: 100 };
   const nodes = nodesFor(all);
   assert.deepEqual(
     nodes.map((n) => n.kind),
-    ["deinterlace", "reframe", "transform", "denoise", "denoise", "denoise", "deblock", "deband", "eq", "hue", "sharpen", "sharpen", "gblur"],
+    ["deinterlace", "reframe", "transform", "eq", "hue", "sharpen"],
   );
   assert.deepEqual(nodes[0], { kind: "deinterlace", when: "all", output: "field" });
   assert.deepEqual(nodes[1], { kind: "reframe", mode: "crop", aspect: 2.35, x: 0, y: -1 });
   assert.deepEqual(nodes[2], { kind: "transform", rotate: 180, flipH: false, flipV: true });
-  assert.deepEqual(nodes[3], { kind: "denoise", lumaSpatial: 4, chromaSpatial: 3, lumaTemporal: 6, chromaTemporal: 4.5 }, "3D at 40 = hqdn3d defaults");
-  assert.deepEqual(nodes[4], { kind: "denoise", lumaSpatial: 6, chromaSpatial: 4.5, lumaTemporal: 6, chromaTemporal: 4.5 }, "渐进: balanced");
-  assert.deepEqual(nodes[5], { kind: "denoise", lumaSpatial: 2, chromaSpatial: 1.5, lumaTemporal: 20, chromaTemporal: 15 }, "瞬态: temporal");
-  assert.deepEqual(nodes[6], { kind: "deblock", strength: "strong" });
-  assert.deepEqual(nodes[7], { kind: "deband", threshold: 0.05, range: 16 });
-  assert.deepEqual(nodes[10], { kind: "sharpen", amount: 1.5, size: "small" });
-  assert.deepEqual(nodes[11], { kind: "sharpen", amount: 0.5, size: "large" });
-  e.deblock.strength = 49;
-  assert.deepEqual(nodesFor(all)[6], { kind: "deblock", strength: "weak" });
-  e.deband.strength = 0.5;
-  assert.ok((nodesFor(all)[7] as { threshold: number }).threshold >= 0.003);
+  assert.deepEqual(nodes[5], { kind: "sharpen", amount: 1.5, size: "small" });
 });
 
 test("flip happens before rotation: a quarter turn moves the flip to the other axis", () => {
@@ -184,8 +162,8 @@ test("settings parse leniently; an unknown version starts from the defaults", ()
   assert.deepEqual(parse(null), { picture: base.picture, effects: base.effects, deinterlace: base.deinterlace, reframe: base.reframe, display: base.display, render: base.render, advanced: false });
   const parsed = parse({
     version: 1,
-    picture: { brightness: 500, hue: 12.6, blurEnabled: true, blurStrength: "x" },
-    effects: { sharpen: { on: true, strength: 70 }, denoise: { temporal: { on: true, strength: 300 }, shown: "temporal" }, deblock: 4 },
+    picture: { brightness: 500, hue: 12.6 },
+    effects: { sharpen: { on: true, strength: 300 }, frameBlend: "yes" },
     deinterlace: { mode: "off", output: "sideways" },
     reframe: { mode: "pad", ratio: 9, x: 120, y: 10 },
     tab: 3,
@@ -193,11 +171,7 @@ test("settings parse leniently; an unknown version starts from the defaults", ()
   });
   assert.equal(parsed.picture.brightness, 100);
   assert.equal(parsed.picture.hue, 13);
-  assert.equal(parsed.picture.blurStrength, defaults.blurStrength);
-  assert.deepEqual(parsed.effects.sharpen, { on: true, strength: 70 });
-  assert.deepEqual(parsed.effects.denoise.temporal, { on: true, strength: 100 });
-  assert.equal(parsed.effects.denoise.shown, "temporal");
-  assert.deepEqual(parsed.effects.deblock, base.effects.deblock);
+  assert.deepEqual(parsed.effects, { sharpen: { on: true, strength: 100 }, frameBlend: false });
   assert.deepEqual(parsed.deinterlace, { mode: "off", output: "frame" });
   assert.deepEqual(parsed.reframe, { mode: "pad", ratio: 4, x: 100, y: 10 });
   assert.equal(parsed.advanced, true);
@@ -214,6 +188,31 @@ test("settings parse leniently; an unknown version starts from the defaults", ()
   const { advanced, ...again } = parse(JSON.parse(JSON.stringify(written)));
   assert.equal(advanced, true);
   assert.deepEqual(again, { picture: base.picture, effects: base.effects, deinterlace: base.deinterlace, reframe: base.reframe, display: base.display, render: base.render });
+});
+
+// Settings of 1.1.16 and earlier with the effects removed in 1.1.17 (too slow for 4K video) switched on.
+const removedEffectsOn = {
+  version: 1,
+  picture: { contrast: 10, blurEnabled: true, blurStrength: 4 },
+  effects: {
+    sharpen: { on: true, strength: 60 },
+    edge: { on: true, strength: 50 },
+    denoise: { d3: { on: true, strength: 40 }, gradual: { on: true, strength: 40 }, temporal: { on: true, strength: 40 }, shown: "d3" },
+    deblock: { on: true, strength: 25 },
+    deband: { on: true, strength: 40 },
+    frameBlend: false,
+  },
+};
+
+test("settings with the removed effects switched on: those are ignored, the others kept", () => {
+  const parsed = parse(removedEffectsOn);
+  assert.deepEqual(parsed.picture, { ...defaults, contrast: 10 });
+  assert.deepEqual(parsed.effects, { sharpen: { on: true, strength: 60 }, frameBlend: false });
+  const nodes = nodesFor({ ...defaultLook(), picture: parsed.picture, effects: parsed.effects });
+  assert.deepEqual(nodes.map((n) => n.kind), ["deinterlace", "eq", "sharpen"], "no gblur, denoise, deblock, deband or edge sharpen node");
+  const written = serialize({ ...defaultLook(), picture: parsed.picture, effects: parsed.effects }, false);
+  assert.deepEqual(Object.keys(written.picture).sort(), ["brightness", "contrast", "gamma", "hue", "saturation"]);
+  assert.deepEqual(Object.keys(written.effects).sort(), ["frameBlend", "sharpen"], "the next save leaves them out");
 });
 
 test("field-output frame drops: more than 5 % of the frames since the last count", () => {
@@ -267,14 +266,7 @@ test("no command is in the menu (the player's Adjustments and Effects opens the 
     ["Framing", 441, "reset-video", "Alt+Backspace,Numpad5"],
     ["Flip Vertically", 408, "video-effects", "Ctrl+P"],
     ["Flip Horizontally", 408, "video-effects", "Ctrl+Z"],
-    ["Gaussian Blur", 408, "video-sharpness", "Ctrl+B"],
     ["Sharpen", 408, "video-sharpness", "Ctrl+R"],
-    ["Edge Sharpen", 408, "video-sharpness", ""],
-    ["Deblock", 408, "video-cleanup", "Ctrl+H"],
-    ["Deband", 408, "video-cleanup", ""],
-    ["3D Denoise", 408, "video-cleanup", "Ctrl+N"],
-    ["Gradual Denoise", 408, "video-cleanup", ""],
-    ["Temporal Denoise", 408, "video-cleanup", "Ctrl+M"],
     ["Frame Doubling", 408, "video-frames", ""],
     ["Motion Interpolation", 408, "video-frames", ""],
     ["Cycle", 409, "video-effects", "Alt+K"],
@@ -355,7 +347,7 @@ test("every command has a category for the command palette, and names Picture…
   host.openElsewhere("/movie.mp4");
   const { stop } = await start(host);
   const commands = [...host.commands.entries()];
-  assert.equal(commands.length, 85);
+  assert.equal(commands.length, 78);
   for (const [id, command] of commands) assert.ok(command.display.category, `${id} has a category`);
   const count = new Map<string, number>();
   for (const [, { display }] of commands) count.set(display.category!, (count.get(display.category!) ?? 0) + 1);
@@ -367,7 +359,7 @@ test("every command has a category for the command palette, and names Picture…
     "Crop/Stretch": 15,
     Reset: 4,
     Framing: 7,
-    "Image Processing": 12,
+    "Image Processing": 5,
     Rotation: 5,
     Picture: 11,
   });
@@ -439,7 +431,7 @@ test("Simplified Chinese: the palette names commands with the menu's translation
     "帧位: 偏移 ↓",
     "帧位: 帧位居中",
     "复位: 帧位",
-    ...["上下翻转", "左右翻转", "高斯模糊", "锐化", "边缘锐化", "去块", "消色带", "3D 降噪", "渐进降噪", "瞬态降噪", "倍帧", "运动补偿"].map((t) => `图像处理: ${t}`),
+    ...["上下翻转", "左右翻转", "锐化", "倍帧", "运动补偿"].map((t) => `图像处理: ${t}`),
     ...["按序切换", "不旋转", "90°", "180°", "270°"].map((t) => `图像旋转: ${t}`),
     "画面: 画面…",
     "复位: 画面",
@@ -472,7 +464,7 @@ test("every text of the plugin is translated into Simplified Chinese", () => {
 
 // ---------------------------------------------------------------- colour
 
-test("colour keys step colours by 1% with on-screen feedback; Q resets; Ctrl+B toggles blur", async () => {
+test("colour keys step colours by 1% with on-screen feedback; Q resets", async () => {
   const { host, window, stop } = await playing();
   for (const key of ["E", "E", "W", "T", "Y"]) await host.press(key);
   await host.settle();
@@ -490,14 +482,6 @@ test("colour keys step colours by 1% with on-screen feedback; Q resets; Ctrl+B t
   await host.press("E");
   assert.equal(window.props.brightness, 100);
   assert.equal(host.osd.at(-1), "Brightness +1% (+100%)");
-  await host.press("Ctrl+B");
-  await host.settle();
-  assert.equal(host.osd.at(-1), "Gaussian blur: on");
-  assert.equal(host.command("video.gaussian").state.checked, true);
-  assert.equal(window.props["blur-enabled"], true);
-  assert.equal(kinds(host).at(-1), "gblur");
-  await host.press("Ctrl+B");
-  assert.equal(host.osd.at(-1), "Gaussian blur: off");
   await host.press("Q");
   await host.settle();
   assert.equal(host.osd.at(-1), "Picture reset");
@@ -546,29 +530,26 @@ test("each 默认 button resets only its own row; window edits give no on-screen
   const { host, window, stop } = await playing();
   window.emit("adjust", "contrast", 30);
   window.emit("adjust", "gamma", 20);
-  window.emit("adjust", "blurStrength", 9);
   window.emit("commit", "sharpen", 80);
   window.emit("reset-field", "contrast");
-  window.emit("reset-field", "blurStrength");
   window.emit("reset-field", "sharpen");
   window.emit("reset-field", "nonsense");
   await host.settle();
   assert.equal(window.props.contrast, 0);
   assert.equal(window.props.gamma, 20);
-  assert.equal(window.props["blur-strength"], defaults.blurStrength);
   assert.equal(window.props["sharpen-strength"], 50);
   assert.equal(eq(host).gamma, 2 ** 0.2);
   assert.deepEqual(host.osd, []);
   await stop();
 });
 
-test("presets replace colour and blur", async () => {
+test("presets replace the colours", async () => {
   const { host, window, stop } = await playing();
   window.emit("preset", "soft");
   await host.settle();
   assert.equal(window.props.contrast, -8);
-  assert.equal(window.props["blur-enabled"], true);
-  assert.equal(kinds(host).at(-1), "gblur");
+  assert.deepEqual(kinds(host), ["deinterlace", "eq"], "Soft is a colour preset only");
+  assert.equal(eq(host).contrast, 2 ** -0.08);
   await host.command("video.reset").run();
   await host.settle();
   assert.equal(window.props.contrast, 0);
@@ -600,11 +581,10 @@ test("defaults: no eq node; one colour away from its default adds it with exact 
   window.emit("preset", "original");
   await host.settle();
   assert.equal(node(host, "eq"), undefined, "the 原始 preset removes it");
-  // Hue and blur have their own nodes: with the colours at their defaults they come without eq.
+  // Hue has its own node: with the colours at their defaults it comes without eq.
   await host.press("O");
-  await host.press("Ctrl+B");
   await host.settle();
-  assert.deepEqual(kinds(host), ["deinterlace", "hue", "gblur"]);
+  assert.deepEqual(kinds(host), ["deinterlace", "hue"]);
   await stop();
 });
 
@@ -643,39 +623,36 @@ test("Reset (Q) also turns every image-processing switch off, keeps strengths an
     await host.command("video.reframe.crop.1").run();
     await host.press("Ctrl+P");
     await host.press("E");
-    await host.press("Ctrl+B");
-    for (const id of ["video.sharpen", "video.edge", "video.denoise.d3", "video.denoise.gradual", "video.denoise.temporal", "video.deblock", "video.deband", "video.frame-blend"])
-      await host.command(id).run();
-    window.emit("commit", "d3", 90);
+    for (const id of ["video.sharpen", "video.frame-blend"]) await host.command(id).run();
+    window.emit("commit", "sharpen", 90);
     await until(host, blendNode(host, 48), "the 24 fps rate read");
-    assert.deepEqual(kinds(host), ["reframe", "transform", "denoise", "denoise", "denoise", "deblock", "deband", "eq", "sharpen", "sharpen", "gblur", "frameBlend"]);
+    assert.deepEqual(kinds(host), ["reframe", "transform", "eq", "sharpen", "frameBlend"]);
     await host.press("Q");
     await host.settle();
     assert.equal(host.osd.at(-1), "Picture reset; image processing off");
     assert.deepEqual(kinds(host), ["reframe", "transform"], "flip and crop have their own resets");
-    for (const id of ["video.gaussian", "video.sharpen", "video.edge", "video.denoise.d3", "video.denoise.gradual", "video.denoise.temporal", "video.deblock", "video.deband", "video.frame-blend"])
-      assert.equal(host.command(id).state.checked, false, id);
+    for (const id of ["video.sharpen", "video.frame-blend"]) assert.equal(host.command(id).state.checked, false, id);
     assert.equal(host.command("video.flip.vertical").state.checked, true);
-    assert.equal(window.props["d3-enabled"], false);
+    assert.equal(window.props["sharpen-enabled"], false);
     assert.equal(window.props["frames-index"], 0);
-    assert.equal(window.props["d3-strength"], 90, "off keeps the strength");
+    assert.equal(window.props["sharpen-strength"], 90, "off keeps the strength");
     // Nothing of this plugin left on: no filter, so zero-copy decoding can resume.
     await host.press("Ctrl+P");
     await host.command("video.reframe.none").run();
     await host.settle();
     assert.deepEqual(chain(host), []);
     // A switch turned back on comes back at its strength; a second Q with nothing on says the short text.
-    await host.press("Ctrl+N");
+    await host.press("Ctrl+R");
     await host.settle();
-    assert.equal(chain(host)[0]!.lumaSpatial, 9);
+    assert.deepEqual(chain(host), [{ kind: "sharpen", amount: 1.35, size: "small" }]);
     await host.press("Q");
     await host.press("Q");
     await host.settle();
     assert.equal(host.osd.at(-1), "Picture reset");
     await stop();
     const saved = JSON.parse(await readFile(join(data, "settings.json"), "utf8"));
-    assert.equal(saved.effects.denoise.d3.on, false, "the reset is saved");
-    assert.equal(saved.effects.denoise.d3.strength, 90);
+    assert.equal(saved.effects.sharpen.on, false, "the reset is saved");
+    assert.equal(saved.effects.sharpen.strength, 90);
     assert.equal(saved.effects.frameBlend, false);
   });
 });
@@ -751,40 +728,26 @@ test("settings restored at startup with a non-default colour install the eq node
   });
 });
 
+test("settings saved with the removed effects on start silently without them; the next save drops them", async () => {
+  await withData(async (data) => {
+    await writeFile(join(data, "settings.json"), JSON.stringify(removedEffectsOn));
+    const { host, window, stop } = await playing(data);
+    await host.settle();
+    assert.deepEqual(applied(host), [autoDeinterlace, { ...neutralEq, contrast: 2 ** 0.1 }, { kind: "sharpen", amount: 0.9, size: "small" }]);
+    assert.deepEqual(host.osd, [], "no message");
+    assert.equal(window.props.failed, false);
+    assert.equal((await readdir(data)).some((name) => name.startsWith("settings.json.bad-")), false, "not set aside as broken");
+    await host.press("E");
+    await stop();
+    const saved = JSON.parse(await readFile(join(data, "settings.json"), "utf8"));
+    assert.deepEqual(Object.keys(saved.effects).sort(), ["frameBlend", "sharpen"]);
+    assert.equal("blurEnabled" in saved.picture, false);
+  });
+});
+
 // ---------------------------------------------------------------- effects
 
-test("panel model: the Denoise chip is a master switch; the editor's framing is kept in range; one frames choice", () => {
-  const denoise = defaultLook().effects.denoise;
-  let last = switchDenoise(denoise, true, []);
-  assert.deepEqual([denoise.d3.on, denoise.gradual.on, denoise.temporal.on], [true, false, false], "first use: 3D");
-  assert.deepEqual(last, ["d3"]);
-  denoise.temporal.on = true;
-  denoise.temporal.strength = 70;
-  last = switchDenoise(denoise, false, last);
-  assert.deepEqual([denoise.d3.on, denoise.gradual.on, denoise.temporal.on], [false, false, false], "off: all off");
-  assert.deepEqual(last, ["d3", "temporal"], "the set that was on is remembered");
-  assert.equal(denoise.temporal.strength, 70, "strengths are kept");
-  last = switchDenoise(denoise, true, last);
-  assert.deepEqual([denoise.d3.on, denoise.gradual.on, denoise.temporal.on], [true, false, true], "on: the last set comes back");
-  denoise.d3.on = false;
-  assert.deepEqual(switchDenoise(denoise, true, ["gradual"]), ["temporal"], "on while one is on: nothing changes");
-  assert.deepEqual([denoise.d3.on, denoise.gradual.on, denoise.temporal.on], [false, false, true]);
-  assert.deepEqual(switchDenoise(denoise, false, ["gradual"]), ["temporal"]);
-  assert.deepEqual(switchDenoise(denoise, false, ["gradual"]), ["gradual"], "off with none on keeps what was remembered");
-  // A single denoiser switched (the card, Ctrl+N / Ctrl+M): the memory follows the last one off.
-  denoise.d3.on = true;
-  denoise.temporal.on = true;
-  let before = activeDenoise(denoise);
-  assert.deepEqual(before, ["d3", "temporal"]);
-  denoise.d3.on = false;
-  assert.deepEqual(rememberDenoise(denoise, before, ["gradual"]), ["gradual"], "one still on: the memory is untouched");
-  before = activeDenoise(denoise);
-  denoise.temporal.on = false;
-  assert.deepEqual(rememberDenoise(denoise, before, ["gradual"]), ["temporal"], "the last one off: the set that was on is remembered");
-  assert.deepEqual(rememberDenoise(denoise, [], ["gradual"]), ["gradual"], "nothing was on: the memory is untouched");
-  denoise.gradual.on = true;
-  assert.deepEqual(rememberDenoise(denoise, [], ["d3"]), ["d3"], "switched on: the memory is untouched");
-
+test("panel model: the editor's framing is kept in range; one frames choice", () => {
   const frame = { zoom: 1.5, panX: 0.2, panY: -0.1 };
   assert.deepEqual(framed(frame, 9, 3, -3), { zoom: 4, panX: 1, panY: -1 });
   assert.deepEqual(framed(frame, 0.1, 0.123456, Number.NaN), { zoom: 0.25, panX: 0.123, panY: -0.1 });
@@ -799,21 +762,8 @@ test("panel model: the Denoise chip is a master switch; the editor's framing is 
   assert.equal(framesIndex(look.effects, look.render), 2);
 });
 
-test("Picture panel: the Denoise chip, the Frames choice, the editor's framing and crop box", async () => {
+test("Picture panel: the Frames choice, the editor's framing and crop box", async () => {
   const { host, window, stop } = await playing();
-  // The chip: on → 3D (first use); off → all off; on → the set that was on.
-  window.emit("toggle", "denoise", true);
-  await until(host, () => window.props["d3-enabled"] === true, "3D on");
-  assert.equal(host.command("video.denoise.d3").state.checked, true);
-  await host.press("Ctrl+M");
-  await until(host, () => window.props["temporal-enabled"] === true, "Temporal on");
-  window.emit("toggle", "denoise", false);
-  await until(host, () => window.props["d3-enabled"] === false && window.props["temporal-enabled"] === false, "all off");
-  assert.equal(chain(host).filter((n) => n.kind === "denoise").length, 0);
-  window.emit("toggle", "denoise", true);
-  await until(host, () => window.props["temporal-enabled"] === true, "the set again");
-  assert.deepEqual([window.props["d3-enabled"], window.props["gradual-enabled"]], [true, false]);
-  assert.equal(chain(host).filter((n) => n.kind === "denoise").length, 2);
   // Frames: Doubling, then Interpolate turns doubling off, then Off.
   window.emit("choose", "frames", 1);
   await until(host, () => window.props["frames-index"] === 1, "doubling");
@@ -857,47 +807,6 @@ test("Picture panel: the Denoise chip, the Frames choice, the editor's framing a
   window.emit("choose", "rotate", 3);
   await until(host, () => window.props["rotate-index"] === 3, "270°");
   assert.equal(node(host, "transform")!.rotate, 270);
-  await stop();
-});
-
-test("Picture panel: the Denoise chip remembers the set that was on whichever path turned the last denoiser off", async () => {
-  const { host, window, stop } = await playing();
-  const on = () => [window.props["d3-enabled"], window.props["gradual-enabled"], window.props["temporal-enabled"]];
-  // The chip: 3D. In the card: Temporal on, 3D off, then Temporal off (the last one, by the card).
-  window.emit("toggle", "denoise", true);
-  await until(host, () => window.props["d3-enabled"] === true, "3D on");
-  window.emit("toggle", "temporal", true);
-  await until(host, () => window.props["temporal-enabled"] === true, "Temporal on");
-  window.emit("toggle", "d3", false);
-  await until(host, () => window.props["d3-enabled"] === false, "3D off");
-  window.emit("toggle", "temporal", false);
-  await until(host, () => window.props["temporal-enabled"] === false, "all off");
-  assert.deepEqual(on(), [false, false, false]);
-  // The chip brings back Temporal (what was on last), not 3D (what the chip itself turned on).
-  window.emit("toggle", "denoise", true);
-  await until(host, () => window.props["temporal-enabled"] === true, "Temporal again");
-  assert.deepEqual(on(), [false, false, true]);
-  // The same through the keys: Ctrl+N adds 3D, Ctrl+M takes Temporal away, Ctrl+N the last one.
-  await host.press("Ctrl+N");
-  await until(host, () => window.props["d3-enabled"] === true, "3D by key");
-  await host.press("Ctrl+M");
-  await until(host, () => window.props["temporal-enabled"] === false, "Temporal off by key");
-  await host.press("Ctrl+N");
-  await until(host, () => window.props["d3-enabled"] === false, "all off by key");
-  window.emit("toggle", "denoise", true);
-  await until(host, () => window.props["d3-enabled"] === true, "3D again");
-  assert.deepEqual(on(), [true, false, false], "the key's set, not the card's");
-  assert.equal(chain(host).filter((n) => n.kind === "denoise").length, 1);
-  // Another effect's switch leaves the memory alone.
-  window.emit("toggle", "denoise", false);
-  await until(host, () => window.props["d3-enabled"] === false, "off");
-  window.emit("toggle", "sharpen", true);
-  await until(host, () => window.props["sharpen-enabled"] === true, "sharpen");
-  window.emit("toggle", "sharpen", false);
-  await until(host, () => window.props["sharpen-enabled"] === false, "sharpen off");
-  window.emit("toggle", "denoise", true);
-  await until(host, () => window.props["d3-enabled"] === true, "3D once more");
-  assert.deepEqual(on(), [true, false, false]);
   await stop();
 });
 
@@ -958,48 +867,41 @@ test("Picture panel: an editor drag on an occupied display says 'Display unavail
   await stop();
 });
 
-test("E04–E06: menu keys switch effects at the remembered strength; menu, window and OSD agree", async () => {
+test("E04–E06: Ctrl+R switches Sharpen at the remembered strength; menu, window and OSD agree", async () => {
   const { host, window, stop } = await playing();
   await host.press("Ctrl+R");
-  await host.press("Ctrl+N");
-  await host.press("Ctrl+M");
-  await host.press("Ctrl+H");
-  await host.command("video.edge").run();
-  await host.command("video.deband").run();
-  await host.command("video.denoise.gradual").run();
   await host.settle();
-  assert.deepEqual(host.osd, ["Sharpen: on", "3D denoise: on", "Temporal denoise: on", "Deblock: on", "Edge sharpen: on", "Deband: on", "Gradual denoise: on"]);
-  assert.deepEqual(kinds(host), ["deinterlace", "denoise", "denoise", "denoise", "deblock", "deband", "sharpen", "sharpen"]);
-  assert.deepEqual(node(host, "deblock"), { kind: "deblock", strength: "weak" });
+  assert.deepEqual(host.osd, ["Sharpen: on"]);
+  assert.deepEqual(kinds(host), ["deinterlace", "sharpen"]);
   assert.equal(host.command("video.sharpen").state.checked, true);
   assert.equal(window.props["sharpen-enabled"], true);
-  assert.deepEqual([window.props["d3-enabled"], window.props["gradual-enabled"], window.props["temporal-enabled"]], [true, true, true]);
-  // The Denoise card: each denoiser has its own switch and strength.
-  window.emit("toggle", "d3", false);
+  window.emit("commit", "sharpen", 100);
   await host.settle();
-  assert.equal(host.command("video.denoise.d3").state.checked, false);
-  assert.equal(window.props["temporal-enabled"], true, "瞬态 is still on");
-  window.emit("commit", "temporal", 100);
+  assert.deepEqual(node(host, "sharpen"), { kind: "sharpen", amount: 1.5, size: "small" });
+  window.emit("reset-field", "sharpen");
   await host.settle();
-  assert.equal(chain(host).filter((n) => n.kind === "denoise").at(-1)!.lumaTemporal, 20);
-  assert.equal(window.props["temporal-strength"], 100);
-  window.emit("reset-field", "temporal");
+  assert.equal(window.props["sharpen-strength"], 50, "a double-click returns the default");
+  // The removed effects' keys (Ctrl+B blur, Ctrl+H deblock, Ctrl+N / Ctrl+M denoise) are free.
+  for (const id of ["video.gaussian", "video.edge", "video.deblock", "video.deband", "video.denoise.d3", "video.denoise.gradual", "video.denoise.temporal"])
+    assert.equal(host.commands.has(id), false, id);
+  const sent = host.sent("processing.replace").length;
+  for (const key of ["Ctrl+B", "Ctrl+H", "Ctrl+N", "Ctrl+M"]) await assert.rejects(host.press(key), /nothing is bound/, key);
+  for (const field of ["blur", "edge", "deblock", "deband", "denoise", "d3", "gradual", "temporal"]) window.emit("toggle", field, true);
   await host.settle();
-  assert.equal(window.props["temporal-strength"], 40, "a double-click returns the default");
+  assert.equal(host.sent("processing.replace").length, sent, "nothing to switch");
+  assert.deepEqual(host.osd, ["Sharpen: on"]);
   await host.press("Ctrl+R");
   assert.equal(host.osd.at(-1), "Sharpen: off");
   assert.equal(window.props["sharpen-strength"], 50, "off keeps the strength");
   await stop();
 });
 
-test("rebuilding filters commit on release; eq, hue and blur follow the drag", async () => {
+test("rebuilding filters commit on release; eq and hue follow the drag", async () => {
   const { host, window, stop } = await playing();
   window.emit("toggle", "sharpen", true);
-  window.emit("toggle", "deblock", true);
   await host.settle();
   const before = host.sent("processing.replace").length;
   for (let v = 51; v <= 90; v++) window.emit("adjust", "sharpen", v);
-  window.emit("adjust", "deblock", 30);
   await host.settle();
   assert.equal(host.sent("processing.replace").length, before, "no rebuild while dragging");
   assert.equal(window.props["sharpen-strength"], 90, "the slider keeps its value");
@@ -1007,12 +909,9 @@ test("rebuilding filters commit on release; eq, hue and blur follow the drag", a
   await host.settle();
   assert.equal(host.sent("processing.replace").length, before + 1);
   assert.deepEqual(node(host, "sharpen"), { kind: "sharpen", amount: 1.35, size: "small" });
-  window.emit("commit", "deblock", 40);
+  window.emit("commit", "sharpen", 90);
   await host.settle();
-  assert.equal(host.sent("processing.replace").length, before + 1, "the same 弱 tier sends nothing");
-  window.emit("commit", "deblock", 60);
-  await host.settle();
-  assert.deepEqual(node(host, "deblock"), { kind: "deblock", strength: "strong" });
+  assert.equal(host.sent("processing.replace").length, before + 1, "the same value sends nothing");
   window.emit("adjust", "hue", 10);
   await host.settle();
   assert.deepEqual(node(host, "hue"), { kind: "hue", degrees: 18 });
@@ -1026,17 +925,6 @@ test("a burst of slider edits keeps one change in flight and ends on the last va
   await host.settle();
   assert.ok(host.sent("processing.replace").length - sent <= 3);
   assert.equal(eq(host).brightness, 0.3);
-  await stop();
-});
-
-test("blur strength above the host's 0–10 sigma range is clamped to 10", async () => {
-  const { host, window, stop } = await playing();
-  window.emit("toggle", "blur", true);
-  window.emit("adjust", "blurStrength", 18);
-  await host.settle();
-  assert.equal(window.props["blur-strength"], 10);
-  assert.deepEqual(node(host, "gblur"), { kind: "gblur", sigma: 10, steps: 3 });
-  assert.equal(window.props.failed, false);
   await stop();
 });
 
@@ -1186,7 +1074,7 @@ test("global settings and the open Advanced section survive a restart; flip and 
     await host.press("Ctrl+I");
     await host.command("video.reframe.pad.4").run();
     window.emit("set-advanced", true);
-    window.emit("commit", "edge", 70);
+    window.emit("commit", "sharpen", 70);
     await stop();
     const saved = JSON.parse(await readFile(join(data, "settings.json"), "utf8"));
     assert.equal(saved.version, 1);
@@ -1198,7 +1086,7 @@ test("global settings and the open Advanced section survive a restart; flip and 
     assert.equal(window.props["advanced-open"], true);
     assert.equal(window.props.hue, 1);
     assert.equal(window.props["sharpen-enabled"], true);
-    assert.equal(window.props["edge-strength"], 70);
+    assert.equal(window.props["sharpen-strength"], 70);
     assert.equal(window.props["flip-v"], false);
     assert.equal(host.command("video.deinterlace.on").state.checked, true);
     assert.equal(host.command("video.reframe.pad.4").state.checked, true);
@@ -1307,11 +1195,11 @@ test("E18 model: 2 × the source rate up to 60, nothing from 50 fps, 60 for an u
   assert.equal(blendFps(60), null);
   const on = defaultLook();
   on.effects.frameBlend = true;
-  on.picture.blurEnabled = true;
-  assert.deepEqual(nodesFor(on, 48).slice(-2), [{ kind: "gblur", sigma: 3, steps: 3 }, { kind: "frameBlend", fps: 48 }]);
-  assert.equal(nodesFor(on, null).at(-1)!.kind, "gblur", "no rate (or enough): no node");
+  on.effects.sharpen.on = true;
+  assert.deepEqual(nodesFor(on, 48).slice(-2), [{ kind: "sharpen", amount: 0.75, size: "small" }, { kind: "frameBlend", fps: 48 }]);
+  assert.equal(nodesFor(on, null).at(-1)!.kind, "sharpen", "no rate (or enough): no node");
   on.effects.frameBlend = false;
-  assert.equal(nodesFor(on, 48).at(-1)!.kind, "gblur");
+  assert.equal(nodesFor(on, 48).at(-1)!.kind, "sharpen");
 });
 
 test("E18: 倍帧 reads the source rate without frameBlend, then adds it last; a 60 fps source gets no node", async () => {
@@ -2279,13 +2167,6 @@ test("panel key caps show each command's current first key and follow the user's
       huedown: "I",
       hueup: "O",
       sharpen: "Ctrl+R",
-      edge: "",
-      blur: "Ctrl+B",
-      deblock: "Ctrl+H",
-      deband: "",
-      d3: "Ctrl+N",
-      gradual: "",
-      temporal: "Ctrl+M",
       doubling: "",
       interpolation: "",
       aspect: "Shift+F6",
@@ -2310,8 +2191,8 @@ test("panel key caps show each command's current first key and follow the user's
     await eventually(() => keysOf(host).brightnessdown, "Ctrl+Shift+W");
     host.rebind("video.reset", []);
     await eventually(() => keysOf(host).reset, "", "a cleared key shows no cap");
-    host.rebind("video.edge", ["Ctrl+Alt+E"]);
-    await eventually(() => keysOf(host).edge, "Ctrl+Alt+E", "a key the user adds shows too");
+    host.rebind("video.frame-blend", ["Ctrl+Alt+E"]);
+    await eventually(() => keysOf(host).doubling, "Ctrl+Alt+E", "a key the user adds shows too");
   } finally {
     await stop();
   }
@@ -2742,7 +2623,7 @@ test("panel: on/off settings are sliding switches (std-widgets Switch, as Playba
     assert.notEqual(at, -1, label);
     return /(\w+) \{\s*$/.exec(slint.slice(Math.max(0, slint.lastIndexOf("{", at) - 40), slint.lastIndexOf("{", at) + 1))?.[1];
   };
-  for (const label of ['text: @tr("GPU Rendering")', 'text: @tr("AI Upscaling")', 'text: @tr("Double rate")', 'text: @tr("Peak detection")', "text: root.shaders-text", "width: Layout.switch-column;\n                text: root.label;"])
+  for (const label of ['text: @tr("GPU Rendering")', 'text: @tr("AI Upscaling")', 'text: @tr("Double rate")', 'text: @tr("Peak detection")', "text: root.shaders-text"])
     assert.equal(control(label), "Switch", label);
   assert.equal(control('text: @tr("Enable picture effects");\n                    checked'), "CheckRow");
 });
