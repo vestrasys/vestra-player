@@ -15,8 +15,13 @@
  * - `video.reconfigured`, `audio.reconfigured`: when a source becomes
  *   ready, from `host.stats` (its `video` and `audio`), once per source.
  *
- * The first look at each is the start, not a change. `app.started` is not
- * sent by itself: a test sends it with `host.emit("app.started", …)`.
+ * The first look at each is the start, not a change. The player differs
+ * for `layout.changed`: at start-up its `layout.state`
+ * answers `pending` until the shell is measured, and the first confirmed
+ * layout of a run goes out once. The test host has no `pending` state (its
+ * layout is known from the start), so its first look still sends nothing.
+ * `app.started` is not sent by itself: a test sends it with
+ * `host.emit("app.started", …)`.
  *
  * Internal to the SDK; not exported from `@vestra-player/sdk/testing`.
  */
