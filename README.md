@@ -1,12 +1,10 @@
 <p align="center"><img src=".github/readme/banner.webp" width="800" alt="Vestra Player: the logo above the player playing Big Buck Bunny with its playlist in the sidebar, and the Plugin Store in front showing AMD Motion Smoothing, Clip Export, Silence Skipper and Shader Upscale"></p>
 <p align="center"><b>Next-generation media player.<br>Built to extend, enhanced by AI.</b></p>
 <p align="center">
-  <b>Download:</b>
-  <a href="https://github.com/vestrasys/vestra-player/releases/latest/download/VestraPlayer-macos-arm64.dmg">macOS (Apple silicon, .dmg)</a> ·
-  <a href="https://github.com/vestrasys/vestra-player/releases/latest/download/VestraPlayer-windows-x64-setup.exe">Windows (x64 installer)</a> ·
-  <a href="https://github.com/vestrasys/vestra-player/releases">All releases</a>
+  <a href="https://github.com/vestrasys/vestra-player/releases/latest/download/VestraPlayer-macos-arm64.dmg"><img src="https://img.shields.io/badge/Download_for-macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS (Apple silicon, .dmg)"></a>
+  <a href="https://github.com/vestrasys/vestra-player/releases/latest/download/VestraPlayer-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows (x64 installer)"></a>
   <br>
-  <b>Website:</b> <a href="https://vestraplayer.com">vestraplayer.com</a>, with a short tour of the features
+  <a href="https://github.com/vestrasys/vestra-player/releases">All releases</a> · Website: <a href="https://vestraplayer.com">vestraplayer.com</a>
 </p>
 
 <p align="center">
