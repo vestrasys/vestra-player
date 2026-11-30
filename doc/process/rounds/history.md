@@ -183,6 +183,7 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 
 ### Log (newest first)
 
+- 12-01 00:5x: step 2 done (bef25efe, video 1.1.18, plugin tests 103/103, ci:local --static 18/18). Step 3: independent review running. Needs the user: GUI/GPU acceptance in the real host (screen), decisions on palette commands (SDK data patch), snapshots/exports colour (host), neutral values on plugin stop (SDK/host).
 - 11-30: release 0.11.14 published (SDK 1.11.7; CPU picture effects removed; first confirmed layout announced). README updated for Show HN (#511). GLSL effects loop started (#506).
 - 11-29/30: Clip Export 0.8.5 (fullscreen collapsed sidebar), host announces the first confirmed layout (#505), CPU picture effects removed (#507, #508; owner: "the ~10 fps ones go", then Sharpen too, GPU later in GLSL #506), SDK 1.11.7 (built-in command table), CodeQL/Scorecard/Dependabot alerts dismissed with reasons (#501 merged, #500 closed), page v3 live, promo v25–v38. Owner rulings recorded in the coordinator's memory: music fits the picture (edit whole bars at phrase boundaries, check on phone speakers), viewer copy written by the coordinator in a human voice.
 - 11-28: Apple Motion Smoothing project (loop) done: player 0.11.12 with our macOS libmpv (`vtfrc`), SDK 1.11.5, store plugin `zysilm.applemotion` 0.1.0; VestraTube 0.5.7 side lane; promo takes recorded on the Mac for the Windows coordinator. Lasting decisions, lessons and open topics folded into §1–§4.
