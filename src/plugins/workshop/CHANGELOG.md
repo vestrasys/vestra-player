@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.54
+
+- The vendored SDK is 1.11.7 (`npm run vendor:sdk`): `BUILTIN_COMMANDS` no longer lists the eight video commands the player removed (Video 1.1.17), so the AI's tools no longer offer them; a TestHost comment changed. No API change. Who must change: nobody.
+
 ## 2.2.53
 
 - The vendored SDK is 1.11.6 (`npm run vendor:sdk`): the OSD `durationMs` option, `player.seekSubtitle`, `player.open(…, { start })` and `mainWindow.setMaximized` / `setMinimized`, so the documentation tree, the types the AI's tools check against and `llms.txt` know them. Who must change: nobody.

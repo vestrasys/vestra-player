@@ -652,14 +652,6 @@ vestra.video | video.frame.centre | (Center Frame) | Ctrl+Numpad5
 vestra.video | video.frame.reset | (Framing) | Alt+Backspace, Numpad5
 vestra.video | video.flip.vertical | (Flip Vertically) | Ctrl+P
 vestra.video | video.flip.horizontal | (Flip Horizontally) | Ctrl+Z
-vestra.video | video.gaussian | (Gaussian Blur) | Ctrl+B
-vestra.video | video.sharpen | (Sharpen) | Ctrl+R
-vestra.video | video.edge | (Edge Sharpen)
-vestra.video | video.deblock | (Deblock) | Ctrl+H
-vestra.video | video.deband | (Deband)
-vestra.video | video.denoise.d3 | (3D Denoise) | Ctrl+N
-vestra.video | video.denoise.gradual | (Gradual Denoise)
-vestra.video | video.denoise.temporal | (Temporal Denoise) | Ctrl+M
 vestra.video | video.frame-blend | (Frame Doubling)
 vestra.video | video.interpolation | (Motion Interpolation)
 vestra.video | video.rotate.cycle | (Cycle) | Alt+K

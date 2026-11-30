@@ -5,7 +5,11 @@ const of = (host) => {
         sent.set(host, (facts = {}));
     return facts;
 };
-/** `data` when its JSON differs from `facts[key]` (set to it); the first look sends nothing. */
+/**
+ * `data` when its JSON differs from `facts[key]` (set to it); the first look
+ * sends nothing (the player's first confirmed layout after `pending` has no
+ * counterpart here: the test host's layout is never `pending`).
+ */
 function changed(facts, key, data) {
     const text = JSON.stringify(data);
     const first = facts[key] === undefined;
