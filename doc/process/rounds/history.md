@@ -156,23 +156,25 @@ Kept so that old commits and comments make sense:
 
 ### State
 
-| Item               | State                                                                                                             |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| macOS signed build | 0.11.6 signed and notarized; tested OK on 11-27                                                                   |
-| Release 0.11.6     | Next: publish the GitHub release                                                                                  |
-| Open-sourcing      | Next: make vestra-player and vestra-player-page public, then enable branch protection and remote CI on the player |
-| Download page      | Next: deploy vestraplayer.com                                                                                     |
-| Windows signing    | After the above                                                                                                   |
+| Item            | State                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Release 0.11.14 | SDK 1.11.7 published; release PR #509 (SDK bump, versions, notes) in CI; then dry run, tag, publish    |
+| Picture effects | All CPU effects except the colour sliders and Hue removed (#507, #508); GPU (GLSL) versions in #506    |
+| Clip Export     | 0.8.5 in the store: the tab follows the player while the fullscreen sidebar is collapsed (plugins #84) |
+| Download page   | vestraplayer.com updated 11-30 (feature tour follows the promo film; Clip Export explainer)            |
+| Promo film      | v38 (124.7 s, compressed) with music-v38b from the original track (two joins) waits for the owner      |
 
 ### Open items
 
-- Release 0.11.6.
-- Make vestra-player and vestra-player-page public.
-- Enable branch protection and CI on the player repository.
-- Deploy vestraplayer.com.
-- Then Windows signing.
+- Publish 0.11.14 (dry run, tag v0.11.14, check the draft, publish).
+- Owner review of promo v38 (joins at 1:31 and the start; upscale accent at 0:50).
+- Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage (they go to stderr). Proposed logging waits for the owner.
+- Memory stays about 1 GB higher after a CPU effect was used, until restart (mpv buffers); not looked at.
+- Clip Export merged export of 4K parts grew to 15 GB (ffmpeg xfade graph); not looked at.
+- Slint #14969: third-party fix PR #15210 needs our DX12 test with the issue's repro when the screen is free; posting results needs the owner's OK.
 
 ### Log (newest first)
 
+- 11-29/30: Clip Export 0.8.5 (fullscreen collapsed sidebar), host announces the first confirmed layout (#505), CPU picture effects removed (#507, #508; owner: "the ~10 fps ones go", then Sharpen too, GPU later in GLSL #506), SDK 1.11.7 (built-in command table), CodeQL/Scorecard/Dependabot alerts dismissed with reasons (#501 merged, #500 closed), page v3 live, promo v25–v38. Owner rulings recorded in the coordinator's memory: music fits the picture (edit whole bars at phrase boundaries, check on phone speakers), viewer copy written by the coordinator in a human voice.
 - 11-28: Apple Motion Smoothing project (loop) done: player 0.11.12 with our macOS libmpv (`vtfrc`), SDK 1.11.5, store plugin `zysilm.applemotion` 0.1.0; VestraTube 0.5.7 side lane; promo takes recorded on the Mac for the Windows coordinator. Lasting decisions, lessons and open topics folded into §1–§4.
 - 11-27: macOS signed 0.11.6 tested OK; history condensed before open-sourcing.
