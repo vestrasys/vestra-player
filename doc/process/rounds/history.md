@@ -156,25 +156,34 @@ Kept so that old commits and comments make sense:
 
 ### State
 
-| Item            | State                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| Release 0.11.14 | SDK 1.11.7 published; release PR #509 (SDK bump, versions, notes) in CI; then dry run, tag, publish    |
-| Picture effects | All CPU effects except the colour sliders and Hue removed (#507, #508); GPU (GLSL) versions in #506    |
-| Clip Export     | 0.8.5 in the store: the tab follows the player while the fullscreen sidebar is collapsed (plugins #84) |
-| Download page   | vestraplayer.com updated 11-30 (feature tour follows the promo film; Clip Export explainer)            |
-| Promo film      | v38 (124.7 s, compressed) with music-v38b from the original track (two joins) waits for the owner      |
+Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
+
+| Item      | State                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Goal      | Picture effects back as GPU work (GLSL shaders / mpv render options) in the built-in video plugin; decoding stays zero-copy                |
+| Done when | PR open with effects implemented, reviewed, measured on the 4K60 HEVC clip (each effect 60 fps, hwdec d3d11va), NOT merged (owner reviews) |
+| Step 1    | Design and API survey (read-only): what the SDK/host already offer, shader choices and licences, order with Shader Upscale, CPU mode       |
+| Step 2    | Implement in `src/plugins/video` (plugin author)                                                                                           |
+| Step 3    | Independent review; GPU measurement by the coordinator (isolated profile, quiet.flag)                                                      |
+| Step 4    | PR opened, left unmerged; report                                                                                                           |
+
+### User rulings (this project)
+
+- 11-30: effects are done with GLSL ("就是用glsl来做这个").
+- 11-30: the owner expects no SDK or host (core) change; if one is needed, tell the owner BEFORE making it.
+- 11-30: the PR is not merged when done.
 
 ### Open items
 
-- Publish 0.11.14 (dry run, tag v0.11.14, check the draft, publish).
-- Owner review of promo v38 (joins at 1:31 and the start; upscale accent at 0:50).
-- Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage (they go to stderr). Proposed logging waits for the owner.
+- Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage. Proposed logging waits for the owner.
 - Memory stays about 1 GB higher after a CPU effect was used, until restart (mpv buffers); not looked at.
 - Clip Export merged export of 4K parts grew to 15 GB (ffmpeg xfade graph); not looked at.
 - Slint #14969: third-party fix PR #15210 needs our DX12 test with the issue's repro when the screen is free; posting results needs the owner's OK.
+- Promo: short versions 2B/2C delivered; owner picks one for Reddit. Show HN blocked for the owner's new HN account (/showlim); r/macapps needs the owner's LinkedIn in the post.
 
 ### Log (newest first)
 
+- 11-30: release 0.11.14 published (SDK 1.11.7; CPU picture effects removed; first confirmed layout announced). README updated for Show HN (#511). GLSL effects loop started (#506).
 - 11-29/30: Clip Export 0.8.5 (fullscreen collapsed sidebar), host announces the first confirmed layout (#505), CPU picture effects removed (#507, #508; owner: "the ~10 fps ones go", then Sharpen too, GPU later in GLSL #506), SDK 1.11.7 (built-in command table), CodeQL/Scorecard/Dependabot alerts dismissed with reasons (#501 merged, #500 closed), page v3 live, promo v25–v38. Owner rulings recorded in the coordinator's memory: music fits the picture (edit whole bars at phrase boundaries, check on phone speakers), viewer copy written by the coordinator in a human voice.
 - 11-28: Apple Motion Smoothing project (loop) done: player 0.11.12 with our macOS libmpv (`vtfrc`), SDK 1.11.5, store plugin `zysilm.applemotion` 0.1.0; VestraTube 0.5.7 side lane; promo takes recorded on the Mac for the Windows coordinator. Lasting decisions, lessons and open topics folded into §1–§4.
 - 11-27: macOS signed 0.11.6 tested OK; history condensed before open-sourcing.
