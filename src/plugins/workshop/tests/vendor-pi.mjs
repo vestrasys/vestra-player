@@ -6,7 +6,8 @@
 //
 // Inputs are the exact versions in package-lock.json (pi-coding-agent, pi-ai,
 // pi-agent-core 1.4.0; undici raised to 8.12.4 by `overrides` in package.json
-// for its security fixes, drop it once pi pins >= 8.12.4). Left out of the bundle (STUBS): the extension loader
+// for its security fixes, drop it once pi pins >= 8.12.4; cross-spawn raised to 7.1.2
+// the same way for GHSA-ghv9-86vm-4v8m, drop it once pi pins >= 7.1.0). Left out of the bundle (STUBS): the extension loader
 // (jiti), syntax highlighting and Mermaid rendering of the terminal UI, the
 // model-glob matcher and the pi package manager's git URL parser (minimatch,
 // hosted-git-info, lru-cache: BlueOak-1.0.0, not in the player's license
