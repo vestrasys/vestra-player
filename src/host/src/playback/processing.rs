@@ -100,7 +100,8 @@ pub struct Processing {
     gpu: bool,
     /// The source's colour matrix is one mpv's colour matrix leaves hue and
     /// saturation out for (`effects::adjusts_colour`, `video_reconfig`):
-    /// eq and hue then stay in the graph. Unknown counts as adjusted.
+    /// eq and hue then stay in the graph. Adjusted until a source decodes;
+    /// then the last decoded source's until the next one's reconfig.
     fixed_colour: bool,
     /// Those render options: wanted, written, when (`Picture`).
     picture: Picture,
@@ -274,14 +275,10 @@ impl Processing {
             return Ok(());
         }
         self.load = Some((entry, ticket));
-        // Another file, maybe another colour matrix (unknown until it
-        // decodes: `video_reconfig` follows): options given up first, the
-        // graph replayed, then the options taken over (`replan`).
-        let now = Instant::now();
-        let before = self.plan_now();
-        self.fixed_colour = !effects::adjusts_colour(colour_matrix(mpv).as_deref());
-        let plan = self.plan_now();
-        self.picture_leave(mpv, &before, &plan, now);
+        // The colour matrix stays the previous file's until this one's
+        // video reconfig (`video_reconfig`): a run of files alike keeps eq
+        // and hue where they are, with no move at each file. The render
+        // options are global and outlive the file, as `deinterlace` does.
         let mut failures = Vec::new();
         for (stage, graph) in [("video", self.video_graph()), ("audio", self.audio_graph())] {
             let empty = match &graph {
@@ -331,7 +328,6 @@ impl Processing {
                 }
             }
         }
-        self.picture_want(mpv, &plan, now, true);
         if failures.is_empty() {
             Ok(())
         } else {
@@ -875,13 +871,17 @@ impl Processing {
     }
     /// mpv reconfigured the video output (`MPV_EVENT_VIDEO_RECONFIG`): the
     /// source's colour matrix may be another (`effects::adjusts_colour`),
-    /// which moves eq and hue between the player and the graph.
+    /// which moves eq and hue between the player and the graph. Without
+    /// video parameters (no video, or between files) the last source's
+    /// matrix stands: a run of files alike moves nothing.
     pub fn video_reconfig(&mut self, mpv: &Mpv) {
-        let fixed = !effects::adjusts_colour(colour_matrix(mpv).as_deref());
+        let Some(matrix) = colour_matrix(mpv) else {
+            return;
+        };
+        let fixed = !effects::adjusts_colour(&matrix);
         if fixed != self.fixed_colour {
             logged!(
-                "processing: the source's colour matrix is {}: eq and hue {}",
-                colour_matrix(mpv).as_deref().unwrap_or("unknown"),
+                "processing: the source's colour matrix is {matrix}: eq and hue {}",
                 if fixed {
                     "stay in the graph"
                 } else {
@@ -3402,7 +3402,9 @@ mod tests {
 
     /// A source whose colour matrix mpv does not adjust (RGB, XYZ…): eq
     /// and hue go to the graph, given up first; back once the matrix is
-    /// one mpv adjusts (`video_reconfig`; nothing decoded counts as one).
+    /// one mpv adjusts. The next file keeps the last matrix until its own
+    /// reconfig (`video_reconfig`; without video parameters nothing moves),
+    /// so a run of RGB files moves nothing at each file.
     #[test]
     fn eq_moves_to_the_graph_for_a_source_mpv_does_not_colour_adjust() {
         let _one = one_mpv_at_a_time();
@@ -3423,12 +3425,57 @@ mod tests {
         );
         assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
         assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
+        // The next file: replayed, still in the graph, no option written.
+        processing.note_source(2, Phase::Loading);
+        processing.note_source(2, Phase::Ready);
+        processing.replay_ready(&mpv, 2, ticket(2)).unwrap();
+        assert!(processing.fixed_colour);
+        assert_eq!(journal(&mut processing), ["graph eq@n0"]);
+        assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
+        assert_eq!(number(&mpv, "brightness"), 0.);
+        // A reconfig without video parameters (nothing decodes here)
+        // keeps it too.
         processing.video_reconfig(&mpv);
-        assert!(!processing.fixed_colour);
+        assert!(processing.fixed_colour);
+        assert!(journal(&mut processing).is_empty());
+        // A source mpv adjusts: back to the player, graph first.
+        processing.replan(&mpv, |this| this.fixed_colour = false);
         assert_eq!(
             journal(&mut processing),
             ["graph null", "option brightness=10"]
         );
+    }
+
+    /// Frame Doubling (`frameBlend`, after every chain) stays in the graph
+    /// with copy-back decoding, and the picture tail before it is still
+    /// the player's: adding or removing it moves no option.
+    #[test]
+    fn frame_doubling_keeps_the_picture_tail_the_players() {
+        let _one = one_mpv_at_a_time();
+        let mpv = mpv("auto-safe");
+        let mut processing = gpu(&mpv);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &tone(1, 0.1))
+            .unwrap();
+        assert_eq!(journal(&mut processing), ["option brightness=10"]);
+        let doubled = json!([
+            {"kind":"eq","brightness":0.1,"contrast":1.0,"saturation":1.0,"gamma":1.0},
+            {"kind":"frameBlend","fps":60}
+        ]);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &video(2, doubled))
+            .unwrap();
+        assert_eq!(journal(&mut processing), ["graph framerate@n0"]);
+        assert!(!vf(&mpv).contains("eq@"), "{}", vf(&mpv));
+        assert_eq!(number(&mpv, "brightness"), 10.);
+        assert_eq!(hwdec(&mpv), "auto-copy-safe");
+        assert!(processing.doubles_frames());
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &tone(3, 0.1))
+            .unwrap();
+        assert_eq!(journal(&mut processing), ["graph null"]);
+        assert_eq!(number(&mpv, "brightness"), 10.);
+        assert_eq!(hwdec(&mpv), "auto-safe");
     }
 
     /// GPU to software rendering: the options go back to mpv's defaults,

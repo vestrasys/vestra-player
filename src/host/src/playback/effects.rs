@@ -1228,16 +1228,23 @@ impl PlayerPlan {
 }
 
 /// Whether mpv's colour matrix applies hue and saturation to a source with
-/// this `video-params/colormatrix`: only for YUV with the BT.601, BT.709,
-/// SMPTE 240M or BT.2020 non-constant-luminance matrix
-/// (`mp_get_csp_matrix`); RGB, XYZ, YCgCo, BT.2020-CL, BT.2100 and Dolby
-/// Vision sources keep their hue and saturation. `None` (nothing decoded
-/// yet) or `auto`: assumed to be one of the four, as nearly every video
-/// is; the next reconfig tells.
-pub fn adjusts_colour(matrix: Option<&str>) -> bool {
+/// this `video-params/colormatrix`: for YUV with the BT.601, BT.709,
+/// SMPTE 240M or BT.2020 non-constant-luminance matrix, and for BT.2100
+/// (PQ, HLG) and Dolby Vision, which `mp_get_csp_matrix` maps to BT.2020
+/// non-constant-luminance first; RGB, XYZ, YCgCo and BT.2020-CL sources
+/// keep their hue and saturation. Empty or `auto`: assumed to be adjusted,
+/// as nearly every video is.
+pub fn adjusts_colour(matrix: &str) -> bool {
     matches!(
         matrix,
-        None | Some("" | "auto" | "bt.601" | "bt.709" | "smpte-240m" | "bt.2020-ncl")
+        "" | "auto"
+            | "bt.601"
+            | "bt.709"
+            | "smpte-240m"
+            | "bt.2020-ncl"
+            | "bt.2100-pq"
+            | "bt.2100-hlg"
+            | "dolbyvision"
     )
 }
 
@@ -1247,11 +1254,12 @@ pub fn adjusts_colour(matrix: Option<&str>) -> bool {
 /// picture nodes (`PictureKind`) while they read forwards deband → eq/hue
 /// → sharpen, at most one acting node per kind, and drops the neutral
 /// nodes it passes (neutral nodes of other kinds and the player's own
-/// deinterlacer are passed over too: they put nothing in the graph). The
-/// first node that does not fit ends the tail; it and everything before it
-/// stay in the `vf` graph as before. A picture node stays in the graph only
-/// when an acting graph node follows it, which needs frames in memory
-/// anyway, so no zero-copy decoding is lost. Software rendering (libmpv's
+/// deinterlacer are passed over too: they put nothing in the graph; so is
+/// frameBlend, which stays in the graph, see below). The first node that
+/// does not fit ends the tail; it and everything before it stay in the
+/// `vf` graph as before. A picture node stays in the graph only when an
+/// acting graph node follows it, which needs frames in memory anyway, so
+/// no zero-copy decoding is lost. Software rendering (libmpv's
 /// software renderer has no equalizer, deband or sharpen) and the offline
 /// graphs (`render_lavfi`, from the frozen chains) take every node as
 /// before. eq and hue need a source whose colour matrix mpv adjusts
@@ -1275,25 +1283,24 @@ pub fn player_plan(
     }
     ordered(resources)?;
     // `sequence` over positions: resources in stable order, the player's
-    // own nodes left out, `last` nodes (frameBlend) at the end.
+    // own nodes left out. The `last` nodes (frameBlend: Frame Doubling)
+    // are passed over too and stay in the graph: mpv's render options act
+    // after the whole `vf` chain anyway, and a linear blend commutes with
+    // the picture nodes up to rounding (exports, which keep the chains'
+    // order, differ slightly).
     let mut order: Vec<usize> = (0..resources.len()).collect();
     order.sort_by(|a, b| {
         let (a, b) = (&resources[*a], &resources[*b]);
         (&a.manifest_id, &a.resource_id).cmp(&(&b.manifest_id, &b.resource_id))
     });
-    let (mut chain, mut last) = (Vec::new(), Vec::new());
+    let mut chain = Vec::new();
     for r in order {
         for (n, node) in resources[r].nodes.iter().enumerate() {
-            if node.by_player() {
-                continue;
-            } else if node.last() {
-                last.push((r, n));
-            } else {
+            if !node.by_player() && !node.last() {
                 chain.push((r, n));
             }
         }
     }
-    chain.append(&mut last);
     let mut out = Vec::new();
     let mut taken: Vec<PictureKind> = Vec::new();
     let mut rank = u8::MAX;
@@ -3377,13 +3384,22 @@ mod tests {
         let plan = player_plan(&only_neutral, true, true).unwrap();
         assert!(plan.graph.is_empty() && plan.run.is_empty());
         assert_eq!(plan.options, PictureOptions::NEUTRAL);
-        // frameBlend goes after every chain: nothing is a tail.
+        // frameBlend goes after every chain and is passed over: it stays in
+        // the graph, the tail before it is the player's.
         let (run, graph) = split(
             &chain(vec![tone(0.1), VideoNode::FrameBlend { fps: 60.0 }]),
             true,
         );
-        assert!(run.is_empty());
-        assert_eq!(graph, ["a:eq", "a:framerate"]);
+        assert_eq!(run, ["eq"]);
+        assert_eq!(graph, ["a:framerate"]);
+        // In another plugin's chain, before the picture nodes, alike.
+        let resources = vec![
+            resource("a", "r", vec![VideoNode::FrameBlend { fps: 60.0 }]),
+            resource("b", "r", vec![blur(2.0), small(1.0)]),
+        ];
+        let (run, graph) = split(&resources, true);
+        assert_eq!(run, ["sharpen"]);
+        assert_eq!(graph, ["a:framerate", "b:gblur"]);
         // The player's deinterlacer is passed over (it is not in the graph).
         let auto = VideoNode::Deinterlace {
             when: DeinterlaceWhen::Auto,
@@ -3439,21 +3455,22 @@ mod tests {
 
     #[test]
     fn eq_and_hue_stay_in_the_graph_for_sources_mpv_does_not_colour_adjust() {
-        for matrix in [None, Some("auto"), Some("bt.601"), Some("bt.709")] {
-            assert!(adjusts_colour(matrix), "{matrix:?}");
-        }
-        for matrix in ["smpte-240m", "bt.2020-ncl"] {
-            assert!(adjusts_colour(Some(matrix)), "{matrix}");
-        }
+        // mpv maps BT.2100 and Dolby Vision to BT.2020-NCL first.
         for matrix in [
-            "rgb",
-            "xyz",
-            "ycgco",
-            "bt.2020-cl",
+            "",
+            "auto",
+            "bt.601",
+            "bt.709",
+            "smpte-240m",
+            "bt.2020-ncl",
             "bt.2100-pq",
+            "bt.2100-hlg",
             "dolbyvision",
         ] {
-            assert!(!adjusts_colour(Some(matrix)), "{matrix}");
+            assert!(adjusts_colour(matrix), "{matrix}");
+        }
+        for matrix in ["rgb", "xyz", "ycgco", "bt.2020-cl"] {
+            assert!(!adjusts_colour(matrix), "{matrix}");
         }
         let builtin = chain(vec![deband(0.02, 16.0), tone(0.1), hue(30.0), small(1.0)]);
         let plan = player_plan(&builtin, true, false).unwrap();
