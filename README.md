@@ -3,8 +3,6 @@
 <p align="center">
   <a href="https://github.com/vestrasys/vestra-player/releases/latest/download/VestraPlayer-macos-arm64.dmg"><img src="https://img.shields.io/badge/Download_for-macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS (Apple silicon, .dmg)"></a>
   <a href="https://github.com/vestrasys/vestra-player/releases/latest/download/VestraPlayer-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows (x64 installer)"></a>
-  <br>
-  <a href="https://github.com/vestrasys/vestra-player/releases">All releases</a> · Website: <a href="https://vestraplayer.com">vestraplayer.com</a>
 </p>
 
 <p align="center">
@@ -43,7 +41,8 @@ mpv, IINA and VLC are excellent players, and Vestra uses mpv underneath. What it
     <td><a href=".github/readme/ai-workshop.webp"><img src=".github/readme/ai-workshop.webp" alt="Vestra Player AI window, a new chat, over a playing video"></a><br><b>Vestra Player AI</b> (experimental): describe a plugin and it writes, checks and tests it.</td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><a href=".github/readme/vestranes.webp"><img src=".github/readme/vestranes.webp" width="50%" alt="An NES game running in the player with the VestraNES window"></a><br><b>VestraNES</b>: a plugin can be a whole NES emulator, running inside the player.</td>
+    <td><a href=".github/readme/clip-export.webp"><img src=".github/readme/clip-export.webp" alt="The Clip Export tab in the sidebar beside Sintel playing: three parts collected, the transition picker open with Crossfade chosen, and Export Merged below"></a><br><b>Clip Export</b>: join the best moments into one clip, with a crossfade between them.</td>
+    <td><a href=".github/readme/vestranes.webp"><img src=".github/readme/vestranes.webp" alt="An NES game running in the player with the VestraNES window"></a><br><b>VestraNES</b>: a plugin can be a whole NES emulator, running inside the player.</td>
   </tr>
 </table>
 
