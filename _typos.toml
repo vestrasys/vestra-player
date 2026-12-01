@@ -3,6 +3,10 @@
 extend-exclude = [
   # Third-party code shipped with the workshop plugin.
   "src/plugins/*/vendor/",
+  # Third-party mpv shaders of the video plugin, byte for byte as upstream published them
+  # (src/plugins/video/shaders/SOURCES.txt): their comments keep upstream's spelling.
+  "src/plugins/video/shaders/cas/",
+  "src/plugins/video/shaders/nlmeans/",
   "*.lock",
   "package-lock.json",
   # Translated catalogs: German/French/Spanish words are not English typos.

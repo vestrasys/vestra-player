@@ -1,4 +1,0 @@
-# typos (and other ignore-aware tools) skip the third-party shaders, kept byte for byte as upstream
-# published them (SOURCES.txt); their comments have upstream spelling.
-cas/CAS.glsl
-nlmeans/*.glsl

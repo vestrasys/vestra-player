@@ -6,12 +6,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: main.ts:184 main.ts:1219 main.ts:1578
+#: main.ts:184 main.ts:1255 main.ts:1614
 #, x-machine
 msgid "Picture"
 msgstr "映像"
 
-#: main.ts:242 main.ts:466 picture.slint:1255 picture.slint:1258
+#: main.ts:242 main.ts:495 picture.slint:1256 picture.slint:1259
 #, x-machine
 msgid "Shader failed to load"
 msgstr "シェーダの読み込みに失敗しました"
@@ -26,960 +26,960 @@ msgstr "レンダリングオプションを使用できません：別のプラ
 msgid "Render options unavailable: {}"
 msgstr "レンダリングオプションを使用できません：{}"
 
-#: main.ts:789
+#: main.ts:824
 #, x-machine
 msgid "Display unavailable: another plugin controls the display"
 msgstr "表示を使用できません：別のプラグインが表示を制御しています"
 
-#: main.ts:791
+#: main.ts:826
 #, x-machine
 msgid "Display unavailable: {}"
 msgstr "表示を使用できません：{}"
 
-#: main.ts:801
+#: main.ts:836
 #, x-machine
 msgid "Aspect ratio: Default"
 msgstr "アスペクト比：デフォルト"
 
-#: main.ts:801
+#: main.ts:836
 #, x-machine
 msgid "Aspect ratio: {}"
 msgstr "アスペクト比：{}"
 
-#: main.ts:801
+#: main.ts:836
 #, x-machine
 msgid "Aspect ratio: Custom - {}"
 msgstr "アスペクト比：カスタム - {}"
 
-#: main.ts:806 main.ts:1324 picture.slint:1794
+#: main.ts:841 main.ts:1360 picture.slint:1796
 #, x-machine
 msgid "Keep Aspect Ratio"
 msgstr "アスペクト比を保持"
 
-#: main.ts:806 main.ts:1324 picture.slint:1794
+#: main.ts:841 main.ts:1360 picture.slint:1796
 #, x-machine
 msgid "Ignore Aspect Ratio"
 msgstr "アスペクト比を無視"
 
-#: main.ts:806 picture.slint:1794
+#: main.ts:841 picture.slint:1796
 #, x-machine
 msgid "Fill Window"
 msgstr "ウインドウに合わせる"
 
-#: main.ts:812
+#: main.ts:847
 #, x-machine
 msgid "Framing: larger ({}%)"
 msgstr "フレーミング：拡大（{}%）"
 
-#: main.ts:812
+#: main.ts:847
 #, x-machine
 msgid "Framing: smaller ({}%)"
 msgstr "フレーミング：縮小（{}%）"
 
-#: main.ts:819
+#: main.ts:854
 #, x-machine
 msgid "Framing: move right ({}%, {}%)"
 msgstr "フレーミング：右へ移動（{}%, {}%）"
 
-#: main.ts:819
+#: main.ts:854
 #, x-machine
 msgid "Framing: move left ({}%, {}%)"
 msgstr "フレーミング：左へ移動（{}%, {}%）"
 
-#: main.ts:819
+#: main.ts:854
 #, x-machine
 msgid "Framing: move up ({}%, {}%)"
 msgstr "フレーミング：上へ移動（{}%, {}%）"
 
-#: main.ts:819
+#: main.ts:854
 #, x-machine
 msgid "Framing: move down ({}%, {}%)"
 msgstr "フレーミング：下へ移動（{}%, {}%）"
 
-#: main.ts:824
+#: main.ts:859
 #, x-machine
 msgid "Framing: centered"
 msgstr "フレーミング：中央"
 
-#: main.ts:824
+#: main.ts:859
 #, x-machine
 msgid "Framing: reset"
 msgstr "フレーミング：リセット"
 
-#: main.ts:892
+#: main.ts:928
 #, x-machine
 msgid "Picture reset; image processing off"
 msgstr "映像の調整をリセットし、画像処理をオフにしました"
 
-#: main.ts:892
+#: main.ts:928
 #, x-machine
 msgid "Picture reset"
 msgstr "映像の調整をリセットしました"
 
-#: main.ts:908
+#: main.ts:944
 #, x-machine
 msgid "Picture panel reset"
 msgstr "映像パネルをリセットしました"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Brightness -1% ({}%)"
 msgstr "明るさ -1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Brightness +1% ({}%)"
 msgstr "明るさ +1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Contrast -1% ({}%)"
 msgstr "コントラスト -1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Contrast +1% ({}%)"
 msgstr "コントラスト +1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Saturation -1% ({}%)"
 msgstr "彩度 -1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Saturation +1% ({}%)"
 msgstr "彩度 +1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Hue -1% ({}%)"
 msgstr "色相 -1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Hue +1% ({}%)"
 msgstr "色相 +1%（{}%）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Brightness -1% ({}%) (picture effects off)"
 msgstr "明るさ -1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Brightness +1% ({}%) (picture effects off)"
 msgstr "明るさ +1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Contrast -1% ({}%) (picture effects off)"
 msgstr "コントラスト -1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Contrast +1% ({}%) (picture effects off)"
 msgstr "コントラスト +1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Saturation -1% ({}%) (picture effects off)"
 msgstr "彩度 -1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Saturation +1% ({}%) (picture effects off)"
 msgstr "彩度 +1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Hue -1% ({}%) (picture effects off)"
 msgstr "色相 -1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:914
+#: main.ts:950
 #, x-machine
 msgid "Hue +1% ({}%) (picture effects off)"
 msgstr "色相 +1%（{}%）（映像エフェクトはオフ）"
 
-#: main.ts:920
+#: main.ts:956
 #, x-machine
 msgid "Flip vertically: on"
 msgstr "上下反転：オン"
 
-#: main.ts:920
+#: main.ts:956
 #, x-machine
 msgid "Flip vertically: off"
 msgstr "上下反転：オフ"
 
-#: main.ts:921
+#: main.ts:957
 #, x-machine
 msgid "Flip horizontally: on"
 msgstr "左右反転：オン"
 
-#: main.ts:921
+#: main.ts:957
 #, x-machine
 msgid "Flip horizontally: off"
 msgstr "左右反転：オフ"
 
-#: main.ts:926
+#: main.ts:962
 #, x-machine
 msgid "Rotation: none"
 msgstr "回転：なし"
 
-#: main.ts:926
+#: main.ts:962
 #, x-machine
 msgid "Rotation: {}°"
 msgstr "回転：{}°"
 
-#: main.ts:931
+#: main.ts:967
 #, x-machine
 msgid "Deinterlace: auto"
 msgstr "インターレース解除：自動"
 
-#: main.ts:931
+#: main.ts:967
 #, x-machine
 msgid "Deinterlace: always"
 msgstr "インターレース解除：常に使用"
 
-#: main.ts:931
+#: main.ts:967
 #, x-machine
 msgid "Deinterlace: never"
 msgstr "インターレース解除：使用しない"
 
-#: main.ts:936
+#: main.ts:972
 #, x-machine
 msgid "Deinterlace output: by frame"
 msgstr "インターレース解除の出力：フレーム単位"
 
-#: main.ts:936
+#: main.ts:972
 #, x-machine
 msgid "Deinterlace output: by field (double rate)"
 msgstr "インターレース解除の出力：フィールド単位（倍レート）"
 
-#: main.ts:943
+#: main.ts:979
 #, x-machine
 msgid "Crop/stretch: none"
 msgstr "クロップ/ストレッチ：なし"
 
-#: main.ts:943
+#: main.ts:979
 #, x-machine
 msgid "Crop/stretch: stretch to {}"
 msgstr "クロップ/ストレッチ：{} にストレッチ"
 
-#: main.ts:943
+#: main.ts:979
 #, x-machine
 msgid "Crop/stretch: crop to {}"
 msgstr "クロップ/ストレッチ：{} にクロップ"
 
-#: main.ts:950
+#: main.ts:986
 #, x-machine
 msgid "Crop position ({}%, {}%)"
 msgstr "クロップの位置（{}%, {}%）"
 
-#: main.ts:965
+#: main.ts:1001
 #, x-machine
 msgid "Frame doubling: off"
 msgstr "フレーム倍増：オフ"
 
-#: main.ts:965
+#: main.ts:1001
 #, x-machine
 msgid "Frame doubling: on (motion interpolation turned off)"
 msgstr "フレーム倍増：オン（動き補間はオフにしました）"
 
-#: main.ts:965
+#: main.ts:1001
 #, x-machine
 msgid "Frame doubling: on"
 msgstr "フレーム倍増：オン"
 
-#: main.ts:965
+#: main.ts:1001
 #, x-machine
 msgid "Frame doubling: on (picture effects off)"
 msgstr "フレーム倍増：オン（映像エフェクトはオフ）"
 
-#: main.ts:985
+#: main.ts:1021
 #, x-machine
 msgid "Motion interpolation: off"
 msgstr "動き補間：オフ"
 
-#: main.ts:985
+#: main.ts:1021
 #, x-machine
 msgid "Motion interpolation: on (frame doubling turned off)"
 msgstr "動き補間：オン（フレーム倍増はオフにしました）"
 
-#: main.ts:985
+#: main.ts:1021
 #, x-machine
 msgid "Motion interpolation: on"
 msgstr "動き補間：オン"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: auto (not an HDR source)"
 msgstr "HDR トーンマッピング：自動（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: off (not an HDR source)"
 msgstr "HDR トーンマッピング：オフ（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: BT.2390 (not an HDR source)"
 msgstr "HDR トーンマッピング：BT.2390（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: Hable (not an HDR source)"
 msgstr "HDR トーンマッピング：Hable（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: Mobius (not an HDR source)"
 msgstr "HDR トーンマッピング：Mobius（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: Reinhard (not an HDR source)"
 msgstr "HDR トーンマッピング：Reinhard（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: clip (not an HDR source)"
 msgstr "HDR トーンマッピング：クリップ（HDR ソースではありません）"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: auto"
 msgstr "HDR トーンマッピング：自動"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: off"
 msgstr "HDR トーンマッピング：オフ"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: BT.2390"
 msgstr "HDR トーンマッピング：BT.2390"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: Hable"
 msgstr "HDR トーンマッピング：Hable"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: Mobius"
 msgstr "HDR トーンマッピング：Mobius"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: Reinhard"
 msgstr "HDR トーンマッピング：Reinhard"
 
-#: main.ts:993
+#: main.ts:1029
 #, x-machine
 msgid "HDR tone mapping: clip"
 msgstr "HDR トーンマッピング：クリップ"
 
-#: main.ts:998
+#: main.ts:1034
 #, x-machine
 msgid "Dynamic peak detection: on"
 msgstr "動的ピーク検出：オン"
 
-#: main.ts:998
+#: main.ts:1034
 #, x-machine
 msgid "Dynamic peak detection: off"
 msgstr "動的ピーク検出：オフ"
 
-#: main.ts:1006
+#: main.ts:1042
 #, x-machine
 msgid "Pixel shaders: off"
 msgstr "ピクセルシェーダ：オフ"
 
-#: main.ts:1007
+#: main.ts:1043
 #, x-machine
 msgid "Pixel shaders: no shaders"
 msgstr "ピクセルシェーダ：シェーダなし"
 
-#: main.ts:1008
+#: main.ts:1044
 #, x-machine
 msgid "Pixel shaders: on ({})"
 msgstr "ピクセルシェーダ：オン（{}）"
 
-#: main.ts:1081
+#: main.ts:1117
 #, x-machine
 msgid "Many frames dropped with field output, try frame output; many dropped with frame doubling, consider turning it off"
 msgstr "フィールド出力でフレームのドロップが多いため、フレーム出力をお試しください。フレーム倍増でもドロップが多いため、オフにすることを検討してください"
 
-#: main.ts:1081
+#: main.ts:1117
 #, x-machine
 msgid "Many frames dropped with field output, try frame output"
 msgstr "フィールド出力でフレームのドロップが多いため、フレーム出力をお試しください"
 
-#: main.ts:1081
+#: main.ts:1117
 #, x-machine
 msgid "Many frames dropped with frame doubling, consider turning it off"
 msgstr "フレーム倍増でフレームのドロップが多いため、オフにすることを検討してください"
 
-#: main.ts:1115 main.ts:1131
+#: main.ts:1151 main.ts:1167
 #, x-machine
 msgid "At most {} shaders"
 msgstr "シェーダは最大 {} 個です"
 
-#: main.ts:1126
+#: main.ts:1162
 #, x-machine
 msgid "Add Shader (.glsl)"
 msgstr "シェーダを追加（.glsl）"
 
-#: main.ts:1129
+#: main.ts:1165
 #, x-machine
 msgid "Only .glsl or .hook shader files can be added"
 msgstr "追加できるのは .glsl または .hook のシェーダファイルのみです"
 
-#: main.ts:1136
+#: main.ts:1172
 #, x-machine
 msgid "Could not copy the shader: {}"
 msgstr "シェーダをコピーできませんでした：{}"
 
-#: main.ts:1145
+#: main.ts:1181
 #, x-machine
 msgid "Could not open the shader folder: {}"
 msgstr "シェーダのフォルダを開けませんでした：{}"
 
 #. {} is a list of file names.
-#: main.ts:1154
+#: main.ts:1190
 #, x-machine
 msgid "Removed missing shaders: {}"
 msgstr "見つからないシェーダを削除しました：{}"
 
 #. {} is a list of file names.
-#: main.ts:1155
+#: main.ts:1191
 #, x-machine
 msgid "Shaders reloaded ({})"
 msgstr "シェーダを再読み込みしました（{}）"
 
-#: main.ts:1210
+#: main.ts:1246
 #, x-machine
 msgid "Pixel Shaders"
 msgstr "ピクセルシェーダ"
 
-#: main.ts:1211
+#: main.ts:1247
 #, x-machine
 msgid "HDR Tone Mapping"
 msgstr "HDR トーンマッピング"
 
-#: main.ts:1212 picture.slint:1857
+#: main.ts:1248 picture.slint:1859
 #, x-machine
 msgid "Deinterlace"
 msgstr "インターレース解除"
 
-#: main.ts:1213 picture.slint:1770
+#: main.ts:1249 picture.slint:1772
 #, x-machine
 msgid "Aspect"
 msgstr "アスペクト比"
 
-#: main.ts:1214
+#: main.ts:1250
 #, x-machine
 msgid "Crop/Stretch"
 msgstr "クロップ/ストレッチ"
 
-#: main.ts:1215 main.ts:1488
+#: main.ts:1251 main.ts:1524
 #, x-machine
 msgid "Framing"
 msgstr "フレーミング"
 
-#: main.ts:1216
+#: main.ts:1252
 #, x-machine
 msgid "Image Processing"
 msgstr "画像処理"
 
-#: main.ts:1217
+#: main.ts:1253
 #, x-machine
 msgid "Rotation"
 msgstr "回転"
 
-#: main.ts:1218
+#: main.ts:1254
 #, x-machine
 msgid "Reset"
 msgstr "リセット"
 
-#: main.ts:1230
+#: main.ts:1266
 #, x-machine
 msgid "Use Shaders"
 msgstr "シェーダを使用"
 
-#: main.ts:1237 main.ts:1243 main.ts:1254 main.ts:1265 main.ts:1276 main.ts:1540 main.ts:1946 ui/shaders.slint:131
+#: main.ts:1273 main.ts:1279 main.ts:1290 main.ts:1301 main.ts:1312 main.ts:1576 main.ts:1984 ui/shaders.slint:131
 #, x-machine
 msgid "Needs GPU rendering (currently software rendering)"
 msgstr "GPU レンダリングが必要です（現在はソフトウェアレンダリング）"
 
-#: main.ts:1241
+#: main.ts:1277
 #, x-machine
 msgid "Shader List…"
 msgstr "シェーダの一覧…"
 
-#: main.ts:1242
+#: main.ts:1278
 #, x-machine
 msgid "Open Shader Folder"
 msgstr "シェーダのフォルダを開く"
 
-#: main.ts:1243
+#: main.ts:1279
 #, x-machine
 msgid "Reload Shaders"
 msgstr "シェーダを再読み込み"
 
-#: main.ts:1247 main.ts:1297 picture.slint:1272 picture.slint:1273
+#: main.ts:1283 main.ts:1333 picture.slint:1274 picture.slint:1275
 #, x-machine
 msgid "Auto"
 msgstr "自動"
 
-#: main.ts:1247 picture.slint:1273 picture.slint:1741
+#: main.ts:1283 picture.slint:1275 picture.slint:1743
 #, x-machine
 msgid "Off"
 msgstr "オフ"
 
-#: main.ts:1247
+#: main.ts:1283
 #, x-machine
 msgid "BT.2390"
 msgstr "BT.2390"
 
-#: main.ts:1247
+#: main.ts:1283
 #, x-machine
 msgid "Hable"
 msgstr "Hable"
 
-#: main.ts:1247
+#: main.ts:1283
 #, x-machine
 msgid "Mobius"
 msgstr "Mobius"
 
-#: main.ts:1247
+#: main.ts:1283
 #, x-machine
 msgid "Reinhard"
 msgstr "Reinhard"
 
-#: main.ts:1247 picture.slint:1273
+#: main.ts:1283 picture.slint:1275
 #, x-machine
 msgid "Clip"
 msgstr "クリップ"
 
-#: main.ts:1259 picture.slint:1939
+#: main.ts:1295 picture.slint:1941
 #, x-machine
 msgid "Dynamic Peak Detection"
 msgstr "動的ピーク検出"
 
-#: main.ts:1271
+#: main.ts:1307
 #, x-machine
 msgid "HDR Settings…"
 msgstr "HDR の設定…"
 
-#: main.ts:1283 main.ts:1546
+#: main.ts:1319 main.ts:1582
 #, x-machine
 msgid "Cycle"
 msgstr "順に切り替え"
 
-#: main.ts:1297 picture.slint:1272
+#: main.ts:1333 picture.slint:1274
 #, x-machine
 msgid "Always"
 msgstr "常に使用"
 
-#: main.ts:1297 picture.slint:1272
+#: main.ts:1333 picture.slint:1274
 #, x-machine
 msgid "Never"
 msgstr "使用しない"
 
-#: main.ts:1309
+#: main.ts:1345
 #, x-machine
 msgid "By Frame"
 msgstr "フレーム単位"
 
-#: main.ts:1309 picture.slint:1875
+#: main.ts:1345 picture.slint:1877
 #, x-machine
 msgid "By Field (Double Rate)"
 msgstr "フィールド単位（倍レート）"
 
-#: main.ts:1316 picture.slint:1874
+#: main.ts:1352 picture.slint:1876
 #, x-machine
 msgid "Auto outputs by field (double rate); this setting applies to Always"
 msgstr "自動はフィールド単位（倍レート）で出力します。この設定は「常に使用」に適用されます"
 
-#: main.ts:1324
+#: main.ts:1360
 #, x-machine
 msgid "Fill Window (Crop Excess)"
 msgstr "ウインドウに合わせる（はみ出しを切り取り）"
 
-#: main.ts:1335
+#: main.ts:1371
 #, x-machine
 msgid "Cycle Aspect Ratio"
 msgstr "アスペクト比を順に切り替え"
 
-#: main.ts:1345 picture.slint:1264 picture.slint:1265
+#: main.ts:1381 picture.slint:1266 picture.slint:1267
 #, x-machine
 msgid "Default (Source)"
 msgstr "デフォルト（ソース）"
 
-#: main.ts:1392 picture.slint:1265
+#: main.ts:1428 picture.slint:1267
 #, x-machine
 msgid "Custom ({})"
 msgstr "カスタム（{}）"
 
-#: main.ts:1393
+#: main.ts:1429
 #, x-machine
 msgid "Custom (x:y)"
 msgstr "カスタム（x:y）"
 
-#: main.ts:1393
+#: main.ts:1429
 #, x-machine
 msgid "Enter one with Custom Aspect Ratio… first"
 msgstr "先に「カスタムアスペクト比…」で入力してください"
 
-#: main.ts:1396 picture.slint:1787
+#: main.ts:1432 picture.slint:1789
 #, x-machine
 msgid "Custom Aspect Ratio…"
 msgstr "カスタムアスペクト比…"
 
-#: main.ts:1408
+#: main.ts:1444
 #, x-machine
 msgid "None"
 msgstr "なし"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Stretch to 4:3"
 msgstr "4:3 にストレッチ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Stretch to 16:9"
 msgstr "16:9 にストレッチ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Stretch to 16:10"
 msgstr "16:10 にストレッチ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Stretch to 1.85:1"
 msgstr "1.85:1 にストレッチ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Stretch to 2.35:1"
 msgstr "2.35:1 にストレッチ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Crop to 4:3"
 msgstr "4:3 にクロップ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Crop to 16:9"
 msgstr "16:9 にクロップ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Crop to 16:10"
 msgstr "16:10 にクロップ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Crop to 1.85:1"
 msgstr "1.85:1 にクロップ"
 
-#: main.ts:1421
+#: main.ts:1457
 #, x-machine
 msgid "Crop to 2.35:1"
 msgstr "2.35:1 にクロップ"
 
-#: main.ts:1441
+#: main.ts:1477
 #, x-machine
 msgid "Move Left"
 msgstr "左へ移動"
 
-#: main.ts:1441
+#: main.ts:1477
 #, x-machine
 msgid "Move Right"
 msgstr "右へ移動"
 
-#: main.ts:1441 ui/shaders.slint:91 ui/shaders.slint:114
+#: main.ts:1477 ui/shaders.slint:91 ui/shaders.slint:114
 #, x-machine
 msgid "Move Up"
 msgstr "上へ移動"
 
-#: main.ts:1441 ui/shaders.slint:91 ui/shaders.slint:115
+#: main.ts:1477 ui/shaders.slint:91 ui/shaders.slint:115
 #, x-machine
 msgid "Move Down"
 msgstr "下へ移動"
 
-#: main.ts:1453
+#: main.ts:1489
 #, x-machine
 msgid "Crop Position"
 msgstr "クロップの位置"
 
-#: main.ts:1476
+#: main.ts:1512
 #, x-machine
 msgid "Zoom In"
 msgstr "拡大"
 
-#: main.ts:1476
+#: main.ts:1512
 #, x-machine
 msgid "Zoom Out"
 msgstr "縮小"
 
-#: main.ts:1476
+#: main.ts:1512
 #, x-machine
 msgid "Pan →"
 msgstr "パン →"
 
-#: main.ts:1476
+#: main.ts:1512
 #, x-machine
 msgid "Pan ←"
 msgstr "パン ←"
 
-#: main.ts:1476
+#: main.ts:1512
 #, x-machine
 msgid "Pan ↑"
 msgstr "パン ↑"
 
-#: main.ts:1476
+#: main.ts:1512
 #, x-machine
 msgid "Pan ↓"
 msgstr "パン ↓"
 
-#: main.ts:1476 picture.slint:1703
+#: main.ts:1512 picture.slint:1705
 #, x-machine
 msgid "Center Frame"
 msgstr "フレームを中央に"
 
-#: main.ts:1501 picture.slint:1679
+#: main.ts:1537 picture.slint:1681
 #, x-machine
 msgid "Flip Vertically"
 msgstr "上下反転"
 
-#: main.ts:1512 picture.slint:1686
+#: main.ts:1548 picture.slint:1688
 #, x-machine
 msgid "Flip Horizontally"
 msgstr "左右反転"
 
-#: main.ts:1524
+#: main.ts:1560
 #, x-machine
 msgid "Frame Doubling"
 msgstr "フレーム倍増"
 
-#: main.ts:1534
+#: main.ts:1570
 #, x-machine
 msgid "Motion Interpolation"
 msgstr "動き補間"
 
-#: main.ts:1557
+#: main.ts:1593
 #, x-machine
 msgid "No Rotation"
 msgstr "回転なし"
 
-#: main.ts:1557
+#: main.ts:1593
 #, x-machine
 msgid "90°"
 msgstr "90°"
 
-#: main.ts:1557
+#: main.ts:1593
 #, x-machine
 msgid "180°"
 msgstr "180°"
 
-#: main.ts:1557
+#: main.ts:1593
 #, x-machine
 msgid "270°"
 msgstr "270°"
 
-#: main.ts:1571
+#: main.ts:1607
 #, x-machine
 msgid "Picture…"
 msgstr "映像…"
 
-#: main.ts:1593
+#: main.ts:1629
 #, x-machine
 msgid "Picture Panel"
 msgstr "映像パネル"
 
-#: main.ts:1606
+#: main.ts:1642
 #, x-machine
 msgid "Brightness -1%"
 msgstr "明るさ -1%"
 
-#: main.ts:1606
+#: main.ts:1642
 #, x-machine
 msgid "Contrast -1%"
 msgstr "コントラスト -1%"
 
-#: main.ts:1606
+#: main.ts:1642
 #, x-machine
 msgid "Saturation -1%"
 msgstr "彩度 -1%"
 
-#: main.ts:1606
+#: main.ts:1642
 #, x-machine
 msgid "Hue -1%"
 msgstr "色相 -1%"
 
-#: main.ts:1617
+#: main.ts:1653
 #, x-machine
 msgid "Brightness +1%"
 msgstr "明るさ +1%"
 
-#: main.ts:1617
+#: main.ts:1653
 #, x-machine
 msgid "Contrast +1%"
 msgstr "コントラスト +1%"
 
-#: main.ts:1617
+#: main.ts:1653
 #, x-machine
 msgid "Saturation +1%"
 msgstr "彩度 +1%"
 
-#: main.ts:1617
+#: main.ts:1653
 #, x-machine
 msgid "Hue +1%"
 msgstr "色相 +1%"
 
 #. {} is the player's own message, already in the interface language.
-#: main.ts:1645
+#: main.ts:1682
 #, x-machine
 msgid "{}"
 msgstr "{}"
 
-#: main.ts:1658
+#: main.ts:1695
 #, x-machine
 msgid "GPU Rendering (Restart to Apply)"
 msgstr "GPU レンダリング（再起動で適用）"
 
-#: main.ts:1658 picture.slint:1386
+#: main.ts:1695 picture.slint:1388
 #, x-machine
 msgid "GPU Rendering"
 msgstr "GPU レンダリング"
 
-#: main.ts:1668 main.ts:1946 picture.slint:1280 picture.slint:1290 picture.slint:1378
+#: main.ts:1705 main.ts:1984 picture.slint:1282 picture.slint:1292 picture.slint:1380
 #, x-machine
 msgid "Switching…"
 msgstr "切り替え中…"
 
-#: main.ts:1677
+#: main.ts:1714
 #, x-machine
 msgid "Restart Player to Apply"
 msgstr "プレーヤーを再起動して適用"
 
-#: main.ts:1736
+#: main.ts:1773
 #, x-machine
 msgid "GPU rendering unavailable: {}"
 msgstr "GPU レンダリングは使用できません：{}"
 
-#: main.ts:1737
+#: main.ts:1774
 #, x-machine
 msgid "Could not save the rendering choice: {}"
 msgstr "レンダリング方式を保存できませんでした：{}"
 
-#: main.ts:1746
+#: main.ts:1783
 #, x-machine
 msgid "GPU rendering chosen; the next start still uses software rendering: {}"
 msgstr "GPU レンダリングを選択しましたが、次回起動時もソフトウェアレンダリングを使います：{}"
 
-#: main.ts:1747
+#: main.ts:1784
 #, x-machine
 msgid "GPU rendering: on"
 msgstr "GPU レンダリング：オン"
 
-#: main.ts:1747
+#: main.ts:1784
 #, x-machine
 msgid "GPU rendering: off"
 msgstr "GPU レンダリング：オフ"
 
-#: main.ts:1758
+#: main.ts:1795
 #, x-machine
 msgid "Restart Vestra Player now to apply?"
 msgstr "今すぐ Vestra Player を再起動して適用しますか？"
 
-#: main.ts:1759
+#: main.ts:1796
 #, x-machine
 msgid "Vestra Player will draw on the GPU from the restart on. A local file continues where it is. If you choose Later, GPU rendering starts the next time you open Vestra Player."
 msgstr "再起動後、Vestra Player は GPU で描画します。ローカルファイルは現在の位置から再開します。「後で」を選ぶと、次に Vestra Player を開いたときから GPU レンダリングになります。"
 
-#: main.ts:1759
+#: main.ts:1796
 #, x-machine
 msgid "Vestra Player will use software rendering from the restart on. A local file continues where it is. If you choose Later, software rendering starts the next time you open Vestra Player."
 msgstr "再起動後、Vestra Player はソフトウェアレンダリングを使います。ローカルファイルは現在の位置から再開します。「後で」を選ぶと、次に Vestra Player を開いたときからソフトウェアレンダリングになります。"
 
-#: main.ts:1762
+#: main.ts:1799
 #, x-machine
 msgid "Restart Now"
 msgstr "今すぐ再起動"
 
-#: main.ts:1763
+#: main.ts:1800
 #, x-machine
 msgid "Later"
 msgstr "後で"
 
-#: main.ts:1768
+#: main.ts:1805
 #, x-machine
 msgid "GPU rendering: on (applies at the next start)"
 msgstr "GPU レンダリング：オン（次回起動時に適用）"
 
-#: main.ts:1768
+#: main.ts:1805
 #, x-machine
 msgid "GPU rendering: off (applies at the next start)"
 msgstr "GPU レンダリング：オフ（次回起動時に適用）"
 
-#: main.ts:1781
+#: main.ts:1818
 #, x-machine
 msgid "Could not restart the player: {}"
 msgstr "プレーヤーを再起動できませんでした：{}"
 
-#: main.ts:1834
+#: main.ts:1871
 #, x-machine
 msgid "Waiting · turn off {}'s effects"
 msgstr "待機中 · {} の効果をオフに"
 
-#: main.ts:1835
+#: main.ts:1872
 #, x-machine
 msgid "{} keeps the frames in memory for its effects, but upscaling needs them on the GPU. Turn its effects off to upscale."
 msgstr "{} は効果のためにフレームをメモリに保持していますが、アップスケーリングにはフレームが GPU 上にある必要があります。その効果をオフにするとアップスケーリングできます。"
 
-#: main.ts:1839
+#: main.ts:1876
 #, x-machine
 msgid "Waiting · turn off the effects of {}"
 msgstr "待機中 · {} の効果をオフに"
 
-#: main.ts:1840
+#: main.ts:1877
 #, x-machine
 msgid "{} keep the frames in memory for their effects, but upscaling needs them on the GPU. Turn their effects off to upscale."
 msgstr "{} は効果のためにフレームをメモリに保持していますが、アップスケーリングにはフレームが GPU 上にある必要があります。それらの効果をオフにするとアップスケーリングできます。"
 
-#: main.ts:1874
+#: main.ts:1912
 #, x-machine
 msgid "Not available on this GPU: {}"
 msgstr "この GPU では使用できません: {}"
 
-#: main.ts:1915
+#: main.ts:1953
 #, x-machine
 msgid "AI upscaling unavailable: {}"
 msgstr "AI アップスケーリングを使用できません: {}"
 
-#: main.ts:1921
+#: main.ts:1959
 #, x-machine
 msgid "AI upscaling: on (Super Resolution must also be on in the NVIDIA app)"
 msgstr "AI アップスケーリング: オン（NVIDIA アプリで Super Resolution もオンにしてください）"
 
-#: main.ts:1926
+#: main.ts:1964
 #, x-machine
 msgid "AI upscaling: off"
 msgstr "AI アップスケーリング: オフ"
 
-#: main.ts:1939 picture.slint:1422
+#: main.ts:1977 picture.slint:1424
 #, x-machine
 msgid "AI Upscaling"
 msgstr "AI アップスケーリング"
 
-#: main.ts:1946 picture.slint:1312
+#: main.ts:1984 picture.slint:1314
 #, x-machine
 msgid "Not available on this system (Windows with an NVIDIA RTX GPU)"
 msgstr "このシステムでは使用できません（Windows と NVIDIA RTX GPU が必要）"
@@ -1025,547 +1025,552 @@ msgstr "色"
 msgid "filters"
 msgstr "フィルタ"
 
-#: picture.slint:594 picture.slint:740 picture.slint:1909
+#: picture.slint:595 picture.slint:741 picture.slint:1911
 #, x-machine
 msgid "· double-click: Default"
 msgstr "· ダブルクリック: デフォルト"
 
-#: picture.slint:658
+#: picture.slint:659
 #, x-machine
 msgid "· click: on or off"
 msgstr "· クリック：オン / オフ"
 
-#: picture.slint:1147
+#: picture.slint:1148
 #, x-machine
 msgid "Pick a ratio below"
 msgstr "下で比率を選択"
 
-#: picture.slint:1147
+#: picture.slint:1148
 #, x-machine
 msgid "Screen"
 msgstr "画面"
 
-#: picture.slint:1251
+#: picture.slint:1252
 #, x-machine
 msgid "Needs GPU rendering: turn it on under Rendering, then restart"
 msgstr "GPU レンダリングが必要です: 「レンダリング」でオンにしてから再起動してください"
 
-#: picture.slint:1252
+#: picture.slint:1253
 #, x-machine
 msgid "No picture in the current source"
 msgstr "現在のソースには映像がありません"
 
-#: picture.slint:1253
+#: picture.slint:1254
 #, x-machine
 msgid "Picture processing failed"
 msgstr "映像の処理に失敗しました"
 
-#: picture.slint:1254
+#: picture.slint:1255
 #, x-machine
 msgid "Display unavailable"
 msgstr "表示を使用できません"
 
-#: picture.slint:1256
+#: picture.slint:1257
 #, x-machine
 msgid "Render options unavailable"
 msgstr "レンダリングオプションを使用できません"
 
-#: picture.slint:1257
+#: picture.slint:1258
 #, x-machine
 msgid "Render settings failed"
 msgstr "レンダリングの設定に失敗しました"
 
-#: picture.slint:1261
+#: picture.slint:1260
+#, x-machine
+msgid "Picture effects unavailable"
+msgstr "映像エフェクトを使用できません"
+
+#: picture.slint:1263
 #, x-machine
 msgid "Another plugin controls the display"
 msgstr "別のプラグインが表示を制御しています"
 
-#: picture.slint:1262
+#: picture.slint:1264
 #, x-machine
 msgid "Another plugin controls the render options"
 msgstr "別のプラグインがレンダリングオプションを制御しています"
 
-#: picture.slint:1270
+#: picture.slint:1272
 #, x-machine
 msgid "{} with bars"
 msgstr "{}（黒帯付き）"
 
-#: picture.slint:1274
+#: picture.slint:1276
 #, x-machine
 msgid "Advanced"
 msgstr "詳細"
 
-#: picture.slint:1275
+#: picture.slint:1277
 #, x-machine
 msgid "{n} shader"
 msgid_plural "{n} shaders"
 msgstr[0] "シェーダ {n} 個"
 
 #. the closed Advanced row's summary: {0} the deinterlace mode, {1} the HDR tone mapping, {2} "3 shaders".
-#: picture.slint:1277
+#: picture.slint:1279
 #, x-machine
 msgid "Deinterlace {0} · HDR {1} · {2}"
 msgstr "インターレース解除 {0} · HDR {1} · {2}"
 
-#: picture.slint:1281
+#: picture.slint:1283
 #, x-machine
 msgid "Restart to apply · GPU from the next start"
 msgstr "再起動で適用 · 次回の起動から GPU"
 
-#: picture.slint:1282
+#: picture.slint:1284
 #, x-machine
 msgid "Restart to apply · software rendering from the next start"
 msgstr "再起動で適用 · 次回の起動からソフトウェアレンダリング"
 
-#: picture.slint:1283
+#: picture.slint:1285
 #, x-machine
 msgid "On the GPU · {}"
 msgstr "GPU で描画中 · {}"
 
-#: picture.slint:1283
+#: picture.slint:1285
 #, x-machine
 msgid "On the GPU"
 msgstr "GPU で描画中"
 
-#: picture.slint:1284
+#: picture.slint:1286
 #, x-machine
 msgid "Software rendering · {}"
 msgstr "ソフトウェアレンダリング · {}"
 
-#: picture.slint:1285
+#: picture.slint:1287
 #, x-machine
 msgid "Software rendering · turn on, then restart"
 msgstr "ソフトウェアレンダリング · オンにしてから再起動"
 
 #. {0} and {1} are the video's height and the shown height in pixels (1080, 2160), {2} the GPU's name.
-#: picture.slint:1294
+#: picture.slint:1296
 #, x-machine
 msgid "Upscaling {0}p → {1}p on {2}"
 msgstr "アップスケーリング中 {0}p → {1}p（{2}）"
 
-#: picture.slint:1295
+#: picture.slint:1297
 #, x-machine
 msgid "Upscaling {0}p → {1}p"
 msgstr "アップスケーリング中 {0}p → {1}p"
 
-#: picture.slint:1296
+#: picture.slint:1298
 #, x-machine
 msgid "Upscaling on the GPU"
 msgstr "GPU でアップスケーリング中"
 
-#: picture.slint:1297
+#: picture.slint:1299
 #, x-machine
 msgid "On · upscales video shown larger than its size"
 msgstr "オン · 元のサイズより大きく表示される動画をアップスケール"
 
-#: picture.slint:1298
+#: picture.slint:1300
 #, x-machine
 msgid "On · this video is not shown larger than its size"
 msgstr "オン · この動画は元のサイズより大きく表示されていません"
 
-#: picture.slint:1302
+#: picture.slint:1304
 #, x-machine
 msgid "Waiting · reset picture adjustments"
 msgstr "待機中 · 映像の調整をリセット"
 
-#: picture.slint:1303
+#: picture.slint:1305
 #, x-machine
 msgid "Waiting · set Deinterlace to Auto"
 msgstr "待機中 · インターレース解除を自動に"
 
-#: picture.slint:1304
+#: picture.slint:1306
 #, x-machine
 msgid "Waiting · turn off picture effects"
 msgstr "待機中 · 映像エフェクトをオフに"
 
-#: picture.slint:1306
+#: picture.slint:1308
 #, x-machine
 msgid "Waiting · frames copied to memory"
 msgstr "待機中 · フレームをメモリにコピー"
 
-#: picture.slint:1307
+#: picture.slint:1309
 #, x-machine
 msgid "Waiting · hardware decoding is off"
 msgstr "待機中 · ハードウェアデコード無効"
 
-#: picture.slint:1308
+#: picture.slint:1310
 #, x-machine
 msgid "Waiting · video decoded in software"
 msgstr "待機中 · ソフトウェアでデコード中"
 
-#: picture.slint:1309
+#: picture.slint:1311
 #, x-machine
 msgid "Waiting · another hardware decoder"
 msgstr "待機中 · 別のデコーダーを使用中"
 
-#: picture.slint:1310
+#: picture.slint:1312
 #, x-machine
 msgid "Waiting · {}"
 msgstr "待機中 · {}"
 
-#: picture.slint:1311
+#: picture.slint:1313
 #, x-machine
 msgid "Needs GPU rendering (software rendering now)"
 msgstr "GPU レンダリングが必要（現在はソフトウェアレンダリング）"
 
-#: picture.slint:1313
+#: picture.slint:1315
 #, x-machine
 msgid "Not available on this GPU · {}"
 msgstr "この GPU では使用不可 · {}"
 
-#: picture.slint:1315
+#: picture.slint:1317
 #, x-machine
 msgid "Off · sharpens video shown larger than its size"
 msgstr "オフ · 拡大表示される動画を鮮明にします"
 
-#: picture.slint:1318
+#: picture.slint:1320
 #, x-machine
 msgid "Frame Doubling or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale."
 msgstr "フレーム倍増・ジオメトリ（反転、回転、クロップ/引き伸ばし）がデフォルトでないとき、フレームはメモリで処理されますが、アップスケーリングにはフレームが GPU 上にある必要があります。これらをリセット（すべてリセット）するとアップスケーリングできます。"
 
-#: picture.slint:1319
+#: picture.slint:1321
 #, x-machine
 msgid "Deinterlace Always filters every frame in memory, but upscaling needs the frames on the GPU. Auto still deinterlaces interlaced video and lets it upscale."
 msgstr "インターレース解除が「常に使用」のとき、すべてのフレームはメモリで処理されますが、アップスケーリングにはフレームが GPU 上にある必要があります。「自動」でもインターレース映像は解除され、アップスケーリングもできます。"
 
-#: picture.slint:1320
+#: picture.slint:1322
 #, x-machine
 msgid "Deinterlace Always and Frame Doubling or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale."
 msgstr "インターレース解除が「常に使用」で、フレーム倍増・ジオメトリもデフォルトでないとき、フレームはメモリで処理されますが、アップスケーリングにはフレームが GPU 上にある必要があります。映像エフェクトをオフにする（またはすべてリセットしてインターレース解除を「自動」にする）とアップスケーリングできます。"
 
-#: picture.slint:1322
+#: picture.slint:1324
 #, x-machine
 msgid "The video is decoded on the GPU, but its frames are copied to memory, and upscaling needs them on the GPU."
 msgstr "動画は GPU でデコードされていますが、フレームがメモリにコピーされており、アップスケーリングにはフレームが GPU 上にある必要があります。"
 
-#: picture.slint:1323
+#: picture.slint:1325
 #, x-machine
 msgid "Hardware decoding is off, and upscaling needs the video decoded on the GPU."
 msgstr "ハードウェアデコードがオフで、アップスケーリングには GPU でのデコードが必要です。"
 
-#: picture.slint:1324
+#: picture.slint:1326
 #, x-machine
 msgid "This video is decoded in software (for example a format the GPU does not decode), but upscaling needs it decoded on the GPU. Videos the GPU decodes are upscaled."
 msgstr "この動画はソフトウェアでデコードされています（GPU がデコードできない形式など）が、アップスケーリングには GPU でのデコードが必要です。GPU がデコードする動画はアップスケーリングされます。"
 
-#: picture.slint:1325
+#: picture.slint:1327
 #, x-machine
 msgid "This video is decoded with another hardware decoder, and upscaling needs it decoded on the GPU that renders it."
 msgstr "この動画は別のハードウェアデコーダーでデコードされており、アップスケーリングには描画する GPU でのデコードが必要です。"
 
-#: picture.slint:1365
+#: picture.slint:1367
 #, x-machine
 msgid "Rendering"
 msgstr "レンダリング"
 
-#: picture.slint:1380
+#: picture.slint:1382
 #, x-machine
 msgid "Restart Vestra Player to apply"
 msgstr "適用するには Vestra Player を再起動してください"
 
-#: picture.slint:1381
+#: picture.slint:1383
 #, x-machine
 msgid "Draw the video on the GPU from the next start"
 msgstr "次回の起動から映像を GPU で描画します"
 
-#: picture.slint:1398
+#: picture.slint:1400
 #, x-machine
 msgid "Restart"
 msgstr "再起動"
 
-#: picture.slint:1418
+#: picture.slint:1420
 #, x-machine
 msgid "NVIDIA RTX Video Super Resolution: sharpens video shown larger than its size. Needs GPU rendering on an NVIDIA RTX GPU, and Super Resolution turned on in the NVIDIA app (System ▸ Video ▸ RTX Video Enhancement)."
 msgstr "NVIDIA RTX Video Super Resolution: 拡大表示される動画を鮮明にします。NVIDIA RTX GPU での GPU レンダリングと、NVIDIA アプリで Super Resolution をオンにすることが必要です（システム ▸ ビデオ ▸ RTX ビデオ強化）。"
 
-#: picture.slint:1431
+#: picture.slint:1433
 #, x-machine
 msgid "NVIDIA RTX Video Super Resolution"
 msgstr "NVIDIA RTX Video Super Resolution"
 
-#: picture.slint:1442
+#: picture.slint:1444
 #, x-machine
 msgid "Colour"
 msgstr "色"
 
-#: picture.slint:1446
+#: picture.slint:1448
 #, x-machine
 msgid "Original"
 msgstr "オリジナル"
 
-#: picture.slint:1447
+#: picture.slint:1449
 #, x-machine
 msgid "Vivid"
 msgstr "鮮やか"
 
-#: picture.slint:1448
+#: picture.slint:1450
 #, x-machine
 msgid "Cinema"
 msgstr "シネマ"
 
-#: picture.slint:1449
+#: picture.slint:1451
 #, x-machine
 msgid "Soft"
 msgstr "ソフト"
 
-#: picture.slint:1455
+#: picture.slint:1457
 #, x-machine
 msgid "Brightness"
 msgstr "明るさ"
 
-#: picture.slint:1464
+#: picture.slint:1466
 #, x-machine
 msgid "Contrast"
 msgstr "コントラスト"
 
-#: picture.slint:1473
+#: picture.slint:1475
 #, x-machine
 msgid "Saturation"
 msgstr "彩度"
 
-#: picture.slint:1482
+#: picture.slint:1484
 #, x-machine
 msgid "Hue"
 msgstr "色相"
 
-#: picture.slint:1491
+#: picture.slint:1493
 #, x-machine
 msgid "Gamma"
 msgstr "ガンマ"
 
-#: picture.slint:1504
+#: picture.slint:1506
 #, x-machine
 msgid "Effects"
 msgstr "エフェクト"
 
-#: picture.slint:1510 picture.slint:1511 picture.slint:1583 picture.slint:1584
+#: picture.slint:1512 picture.slint:1513 picture.slint:1585 picture.slint:1586
 #, x-machine
 msgid "Sharpen"
 msgstr "シャープ"
 
-#: picture.slint:1520 picture.slint:1592
+#: picture.slint:1522 picture.slint:1594
 #, x-machine
 msgid "Edges"
 msgstr "エッジ"
 
-#: picture.slint:1521 picture.slint:1593
+#: picture.slint:1523 picture.slint:1595
 #, x-machine
 msgid "Sharpens edges by their local contrast (AMD FidelityFX CAS)"
 msgstr "局所コントラストに応じてエッジをシャープにします (AMD FidelityFX CAS)"
 
-#: picture.slint:1530 picture.slint:1601
+#: picture.slint:1532 picture.slint:1603
 #, x-machine
 msgid "Blur"
 msgstr "ぼかし"
 
-#: picture.slint:1531 picture.slint:1602
+#: picture.slint:1533 picture.slint:1604
 #, x-machine
 msgid "Gaussian Blur"
 msgstr "ガウスぼかし"
 
-#: picture.slint:1540 picture.slint:1541 picture.slint:1610 picture.slint:1611
+#: picture.slint:1542 picture.slint:1543 picture.slint:1612 picture.slint:1613
 #, x-machine
 msgid "Deband"
 msgstr "バンディング除去"
 
-#: picture.slint:1550 picture.slint:1551 picture.slint:1625 picture.slint:1632
+#: picture.slint:1552 picture.slint:1553 picture.slint:1627 picture.slint:1634
 #, x-machine
 msgid "Denoise"
 msgstr "ノイズ除去"
 
-#: picture.slint:1560
+#: picture.slint:1562
 #, x-machine
 msgid "Doubling"
 msgstr "倍増"
 
-#: picture.slint:1561
+#: picture.slint:1563
 #, x-machine
 msgid "Rate already high enough"
 msgstr "フレームレートは十分に高いです"
 
-#: picture.slint:1562
+#: picture.slint:1564
 #, x-machine
 msgid "Doubles the frame rate (up to 60), blending each in-between frame from its neighbours"
 msgstr "フレームレートを 2 倍（最大 60）にし、中間フレームを前後のフレームから合成します"
 
-#: picture.slint:1570
+#: picture.slint:1572
 #, x-machine
 msgid "Interpolate"
 msgstr "補間"
 
-#: picture.slint:1571
+#: picture.slint:1573
 #, x-machine
 msgid "GPU interpolation to the display refresh rate; excludes frame doubling"
 msgstr "ディスプレイのリフレッシュレートに合わせた GPU 補間。フレーム倍増とは併用できません"
 
-#: picture.slint:1635
+#: picture.slint:1637
 #, x-machine
 msgid "Light"
 msgstr "弱"
 
-#: picture.slint:1640
+#: picture.slint:1642
 #, x-machine
 msgid "Strong"
 msgstr "強"
 
-#: picture.slint:1653
+#: picture.slint:1655
 #, x-machine
 msgid "Geometry"
 msgstr "ジオメトリ"
 
-#: picture.slint:1659
+#: picture.slint:1661
 #, x-machine
 msgid "Rotate Left"
 msgstr "左に回転"
 
-#: picture.slint:1664
+#: picture.slint:1666
 #, x-machine
 msgid "Rotate Right"
 msgstr "右に回転"
 
-#: picture.slint:1694
+#: picture.slint:1696
 #, x-machine
 msgid "Leave Crop Mode"
 msgstr "切り抜きモードを終了"
 
-#: picture.slint:1694
+#: picture.slint:1696
 #, x-machine
 msgid "Crop: pick a ratio, then drag the box"
 msgstr "切り抜き：比率を選び、枠をドラッグ"
 
-#: picture.slint:1704
+#: picture.slint:1706
 #, x-machine
 msgid "Reset Framing"
 msgstr "フレーミングをリセット"
 
-#: picture.slint:1712
+#: picture.slint:1714
 #, x-machine
 msgid "Zoom {}%"
 msgstr "ズーム {}%"
 
 #. {0} and {1} are the picture's offset in percent, across and down (+3, -2).
-#: picture.slint:1717
+#: picture.slint:1719
 #, x-machine
 msgid "Offset {0}, {1}"
 msgstr "オフセット {0}, {1}"
 
-#: picture.slint:1719
+#: picture.slint:1721
 #, x-machine
 msgid "Crop {}"
 msgstr "切り抜き {}"
 
 #. the crop box's position in percent, across and down (50 = centred).
-#: picture.slint:1724
+#: picture.slint:1726
 #, x-machine
 msgid "at {0}%, {1}%"
 msgstr "位置 {0}%, {1}%"
 
-#: picture.slint:1735
+#: picture.slint:1737
 #, x-machine
 msgid "Crop to a ratio; drag the box in the editor to choose the part kept"
 msgstr "比率で切り抜き。エディターで枠をドラッグして残す部分を選択"
 
-#: picture.slint:1753
+#: picture.slint:1755
 #, x-machine
 msgid "Stretch to the ratio: add bars instead of cutting the picture"
 msgstr "比率に合わせる：画面を切らずに黒帯を追加"
 
-#: picture.slint:1757
+#: picture.slint:1759
 #, x-machine
 msgid "Add bars instead of cutting"
 msgstr "切らずに黒帯を追加"
 
-#: picture.slint:1771
+#: picture.slint:1773
 #, x-machine
 msgid "Aspect ratio"
 msgstr "アスペクト比"
 
-#: picture.slint:1793
+#: picture.slint:1795
 #, x-machine
 msgid "Fit"
 msgstr "フィット"
 
-#: picture.slint:1798
+#: picture.slint:1800
 #, x-machine
 msgid "Keep"
 msgstr "保持"
 
-#: picture.slint:1799
+#: picture.slint:1801
 #, x-machine
 msgid "Stretch"
 msgstr "ストレッチ"
 
-#: picture.slint:1800
+#: picture.slint:1802
 #, x-machine
 msgid "Fill"
 msgstr "全体"
 
-#: picture.slint:1879
+#: picture.slint:1881
 #, x-machine
 msgid "Double rate"
 msgstr "倍レート"
 
-#: picture.slint:1887
+#: picture.slint:1889
 #, x-machine
 msgid "HDR"
 msgstr "HDR"
 
-#: picture.slint:1889
+#: picture.slint:1891
 #, x-machine
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays · Not an HDR source"
 msgstr "SDR ディスプレイでの HDR ソース（PQ / HLG）のトーンマッピング · HDR ソースではありません"
 
-#: picture.slint:1890
+#: picture.slint:1892
 #, x-machine
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays"
 msgstr "SDR ディスプレイでの HDR ソース（PQ / HLG）のトーンマッピング"
 
-#: picture.slint:1908
+#: picture.slint:1910
 #, x-machine
 msgid "Target brightness"
 msgstr "目標の明るさ"
 
-#: picture.slint:1925
+#: picture.slint:1927
 #, x-machine
 msgid "{} nits"
 msgstr "{} nit"
 
-#: picture.slint:1943
+#: picture.slint:1945
 #, x-machine
 msgid "Peak detection"
 msgstr "ピーク検出"
 
-#: picture.slint:1952
+#: picture.slint:1954
 #, x-machine
 msgid "Shaders"
 msgstr "シェーダ"
 
-#: picture.slint:1953
+#: picture.slint:1955
 #, x-machine
 msgid "mpv user shaders (.glsl), run in list order"
 msgstr "mpv ユーザーシェーダ（.glsl）。一覧の順に実行されます"
 
-#: picture.slint:1964
+#: picture.slint:1966
 #, x-machine
 msgid "List…"
 msgstr "一覧…"
 
-#: picture.slint:1994
+#: picture.slint:1996
 #, x-machine
 msgid "Retry"
 msgstr "再試行"
 
-#: picture.slint:2010 picture.slint:2014
+#: picture.slint:2012 picture.slint:2016
 #, x-machine
 msgid "Enable picture effects"
 msgstr "映像エフェクトを有効にする"
 
-#: picture.slint:2023
+#: picture.slint:2025
 #, x-machine
 msgid "Colour, effects and geometry back to their defaults; the Advanced settings stay"
 msgstr "色・エフェクト・ジオメトリをデフォルトに戻します。詳細設定はそのままです"
 
-#: picture.slint:2028
+#: picture.slint:2030
 #, x-machine
 msgid "Reset All"
 msgstr "すべてリセット"

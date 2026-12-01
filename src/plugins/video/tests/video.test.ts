@@ -2663,7 +2663,7 @@ test("GPU colour model: mpv's equalizer close to the lavfi eq / hue nodes (contr
     hue: 0,
   });
   assert.deepEqual(colourOptions({ ...defaults, contrast: 100 }), { brightness: -50, contrast: 100, saturation: -50, gamma: 0, hue: 0 }, "k = 2");
-  assert.deepEqual(colourOptions({ ...defaults, contrast: -100 }), { brightness: 25, contrast: -50, saturation: 100, gamma: 0, hue: 0 }, "k = 0.5");
+  assert.deepEqual(colourOptions({ ...defaults, contrast: -100 }), { brightness: 25, contrast: -50, saturation: 50, gamma: 0, hue: 0 }, "k = 0.5: the chroma compensation stops at 1.5");
   // Saturation divided by k, clamped to mpv's range.
   assert.equal(colourOptions({ ...defaults, contrast: -100, saturation: 100 }).saturation, 100);
   assert.equal(colourOptions({ ...defaults, contrast: 100, saturation: -100 }).saturation, -100);
@@ -2676,6 +2676,21 @@ test("GPU colour model: mpv's equalizer close to the lavfi eq / hue nodes (contr
   assert.equal(colourOptions({ ...defaults, hue: 10 }).hue, -10);
   assert.equal(colourOptions({ ...defaults, hue: -100 }).hue, 100);
   assert.ok(Object.values(colourOptions({ ...defaults, hue: 0 })).every((n) => !Object.is(n, -0)), "no -0");
+});
+
+test("GPU colour model: with negative contrast the saturation slider responds over its whole range (no dead zone at mpv's top)", () => {
+  for (const contrast of [-100, -60, -30, -10, 0, 10, 50, 100]) {
+    let previous = -Infinity;
+    for (let saturation = -100; saturation <= 100; saturation += 5) {
+      const value = colourOptions({ ...defaults, contrast, saturation }).saturation as number;
+      assert.ok(value >= -100 && value <= 100, `${contrast}/${saturation}: ${value} in mpv's range`);
+      assert.ok(value > previous, `contrast ${contrast}: saturation ${saturation} still changes the picture (${previous} → ${value})`);
+      previous = value;
+    }
+  }
+  // Below the cap the chroma is fully compensated (s/k), as before.
+  const k = 2 ** -0.3;
+  assert.equal(colourOptions({ ...defaults, contrast: -30, saturation: -50 }).saturation, Math.round((0.5 / k - 1) * 10000) / 100);
 });
 
 test("GPU effects model: mpv options per effect and level; neutral when off", () => {
@@ -2781,7 +2796,7 @@ test("GPU rendering: the colours are mpv's equalizer, not a filter; the chain ke
   await host.press("O");
   await host.settle();
   await until(host, () => host.mpv.properties.get("hue") === -1, "the hue key, coalesced");
-  assert.deepEqual(props(host), { brightness: -50, contrast: 100, saturation: -50, gamma: 0, hue: -1, sharpen: 0, deband: false });
+  assert.deepEqual(props(host), { ...NEUTRAL_MPV, brightness: -50, contrast: 100, saturation: -50, hue: -1 });
   assert.deepEqual(kinds(host), ["deinterlace"], "no eq or hue node: zero-copy decoding stays");
   // Q: the equalizer back to neutral.
   await host.press("Q");
@@ -2999,4 +3014,128 @@ test("third-party shaders: every file in shaders/cas and shaders/nlmeans has a r
   assert.ok(existsSync(pluginFile("shaders/cas/LICENSE")));
   assert.match(readFileSync(pluginFile("shaders/nlmeans/COPYING.LESSER"), "utf8"), /GNU LESSER GENERAL PUBLIC LICENSE\s+Version 2\.1/);
   for (const path of Object.values(SHADER_FILES)) assert.ok(existsSync(pluginFile(path)), path);
+});
+
+test("GPU rendering at start: saved colours and effects never pass through the filter chain; each mpv option is written once", async () => {
+  await withData(async (data) => {
+    const saved = { version: 1, picture: { brightness: 10, hue: 20, contrast: 5 }, effects: { gpu: { ...defaultGpuEffects(), sharpen: { on: true, strength: 40 }, deband: { on: true, strength: 100 }, edges: { on: true, strength: 50 } } } };
+    await writeFile(join(data, "settings.json"), JSON.stringify(saved));
+    const host = new TestHost();
+    for (const [name, value] of Object.entries(NEUTRAL_MPV)) host.mpv.properties.set(name, value); // mpv's own values
+    host.openElsewhere("/movie.mp4");
+    const { stop } = await start(host, data);
+    await host.command("video.picture").run();
+    await host.settle();
+    await until(host, () => host.mpv.properties.get("sharpen") === 0.4, "the saved values applied");
+    for (const sent of host.sent("processing.replace"))
+      assert.deepEqual((sent.nodes as Node[]).filter((n) => n.kind === "eq" || n.kind === "hue"), [], "no colour node, not even for a moment");
+    assert.deepEqual(kinds(host), ["deinterlace"]);
+    const names = host.sent("mpv.set").map((p) => p.name as string);
+    assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), [], "no option written twice (no neutral flash)");
+    assert.deepEqual(names.sort(), ["brightness", "contrast", "deband", "deband-iterations", "deband-range", "deband-threshold", "hue", "saturation", "sharpen"]);
+    assert.equal(host.mpv.properties.get("hue"), -20);
+    assert.deepEqual(effectList(host), ["edges-2.glsl"]);
+    await stop();
+  });
+});
+
+test("software rendering at start: the saved colours go to the chain once, without a GPU detour", async () => {
+  await withData(async (data) => {
+    await writeFile(join(data, "settings.json"), JSON.stringify({ version: 1, picture: { brightness: 10 } }));
+    const host = softwareHost();
+    for (const [name, value] of Object.entries(NEUTRAL_MPV)) host.mpv.properties.set(name, value);
+    host.openElsewhere("/movie.mp4");
+    const { stop } = await start(host, data);
+    await host.settle();
+    assert.deepEqual(chain(host), [autoDeinterlace, { ...neutralEq, brightness: 0.1 }]);
+    assert.ok(host.sent("processing.replace").every((p) => (p.nodes as Node[]).some((n) => n.kind === "eq")), "every chain sent has the colour");
+    assert.deepEqual(host.sent("mpv.set"), [], "mpv's values are already neutral");
+    await stop();
+  });
+});
+
+test("GPU effects: Deband's tuning goes back to mpv's defaults with Deband and with the master switch", async () => {
+  const { host, window, stop } = await playing();
+  await host.settle();
+  window.emit("toggle", "deband", true);
+  window.emit("commit", "deband", 100);
+  await host.settle();
+  assert.deepEqual([host.mpv.properties.get("deband-iterations"), host.mpv.properties.get("deband-threshold"), host.mpv.properties.get("deband-range")], [4, 80, 24]);
+  window.emit("toggle-effect", false);
+  await host.settle();
+  assert.deepEqual([host.mpv.properties.get("deband"), host.mpv.properties.get("deband-iterations"), host.mpv.properties.get("deband-threshold"), host.mpv.properties.get("deband-range")], [false, 1, 48, 16]);
+  window.emit("toggle-effect", true);
+  await host.settle();
+  assert.equal(host.mpv.properties.get("deband-iterations"), 4);
+  window.emit("toggle", "deband", false);
+  await host.settle();
+  assert.deepEqual([host.mpv.properties.get("deband"), host.mpv.properties.get("deband-iterations"), host.mpv.properties.get("deband-threshold"), host.mpv.properties.get("deband-range")], [false, 1, 48, 16]);
+  await stop();
+});
+
+test("GPU effects: a refused list (limit) shows in the status line with the player's message; Retry and the next change send it again", async () => {
+  const { host, window, stop } = await playing();
+  await host.settle();
+  host.videoShaders.others = 16; // other plugins hold every slot
+  window.emit("toggle", "edges", true);
+  await host.settle();
+  assert.equal(window.props.status, "effects");
+  assert.equal(window.props.failed, true);
+  assert.match(window.props.detail as string, /at most 16 shaders/);
+  assert.deepEqual(host.osd, [], "the status line says it, not the screen");
+  const sent = host.sent("video.shaders.set").length;
+  window.emit("retry");
+  await host.settle();
+  assert.equal(host.sent("video.shaders.set").length, sent + 1, "Retry sends it again");
+  assert.equal(window.props.status, "effects", "still refused");
+  host.videoShaders.others = 0;
+  window.emit("commit", "edges", 100);
+  await host.settle();
+  assert.deepEqual(effectList(host), ["edges-4.glsl"]);
+  assert.equal(window.props.failed, false);
+  await stop();
+});
+
+test("GPU effects: after an abnormal end (previous-crash) the refusal shows in the status line, without an on-screen line of the plugin's own; no retry loop", async () => {
+  const host = new TestHost();
+  host.previousCrash = "plugin shaders are off for this start";
+  host.openElsewhere("/movie.mp4");
+  const { stop } = await start(host);
+  await host.command("video.picture").run();
+  const window = host.mounted();
+  await host.settle();
+  window.emit("toggle", "denoise", true);
+  await host.settle();
+  assert.equal(window.props.status, "effects");
+  assert.equal(window.props.detail, "plugin shaders are off for this start");
+  assert.deepEqual(host.osd, []);
+  const sent = host.sent("video.shaders.set").length;
+  await new Promise((done) => setTimeout(done, 300));
+  await host.settle();
+  assert.equal(host.sent("video.shaders.set").length, sent, "not sent again by itself");
+  host.previousCrash = null;
+  window.emit("retry");
+  await host.settle();
+  assert.deepEqual(effectList(host), ["nlmeans_light.glsl"]);
+  assert.equal(window.props.failed, false);
+  await stop();
+});
+
+test("GPU effects: a level file that cannot be written shows in the status line (not only in the log)", async () => {
+  await withData(async (data) => {
+    await writeFile(join(data, "effects"), "a file where the folder should be");
+    const { host, window, stop } = await playing(data);
+    await host.settle();
+    window.emit("toggle", "blur", true);
+    await host.settle();
+    assert.equal(window.props.status, "effects");
+    assert.match(window.props.detail as string, /^blur: /);
+    assert.deepEqual(effectList(host), []);
+    await rm(join(data, "effects"));
+    window.emit("retry");
+    await host.settle();
+    assert.deepEqual(effectList(host), ["blur-3.glsl"]);
+    assert.equal(window.props.failed, false);
+    await stop();
+  });
 });

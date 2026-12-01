@@ -138,7 +138,7 @@ const PACKAGE = import.meta.dirname;
  */
 const GPU_THROTTLE_MS = 250;
 /** The mpv options this plugin sets: read at start, then written only when they differ. */
-const MPV_TRACKED = [...Object.keys(NEUTRAL_MPV), "deband-iterations", "deband-threshold", "deband-range"];
+const MPV_TRACKED = Object.keys(NEUTRAL_MPV);
 /** mpv keeps its equalizer as 32-bit floats: 0.1 reads back as 0.10000000149. */
 const sameMpv = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-3 : a === b);
 
@@ -315,6 +315,9 @@ export default async function activate(plugin: Plugin) {
    * until the release commits; it is never added for that reason.
    */
   const apply = (dragging = false) => {
+    // Until the renderer is known nothing is sent: the colours would go to the chain (copy-back)
+    // under GPU rendering, or miss it under software rendering (`rendererSettled`).
+    if (!rendererKnown) return;
     sentBlend = blendRate();
     const nodes = enabled ? nodesFor(look, sentBlend, dragging && sentEq, !effectsOnGpu()) : [];
     const key = JSON.stringify(nodes);
@@ -357,6 +360,14 @@ export default async function activate(plugin: Plugin) {
   let lastSync = 0;
   let syncTimer: ReturnType<typeof setTimeout> | null = null;
   let lastOnGpu = false;
+  /**
+   * The renderer is known: the player's rendering state was read, or the render options or the
+   * effects handle answered (accepted on the GPU, or refused as software rendering). Before that
+   * neither the chain nor mpv's options are sent, so neither gets a value it would lose at once.
+   */
+  let rendererKnown = false;
+  /** Why a derived shader file could not be written (shown in the panel's failure line), or null. */
+  let effectsFileError: string | null = null;
   const log = (line: string) => console.log(`[${plugin.id}] ${line}`);
   /** Derived shader files written (or checked) in this run, by path. */
   const derived = new Set<string>();
@@ -364,6 +375,7 @@ export default async function activate(plugin: Plugin) {
   /** The effects handle's paths: the package's Denoise files and the derived Edges / Blur levels. */
   const effectPaths = (): string[] => {
     const paths: string[] = [];
+    effectsFileError = null;
     for (const shader of effectShaders(look.effects.gpu)) {
       if (!shader.derived) {
         paths.push(join(PACKAGE, shader.file));
@@ -386,7 +398,8 @@ export default async function activate(plugin: Plugin) {
         }
         paths.push(path);
       } catch (error) {
-        log(`effects: ${shader.effect} unavailable: ${error instanceof Error ? error.message : String(error)}`);
+        effectsFileError = `${shader.effect}: ${error instanceof Error ? error.message : String(error)}`;
+        log(`effects: ${effectsFileError}`);
       }
     }
     return paths;
@@ -396,7 +409,7 @@ export default async function activate(plugin: Plugin) {
     lastSync = Date.now();
     if (syncTimer !== null) clearTimeout(syncTimer);
     syncTimer = null;
-    if (stopped) return;
+    if (stopped || !rendererKnown) return;
     const on = enabled && effectsOnGpu();
     const changes: string[] = [];
     if (mpvKnown) {
@@ -431,9 +444,19 @@ export default async function activate(plugin: Plugin) {
   }
   /** The renderer became known or changed (GPU confirmed, or software rendering): colours move between mpv and the chain. */
   const effectsChanged = () => {
+    if (!rendererKnown) return;
     const onGpu = effectsOnGpu();
     if (onGpu === lastOnGpu) return;
     lastOnGpu = onGpu;
+    apply();
+    flushGpu();
+    plugin.update();
+  };
+  /** The renderer became known (once): the first chain and mpv values go out, for that renderer. */
+  const rendererSettled = () => {
+    if (rendererKnown) return;
+    rendererKnown = true;
+    lastOnGpu = effectsOnGpu();
     apply();
     flushGpu();
     plugin.update();
@@ -452,7 +475,7 @@ export default async function activate(plugin: Plugin) {
     flushGpu();
   });
   effectShadersHandle.onStatus((status) => {
-    if (status.state !== "failed") return;
+    if (status.state !== "failed") return plugin.update();
     const announce = shadersAnnounce;
     shadersAnnounce = false;
     if (status.error.code === "unsupported") {
@@ -460,14 +483,25 @@ export default async function activate(plugin: Plugin) {
       // removed the list; the colours go back to the chain.
       shadersRefused = true;
       shadersSent = "[]";
+      rendererSettled();
       effectsChanged();
-    } else if (status.error.code === "failed" && announce) {
-      log(`effects: ${status.error.message}`);
-      shown(plugin.osd.show("Shader failed to load"));
+    } else {
+      // A compile error (pushed later) or a refused list (`limit`, `missing`, `invalid`,
+      // `previous-crash`): the player keeps what it held, so the list is sent again with the next
+      // change or Retry. The panel's failure line says it with the player's message; the screen
+      // only for a compile error (`previous-crash` has the player's own line).
+      shadersSent = "";
+      log(`effects: shaders ${status.error.code}: ${status.error.message}`);
+      if (status.error.code === "failed" && announce) shown(plugin.osd.show("Shader failed to load"));
     }
     plugin.update();
   });
-  render.onStatus(() => effectsChanged());
+  render.onStatus((status) => {
+    // Accepted: the player draws on the GPU; refused as software rendering: it does not. A conflict
+    // (another plugin owns the render options) says nothing about the renderer.
+    if (status.state === "applied" || (status.state === "failed" && status.error.code === "unsupported")) rendererSettled();
+    effectsChanged();
+  });
   // Stutter reports: the decoder in use, as mpv reports it (zero-copy `d3d11va`, copy-back `d3d11va-copy`, `no`).
   let hwdec: unknown = undefined;
   plugin.mpv.observe("hwdec-current", (value) => {
@@ -593,7 +627,7 @@ export default async function activate(plugin: Plugin) {
       gpu: gpuView(),
       upscaling: upscalingView(),
       effectEnabled: enabled,
-      ...statusLine(filter.status, view.status, render.status, effectShadersHandle.status),
+      ...statusLine(filter.status, view.status, render.status, effectShadersHandle.status, effectsFileError),
       // Read here, so the caps follow every key change (`commands.keys`).
       keys: {
         brightnessdown: keyOf("video.brightness.down"),
@@ -772,7 +806,8 @@ export default async function activate(plugin: Plugin) {
     if (filter.status.state === "failed") filter.retry();
     if (view.status.state === "failed") showView();
     if (render.status.state === "failed" && gpuReady()) applyRender(true, true);
-    if (effectShadersHandle.status.state === "failed" && effectShadersHandle.status.error.code === "failed") flushGpu(true);
+    const shaders = effectShadersHandle.status;
+    if ((shaders.state === "failed" && shaders.error.code !== "unsupported") || effectsFileError !== null) flushGpu(true);
   });
 
   // ---------------------------------------------------------------- display layer (E11, E13)
@@ -1633,7 +1668,8 @@ export default async function activate(plugin: Plugin) {
   // next start; the switch only shows and changes it. A title cannot change in place, so the
   // command lives in a child scope rebuilt when it changes.
   rendering = await plugin.rendering.state().catch(() => null);
-  // The renderer is known now: the colours move to mpv's equalizer under GPU rendering.
+  // The renderer is known now (if nothing told it earlier): the first chain and mpv values go out.
+  rendererSettled();
   effectsChanged();
   let renderingMenu: Scope | null = null;
   let renderingTitle: string | null = null;
@@ -1993,7 +2029,7 @@ export default async function activate(plugin: Plugin) {
  * chain first, then the display layer, then the render options. Software rendering is not a failure
  * here: the GPU controls are greyed with the reason instead.
  */
-function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStatus, effects: FilterStatus) {
+function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStatus, effects: FilterStatus, effectsFile: string | null) {
   if (filter.state === "failed")
     return { failed: true, status: filter.error.code === "unsupported" ? "no-picture" : "filter", detail: filter.error.message, conflict: false };
   if (view.state === "failed") return { failed: true, status: "view", ...reason(view.error) };
@@ -2003,10 +2039,13 @@ function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStat
       status: shaderFailed(render.error) ? "shader" : render.error.code === "conflict" ? "render-conflict" : "render",
       ...reason(render.error),
     };
-  // An effect's shader (Edges, Blur, Denoise) did not compile: mpv's message in the tooltip.
-  // `unsupported` is software rendering (the effects are greyed); `previous-crash` the player says itself.
-  if (effects.state === "failed" && effects.error.code === "failed")
-    return { failed: true, status: "effects-shader", detail: effects.error.message, conflict: false };
+  // An effect's shader (Edges, Blur, Denoise) did not compile ("effects-shader"), or the player
+  // refused the list (`limit`, `missing`, `invalid`, `previous-crash`: "effects"), with the
+  // player's message in the tooltip; `unsupported` is software rendering (the effects are greyed).
+  if (effects.state === "failed" && effects.error.code !== "unsupported")
+    return { failed: true, status: effects.error.code === "failed" ? "effects-shader" : "effects", detail: effects.error.message, conflict: false };
+  // A level's file could not be written into the data directory.
+  if (effectsFile !== null) return { failed: true, status: "effects", detail: effectsFile, conflict: false };
   return { failed: false, status: "", detail: "", conflict: false };
 }
 

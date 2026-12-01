@@ -114,6 +114,10 @@ export const NEUTRAL_MPV: Readonly<MpvOptions> = {
   hue: 0,
   sharpen: 0,
   deband: false,
+  // Deband's tuning (video/out/gpu/video_shaders.c), back to mpv's defaults while Deband is off.
+  "deband-iterations": 1,
+  "deband-threshold": 48,
+  "deband-range": 16,
 };
 
 /**
@@ -124,7 +128,10 @@ export const NEUTRAL_MPV: Readonly<MpvOptions> = {
  *   picture (chroma too) by 1 + contrast/100 about black. So contrast = (k − 1)·100, the
  *   brightness gets +50·(1 − k) (the pivot back at mid-grey) and the saturation is divided by k
  *   (the chroma back to lavfi's), each clamped to mpv's −100…100.
- * - saturation: lavfi's factor s = 1 + slider/100; mpv's is 1 + saturation/100.
+ * - saturation: lavfi's factor s = 1 + slider/100; mpv's is 1 + saturation/100. With negative
+ *   contrast (k < 1) the full compensation s/k would pass mpv's top (factor 2) and leave the upper
+ *   saturation range without effect, so it stops before that: the neutral saturation gets
+ *   min(1/k, 1.5) and the range above it goes on linearly to 2, so the slider always responds.
  * - gamma: lavfi raises the luma to 1/2^(slider/100); mpv raises RGB to 1/8^(gamma/100), so
  *   gamma = slider/3.
  * - hue: lavfi turns (U, V) by slider·1.8°; mpv's equalizer turns them by −hue·1.8° (its matrix
@@ -134,11 +141,14 @@ export function colourOptions(p: Picture): MpvOptions {
   const slider = (n: number) => clamp(n, -100, 100);
   const k = 2 ** (slider(p.contrast) / 100);
   const s = 1 + slider(p.saturation) / 100;
+  // k ≥ 1: s/k stays within 0–2. k < 1: s/k up to the neutral saturation (capped), then linear to 2.
+  const neutral = Math.min(1 / k, 1.5);
+  const chroma = k >= 1 ? s / k : s <= 1 ? s * neutral : neutral + (s - 1) * (2 - neutral);
   const two = (n: number) => round(clamp(n, -100, 100), 2) + 0; // + 0: no -0
   return {
     brightness: two(slider(p.brightness) + 50 * (1 - k)),
     contrast: two((k - 1) * 100),
-    saturation: two((s / k - 1) * 100),
+    saturation: two((chroma - 1) * 100),
     gamma: two(slider(p.gamma) / 3),
     hue: two(-Math.round(slider(p.hue))),
   };
@@ -147,13 +157,13 @@ export function colourOptions(p: Picture): MpvOptions {
 /**
  * Every mpv option this plugin wants now. `on`: picture effects enabled and the effects run on
  * the GPU; otherwise every option at its neutral value (the values outlive the plugin, so they
- * are written back). Deband's three tuning options are only part of it while Deband is on (with
- * `deband` off they do nothing, so they are left as they are).
+ * are written back). Deband's three tuning options follow its level while it is on and go back to
+ * mpv's defaults with it.
  */
 export function mpvOptionsFor(look: Look, on: boolean): MpvOptions {
   if (!on) return { ...NEUTRAL_MPV };
   const g = look.effects.gpu;
-  const options: MpvOptions = { ...colourOptions(look.picture), sharpen: g.sharpen.on ? sharpenAmount(g.sharpen) : 0, deband: g.deband.on };
+  const options: MpvOptions = { ...NEUTRAL_MPV, ...colourOptions(look.picture), sharpen: g.sharpen.on ? sharpenAmount(g.sharpen) : 0, deband: g.deband.on };
   if (g.deband.on) {
     const level = DEBAND_LEVELS[debandLevel(g.deband)]!;
     options["deband-iterations"] = level.iterations;

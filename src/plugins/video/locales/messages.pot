@@ -4,11 +4,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: main.ts:184 main.ts:1219 main.ts:1578
+#: main.ts:184 main.ts:1255 main.ts:1614
 msgid "Picture"
 msgstr ""
 
-#: main.ts:242 main.ts:466 picture.slint:1255 picture.slint:1258
+#: main.ts:242 main.ts:495 picture.slint:1256 picture.slint:1259
 msgid "Shader failed to load"
 msgstr ""
 
@@ -20,770 +20,770 @@ msgstr ""
 msgid "Render options unavailable: {}"
 msgstr ""
 
-#: main.ts:789
+#: main.ts:824
 msgid "Display unavailable: another plugin controls the display"
 msgstr ""
 
-#: main.ts:791
+#: main.ts:826
 msgid "Display unavailable: {}"
 msgstr ""
 
-#: main.ts:801
+#: main.ts:836
 msgid "Aspect ratio: Default"
 msgstr ""
 
-#: main.ts:801
+#: main.ts:836
 msgid "Aspect ratio: {}"
 msgstr ""
 
-#: main.ts:801
+#: main.ts:836
 msgid "Aspect ratio: Custom - {}"
 msgstr ""
 
-#: main.ts:806 main.ts:1324 picture.slint:1794
+#: main.ts:841 main.ts:1360 picture.slint:1796
 msgid "Keep Aspect Ratio"
 msgstr ""
 
-#: main.ts:806 main.ts:1324 picture.slint:1794
+#: main.ts:841 main.ts:1360 picture.slint:1796
 msgid "Ignore Aspect Ratio"
 msgstr ""
 
-#: main.ts:806 picture.slint:1794
+#: main.ts:841 picture.slint:1796
 msgid "Fill Window"
 msgstr ""
 
-#: main.ts:812
+#: main.ts:847
 msgid "Framing: larger ({}%)"
 msgstr ""
 
-#: main.ts:812
+#: main.ts:847
 msgid "Framing: smaller ({}%)"
 msgstr ""
 
-#: main.ts:819
+#: main.ts:854
 msgid "Framing: move right ({}%, {}%)"
 msgstr ""
 
-#: main.ts:819
+#: main.ts:854
 msgid "Framing: move left ({}%, {}%)"
 msgstr ""
 
-#: main.ts:819
+#: main.ts:854
 msgid "Framing: move up ({}%, {}%)"
 msgstr ""
 
-#: main.ts:819
+#: main.ts:854
 msgid "Framing: move down ({}%, {}%)"
 msgstr ""
 
-#: main.ts:824
+#: main.ts:859
 msgid "Framing: centered"
 msgstr ""
 
-#: main.ts:824
+#: main.ts:859
 msgid "Framing: reset"
 msgstr ""
 
-#: main.ts:892
+#: main.ts:928
 msgid "Picture reset; image processing off"
 msgstr ""
 
-#: main.ts:892
+#: main.ts:928
 msgid "Picture reset"
 msgstr ""
 
-#: main.ts:908
+#: main.ts:944
 msgid "Picture panel reset"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Brightness -1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Brightness +1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Contrast -1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Contrast +1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Saturation -1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Saturation +1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Hue -1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Hue +1% ({}%)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Brightness -1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Brightness +1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Contrast -1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Contrast +1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Saturation -1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Saturation +1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Hue -1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:914
+#: main.ts:950
 msgid "Hue +1% ({}%) (picture effects off)"
 msgstr ""
 
-#: main.ts:920
+#: main.ts:956
 msgid "Flip vertically: on"
 msgstr ""
 
-#: main.ts:920
+#: main.ts:956
 msgid "Flip vertically: off"
 msgstr ""
 
-#: main.ts:921
+#: main.ts:957
 msgid "Flip horizontally: on"
 msgstr ""
 
-#: main.ts:921
+#: main.ts:957
 msgid "Flip horizontally: off"
 msgstr ""
 
-#: main.ts:926
+#: main.ts:962
 msgid "Rotation: none"
 msgstr ""
 
-#: main.ts:926
+#: main.ts:962
 msgid "Rotation: {}°"
 msgstr ""
 
-#: main.ts:931
+#: main.ts:967
 msgid "Deinterlace: auto"
 msgstr ""
 
-#: main.ts:931
+#: main.ts:967
 msgid "Deinterlace: always"
 msgstr ""
 
-#: main.ts:931
+#: main.ts:967
 msgid "Deinterlace: never"
 msgstr ""
 
-#: main.ts:936
+#: main.ts:972
 msgid "Deinterlace output: by frame"
 msgstr ""
 
-#: main.ts:936
+#: main.ts:972
 msgid "Deinterlace output: by field (double rate)"
 msgstr ""
 
-#: main.ts:943
+#: main.ts:979
 msgid "Crop/stretch: none"
 msgstr ""
 
-#: main.ts:943
+#: main.ts:979
 msgid "Crop/stretch: stretch to {}"
 msgstr ""
 
-#: main.ts:943
+#: main.ts:979
 msgid "Crop/stretch: crop to {}"
 msgstr ""
 
-#: main.ts:950
+#: main.ts:986
 msgid "Crop position ({}%, {}%)"
 msgstr ""
 
-#: main.ts:965
+#: main.ts:1001
 msgid "Frame doubling: off"
 msgstr ""
 
-#: main.ts:965
+#: main.ts:1001
 msgid "Frame doubling: on (motion interpolation turned off)"
 msgstr ""
 
-#: main.ts:965
+#: main.ts:1001
 msgid "Frame doubling: on"
 msgstr ""
 
-#: main.ts:965
+#: main.ts:1001
 msgid "Frame doubling: on (picture effects off)"
 msgstr ""
 
-#: main.ts:985
+#: main.ts:1021
 msgid "Motion interpolation: off"
 msgstr ""
 
-#: main.ts:985
+#: main.ts:1021
 msgid "Motion interpolation: on (frame doubling turned off)"
 msgstr ""
 
-#: main.ts:985
+#: main.ts:1021
 msgid "Motion interpolation: on"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: auto (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: off (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: BT.2390 (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: Hable (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: Mobius (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: Reinhard (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: clip (not an HDR source)"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: auto"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: off"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: BT.2390"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: Hable"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: Mobius"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: Reinhard"
 msgstr ""
 
-#: main.ts:993
+#: main.ts:1029
 msgid "HDR tone mapping: clip"
 msgstr ""
 
-#: main.ts:998
+#: main.ts:1034
 msgid "Dynamic peak detection: on"
 msgstr ""
 
-#: main.ts:998
+#: main.ts:1034
 msgid "Dynamic peak detection: off"
 msgstr ""
 
-#: main.ts:1006
+#: main.ts:1042
 msgid "Pixel shaders: off"
 msgstr ""
 
-#: main.ts:1007
+#: main.ts:1043
 msgid "Pixel shaders: no shaders"
 msgstr ""
 
-#: main.ts:1008
+#: main.ts:1044
 msgid "Pixel shaders: on ({})"
 msgstr ""
 
-#: main.ts:1081
+#: main.ts:1117
 msgid "Many frames dropped with field output, try frame output; many dropped with frame doubling, consider turning it off"
 msgstr ""
 
-#: main.ts:1081
+#: main.ts:1117
 msgid "Many frames dropped with field output, try frame output"
 msgstr ""
 
-#: main.ts:1081
+#: main.ts:1117
 msgid "Many frames dropped with frame doubling, consider turning it off"
 msgstr ""
 
-#: main.ts:1115 main.ts:1131
+#: main.ts:1151 main.ts:1167
 msgid "At most {} shaders"
 msgstr ""
 
-#: main.ts:1126
+#: main.ts:1162
 msgid "Add Shader (.glsl)"
 msgstr ""
 
-#: main.ts:1129
+#: main.ts:1165
 msgid "Only .glsl or .hook shader files can be added"
 msgstr ""
 
-#: main.ts:1136
+#: main.ts:1172
 msgid "Could not copy the shader: {}"
 msgstr ""
 
-#: main.ts:1145
+#: main.ts:1181
 msgid "Could not open the shader folder: {}"
 msgstr ""
 
 #. {} is a list of file names.
-#: main.ts:1154
+#: main.ts:1190
 msgid "Removed missing shaders: {}"
 msgstr ""
 
 #. {} is a list of file names.
-#: main.ts:1155
+#: main.ts:1191
 msgid "Shaders reloaded ({})"
 msgstr ""
 
-#: main.ts:1210
+#: main.ts:1246
 msgid "Pixel Shaders"
 msgstr ""
 
-#: main.ts:1211
+#: main.ts:1247
 msgid "HDR Tone Mapping"
 msgstr ""
 
-#: main.ts:1212 picture.slint:1857
+#: main.ts:1248 picture.slint:1859
 msgid "Deinterlace"
 msgstr ""
 
-#: main.ts:1213 picture.slint:1770
+#: main.ts:1249 picture.slint:1772
 msgid "Aspect"
 msgstr ""
 
-#: main.ts:1214
+#: main.ts:1250
 msgid "Crop/Stretch"
 msgstr ""
 
-#: main.ts:1215 main.ts:1488
+#: main.ts:1251 main.ts:1524
 msgid "Framing"
 msgstr ""
 
-#: main.ts:1216
+#: main.ts:1252
 msgid "Image Processing"
 msgstr ""
 
-#: main.ts:1217
+#: main.ts:1253
 msgid "Rotation"
 msgstr ""
 
-#: main.ts:1218
+#: main.ts:1254
 msgid "Reset"
 msgstr ""
 
-#: main.ts:1230
+#: main.ts:1266
 msgid "Use Shaders"
 msgstr ""
 
-#: main.ts:1237 main.ts:1243 main.ts:1254 main.ts:1265 main.ts:1276 main.ts:1540 main.ts:1946 ui/shaders.slint:131
+#: main.ts:1273 main.ts:1279 main.ts:1290 main.ts:1301 main.ts:1312 main.ts:1576 main.ts:1984 ui/shaders.slint:131
 msgid "Needs GPU rendering (currently software rendering)"
 msgstr ""
 
-#: main.ts:1241
+#: main.ts:1277
 msgid "Shader List…"
 msgstr ""
 
-#: main.ts:1242
+#: main.ts:1278
 msgid "Open Shader Folder"
 msgstr ""
 
-#: main.ts:1243
+#: main.ts:1279
 msgid "Reload Shaders"
 msgstr ""
 
-#: main.ts:1247 main.ts:1297 picture.slint:1272 picture.slint:1273
+#: main.ts:1283 main.ts:1333 picture.slint:1274 picture.slint:1275
 msgid "Auto"
 msgstr ""
 
-#: main.ts:1247 picture.slint:1273 picture.slint:1741
+#: main.ts:1283 picture.slint:1275 picture.slint:1743
 msgid "Off"
 msgstr ""
 
-#: main.ts:1247
+#: main.ts:1283
 msgid "BT.2390"
 msgstr ""
 
-#: main.ts:1247
+#: main.ts:1283
 msgid "Hable"
 msgstr ""
 
-#: main.ts:1247
+#: main.ts:1283
 msgid "Mobius"
 msgstr ""
 
-#: main.ts:1247
+#: main.ts:1283
 msgid "Reinhard"
 msgstr ""
 
-#: main.ts:1247 picture.slint:1273
+#: main.ts:1283 picture.slint:1275
 msgid "Clip"
 msgstr ""
 
-#: main.ts:1259 picture.slint:1939
+#: main.ts:1295 picture.slint:1941
 msgid "Dynamic Peak Detection"
 msgstr ""
 
-#: main.ts:1271
+#: main.ts:1307
 msgid "HDR Settings…"
 msgstr ""
 
-#: main.ts:1283 main.ts:1546
+#: main.ts:1319 main.ts:1582
 msgid "Cycle"
 msgstr ""
 
-#: main.ts:1297 picture.slint:1272
+#: main.ts:1333 picture.slint:1274
 msgid "Always"
 msgstr ""
 
-#: main.ts:1297 picture.slint:1272
+#: main.ts:1333 picture.slint:1274
 msgid "Never"
 msgstr ""
 
-#: main.ts:1309
+#: main.ts:1345
 msgid "By Frame"
 msgstr ""
 
-#: main.ts:1309 picture.slint:1875
+#: main.ts:1345 picture.slint:1877
 msgid "By Field (Double Rate)"
 msgstr ""
 
-#: main.ts:1316 picture.slint:1874
+#: main.ts:1352 picture.slint:1876
 msgid "Auto outputs by field (double rate); this setting applies to Always"
 msgstr ""
 
-#: main.ts:1324
+#: main.ts:1360
 msgid "Fill Window (Crop Excess)"
 msgstr ""
 
-#: main.ts:1335
+#: main.ts:1371
 msgid "Cycle Aspect Ratio"
 msgstr ""
 
-#: main.ts:1345 picture.slint:1264 picture.slint:1265
+#: main.ts:1381 picture.slint:1266 picture.slint:1267
 msgid "Default (Source)"
 msgstr ""
 
-#: main.ts:1392 picture.slint:1265
+#: main.ts:1428 picture.slint:1267
 msgid "Custom ({})"
 msgstr ""
 
-#: main.ts:1393
+#: main.ts:1429
 msgid "Custom (x:y)"
 msgstr ""
 
-#: main.ts:1393
+#: main.ts:1429
 msgid "Enter one with Custom Aspect Ratio… first"
 msgstr ""
 
-#: main.ts:1396 picture.slint:1787
+#: main.ts:1432 picture.slint:1789
 msgid "Custom Aspect Ratio…"
 msgstr ""
 
-#: main.ts:1408
+#: main.ts:1444
 msgid "None"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Stretch to 4:3"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Stretch to 16:9"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Stretch to 16:10"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Stretch to 1.85:1"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Stretch to 2.35:1"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Crop to 4:3"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Crop to 16:9"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Crop to 16:10"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Crop to 1.85:1"
 msgstr ""
 
-#: main.ts:1421
+#: main.ts:1457
 msgid "Crop to 2.35:1"
 msgstr ""
 
-#: main.ts:1441
+#: main.ts:1477
 msgid "Move Left"
 msgstr ""
 
-#: main.ts:1441
+#: main.ts:1477
 msgid "Move Right"
 msgstr ""
 
-#: main.ts:1441 ui/shaders.slint:91 ui/shaders.slint:114
+#: main.ts:1477 ui/shaders.slint:91 ui/shaders.slint:114
 msgid "Move Up"
 msgstr ""
 
-#: main.ts:1441 ui/shaders.slint:91 ui/shaders.slint:115
+#: main.ts:1477 ui/shaders.slint:91 ui/shaders.slint:115
 msgid "Move Down"
 msgstr ""
 
-#: main.ts:1453
+#: main.ts:1489
 msgid "Crop Position"
 msgstr ""
 
-#: main.ts:1476
+#: main.ts:1512
 msgid "Zoom In"
 msgstr ""
 
-#: main.ts:1476
+#: main.ts:1512
 msgid "Zoom Out"
 msgstr ""
 
-#: main.ts:1476
+#: main.ts:1512
 msgid "Pan →"
 msgstr ""
 
-#: main.ts:1476
+#: main.ts:1512
 msgid "Pan ←"
 msgstr ""
 
-#: main.ts:1476
+#: main.ts:1512
 msgid "Pan ↑"
 msgstr ""
 
-#: main.ts:1476
+#: main.ts:1512
 msgid "Pan ↓"
 msgstr ""
 
-#: main.ts:1476 picture.slint:1703
+#: main.ts:1512 picture.slint:1705
 msgid "Center Frame"
 msgstr ""
 
-#: main.ts:1501 picture.slint:1679
+#: main.ts:1537 picture.slint:1681
 msgid "Flip Vertically"
 msgstr ""
 
-#: main.ts:1512 picture.slint:1686
+#: main.ts:1548 picture.slint:1688
 msgid "Flip Horizontally"
 msgstr ""
 
-#: main.ts:1524
+#: main.ts:1560
 msgid "Frame Doubling"
 msgstr ""
 
-#: main.ts:1534
+#: main.ts:1570
 msgid "Motion Interpolation"
 msgstr ""
 
-#: main.ts:1557
+#: main.ts:1593
 msgid "No Rotation"
 msgstr ""
 
-#: main.ts:1557
+#: main.ts:1593
 msgid "90°"
 msgstr ""
 
-#: main.ts:1557
+#: main.ts:1593
 msgid "180°"
 msgstr ""
 
-#: main.ts:1557
+#: main.ts:1593
 msgid "270°"
 msgstr ""
 
-#: main.ts:1571
+#: main.ts:1607
 msgid "Picture…"
 msgstr ""
 
-#: main.ts:1593
+#: main.ts:1629
 msgid "Picture Panel"
 msgstr ""
 
-#: main.ts:1606
+#: main.ts:1642
 msgid "Brightness -1%"
 msgstr ""
 
-#: main.ts:1606
+#: main.ts:1642
 msgid "Contrast -1%"
 msgstr ""
 
-#: main.ts:1606
+#: main.ts:1642
 msgid "Saturation -1%"
 msgstr ""
 
-#: main.ts:1606
+#: main.ts:1642
 msgid "Hue -1%"
 msgstr ""
 
-#: main.ts:1617
+#: main.ts:1653
 msgid "Brightness +1%"
 msgstr ""
 
-#: main.ts:1617
+#: main.ts:1653
 msgid "Contrast +1%"
 msgstr ""
 
-#: main.ts:1617
+#: main.ts:1653
 msgid "Saturation +1%"
 msgstr ""
 
-#: main.ts:1617
+#: main.ts:1653
 msgid "Hue +1%"
 msgstr ""
 
 #. {} is the player's own message, already in the interface language.
-#: main.ts:1645
+#: main.ts:1682
 msgid "{}"
 msgstr ""
 
-#: main.ts:1658
+#: main.ts:1695
 msgid "GPU Rendering (Restart to Apply)"
 msgstr ""
 
-#: main.ts:1658 picture.slint:1386
+#: main.ts:1695 picture.slint:1388
 msgid "GPU Rendering"
 msgstr ""
 
-#: main.ts:1668 main.ts:1946 picture.slint:1280 picture.slint:1290 picture.slint:1378
+#: main.ts:1705 main.ts:1984 picture.slint:1282 picture.slint:1292 picture.slint:1380
 msgid "Switching…"
 msgstr ""
 
-#: main.ts:1677
+#: main.ts:1714
 msgid "Restart Player to Apply"
 msgstr ""
 
-#: main.ts:1736
+#: main.ts:1773
 msgid "GPU rendering unavailable: {}"
 msgstr ""
 
-#: main.ts:1737
+#: main.ts:1774
 msgid "Could not save the rendering choice: {}"
 msgstr ""
 
-#: main.ts:1746
+#: main.ts:1783
 msgid "GPU rendering chosen; the next start still uses software rendering: {}"
 msgstr ""
 
-#: main.ts:1747
+#: main.ts:1784
 msgid "GPU rendering: on"
 msgstr ""
 
-#: main.ts:1747
+#: main.ts:1784
 msgid "GPU rendering: off"
 msgstr ""
 
-#: main.ts:1758
+#: main.ts:1795
 msgid "Restart Vestra Player now to apply?"
 msgstr ""
 
-#: main.ts:1759
+#: main.ts:1796
 msgid "Vestra Player will draw on the GPU from the restart on. A local file continues where it is. If you choose Later, GPU rendering starts the next time you open Vestra Player."
 msgstr ""
 
-#: main.ts:1759
+#: main.ts:1796
 msgid "Vestra Player will use software rendering from the restart on. A local file continues where it is. If you choose Later, software rendering starts the next time you open Vestra Player."
 msgstr ""
 
-#: main.ts:1762
+#: main.ts:1799
 msgid "Restart Now"
 msgstr ""
 
-#: main.ts:1763
+#: main.ts:1800
 msgid "Later"
 msgstr ""
 
-#: main.ts:1768
+#: main.ts:1805
 msgid "GPU rendering: on (applies at the next start)"
 msgstr ""
 
-#: main.ts:1768
+#: main.ts:1805
 msgid "GPU rendering: off (applies at the next start)"
 msgstr ""
 
-#: main.ts:1781
+#: main.ts:1818
 msgid "Could not restart the player: {}"
 msgstr ""
 
-#: main.ts:1834
+#: main.ts:1871
 msgid "Waiting · turn off {}'s effects"
 msgstr ""
 
-#: main.ts:1835
+#: main.ts:1872
 msgid "{} keeps the frames in memory for its effects, but upscaling needs them on the GPU. Turn its effects off to upscale."
 msgstr ""
 
-#: main.ts:1839
+#: main.ts:1876
 msgid "Waiting · turn off the effects of {}"
 msgstr ""
 
-#: main.ts:1840
+#: main.ts:1877
 msgid "{} keep the frames in memory for their effects, but upscaling needs them on the GPU. Turn their effects off to upscale."
 msgstr ""
 
-#: main.ts:1874
+#: main.ts:1912
 msgid "Not available on this GPU: {}"
 msgstr ""
 
-#: main.ts:1915
+#: main.ts:1953
 msgid "AI upscaling unavailable: {}"
 msgstr ""
 
-#: main.ts:1921
+#: main.ts:1959
 msgid "AI upscaling: on (Super Resolution must also be on in the NVIDIA app)"
 msgstr ""
 
-#: main.ts:1926
+#: main.ts:1964
 msgid "AI upscaling: off"
 msgstr ""
 
-#: main.ts:1939 picture.slint:1422
+#: main.ts:1977 picture.slint:1424
 msgid "AI Upscaling"
 msgstr ""
 
-#: main.ts:1946 picture.slint:1312
+#: main.ts:1984 picture.slint:1314
 msgid "Not available on this system (Windows with an NVIDIA RTX GPU)"
 msgstr ""
 
@@ -818,441 +818,445 @@ msgstr ""
 msgid "filters"
 msgstr ""
 
-#: picture.slint:594 picture.slint:740 picture.slint:1909
+#: picture.slint:595 picture.slint:741 picture.slint:1911
 msgid "· double-click: Default"
 msgstr ""
 
-#: picture.slint:658
+#: picture.slint:659
 msgid "· click: on or off"
 msgstr ""
 
-#: picture.slint:1147
+#: picture.slint:1148
 msgid "Pick a ratio below"
 msgstr ""
 
-#: picture.slint:1147
+#: picture.slint:1148
 msgid "Screen"
 msgstr ""
 
-#: picture.slint:1251
+#: picture.slint:1252
 msgid "Needs GPU rendering: turn it on under Rendering, then restart"
 msgstr ""
 
-#: picture.slint:1252
+#: picture.slint:1253
 msgid "No picture in the current source"
 msgstr ""
 
-#: picture.slint:1253
+#: picture.slint:1254
 msgid "Picture processing failed"
 msgstr ""
 
-#: picture.slint:1254
+#: picture.slint:1255
 msgid "Display unavailable"
 msgstr ""
 
-#: picture.slint:1256
+#: picture.slint:1257
 msgid "Render options unavailable"
 msgstr ""
 
-#: picture.slint:1257
+#: picture.slint:1258
 msgid "Render settings failed"
 msgstr ""
 
-#: picture.slint:1261
+#: picture.slint:1260
+msgid "Picture effects unavailable"
+msgstr ""
+
+#: picture.slint:1263
 msgid "Another plugin controls the display"
 msgstr ""
 
-#: picture.slint:1262
+#: picture.slint:1264
 msgid "Another plugin controls the render options"
 msgstr ""
 
-#: picture.slint:1270
+#: picture.slint:1272
 msgid "{} with bars"
 msgstr ""
 
-#: picture.slint:1274
+#: picture.slint:1276
 msgid "Advanced"
 msgstr ""
 
-#: picture.slint:1275
+#: picture.slint:1277
 msgid "{n} shader"
 msgid_plural "{n} shaders"
 msgstr[0] ""
 msgstr[1] ""
 
 #. the closed Advanced row's summary: {0} the deinterlace mode, {1} the HDR tone mapping, {2} "3 shaders".
-#: picture.slint:1277
+#: picture.slint:1279
 msgid "Deinterlace {0} · HDR {1} · {2}"
 msgstr ""
 
-#: picture.slint:1281
+#: picture.slint:1283
 msgid "Restart to apply · GPU from the next start"
 msgstr ""
 
-#: picture.slint:1282
+#: picture.slint:1284
 msgid "Restart to apply · software rendering from the next start"
 msgstr ""
 
-#: picture.slint:1283
+#: picture.slint:1285
 msgid "On the GPU · {}"
 msgstr ""
 
-#: picture.slint:1283
+#: picture.slint:1285
 msgid "On the GPU"
 msgstr ""
 
-#: picture.slint:1284
+#: picture.slint:1286
 msgid "Software rendering · {}"
 msgstr ""
 
-#: picture.slint:1285
+#: picture.slint:1287
 msgid "Software rendering · turn on, then restart"
 msgstr ""
 
 #. {0} and {1} are the video's height and the shown height in pixels (1080, 2160), {2} the GPU's name.
-#: picture.slint:1294
+#: picture.slint:1296
 msgid "Upscaling {0}p → {1}p on {2}"
 msgstr ""
 
-#: picture.slint:1295
+#: picture.slint:1297
 msgid "Upscaling {0}p → {1}p"
 msgstr ""
 
-#: picture.slint:1296
+#: picture.slint:1298
 msgid "Upscaling on the GPU"
 msgstr ""
 
-#: picture.slint:1297
+#: picture.slint:1299
 msgid "On · upscales video shown larger than its size"
 msgstr ""
 
-#: picture.slint:1298
+#: picture.slint:1300
 msgid "On · this video is not shown larger than its size"
 msgstr ""
 
-#: picture.slint:1302
+#: picture.slint:1304
 msgid "Waiting · reset picture adjustments"
 msgstr ""
 
-#: picture.slint:1303
+#: picture.slint:1305
 msgid "Waiting · set Deinterlace to Auto"
 msgstr ""
 
-#: picture.slint:1304
+#: picture.slint:1306
 msgid "Waiting · turn off picture effects"
 msgstr ""
 
-#: picture.slint:1306
+#: picture.slint:1308
 msgid "Waiting · frames copied to memory"
 msgstr ""
 
-#: picture.slint:1307
+#: picture.slint:1309
 msgid "Waiting · hardware decoding is off"
 msgstr ""
 
-#: picture.slint:1308
+#: picture.slint:1310
 msgid "Waiting · video decoded in software"
 msgstr ""
 
-#: picture.slint:1309
+#: picture.slint:1311
 msgid "Waiting · another hardware decoder"
 msgstr ""
 
-#: picture.slint:1310
+#: picture.slint:1312
 msgid "Waiting · {}"
 msgstr ""
 
-#: picture.slint:1311
+#: picture.slint:1313
 msgid "Needs GPU rendering (software rendering now)"
 msgstr ""
 
-#: picture.slint:1313
+#: picture.slint:1315
 msgid "Not available on this GPU · {}"
 msgstr ""
 
-#: picture.slint:1315
+#: picture.slint:1317
 msgid "Off · sharpens video shown larger than its size"
 msgstr ""
 
-#: picture.slint:1318
+#: picture.slint:1320
 msgid "Frame Doubling or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale."
 msgstr ""
 
-#: picture.slint:1319
+#: picture.slint:1321
 msgid "Deinterlace Always filters every frame in memory, but upscaling needs the frames on the GPU. Auto still deinterlaces interlaced video and lets it upscale."
 msgstr ""
 
-#: picture.slint:1320
+#: picture.slint:1322
 msgid "Deinterlace Always and Frame Doubling or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale."
 msgstr ""
 
-#: picture.slint:1322
+#: picture.slint:1324
 msgid "The video is decoded on the GPU, but its frames are copied to memory, and upscaling needs them on the GPU."
 msgstr ""
 
-#: picture.slint:1323
+#: picture.slint:1325
 msgid "Hardware decoding is off, and upscaling needs the video decoded on the GPU."
 msgstr ""
 
-#: picture.slint:1324
+#: picture.slint:1326
 msgid "This video is decoded in software (for example a format the GPU does not decode), but upscaling needs it decoded on the GPU. Videos the GPU decodes are upscaled."
 msgstr ""
 
-#: picture.slint:1325
+#: picture.slint:1327
 msgid "This video is decoded with another hardware decoder, and upscaling needs it decoded on the GPU that renders it."
 msgstr ""
 
-#: picture.slint:1365
+#: picture.slint:1367
 msgid "Rendering"
 msgstr ""
 
-#: picture.slint:1380
+#: picture.slint:1382
 msgid "Restart Vestra Player to apply"
 msgstr ""
 
-#: picture.slint:1381
+#: picture.slint:1383
 msgid "Draw the video on the GPU from the next start"
 msgstr ""
 
-#: picture.slint:1398
+#: picture.slint:1400
 msgid "Restart"
 msgstr ""
 
-#: picture.slint:1418
+#: picture.slint:1420
 msgid "NVIDIA RTX Video Super Resolution: sharpens video shown larger than its size. Needs GPU rendering on an NVIDIA RTX GPU, and Super Resolution turned on in the NVIDIA app (System ▸ Video ▸ RTX Video Enhancement)."
 msgstr ""
 
-#: picture.slint:1431
+#: picture.slint:1433
 msgid "NVIDIA RTX Video Super Resolution"
 msgstr ""
 
-#: picture.slint:1442
+#: picture.slint:1444
 msgid "Colour"
 msgstr ""
 
-#: picture.slint:1446
+#: picture.slint:1448
 msgid "Original"
 msgstr ""
 
-#: picture.slint:1447
+#: picture.slint:1449
 msgid "Vivid"
 msgstr ""
 
-#: picture.slint:1448
+#: picture.slint:1450
 msgid "Cinema"
 msgstr ""
 
-#: picture.slint:1449
+#: picture.slint:1451
 msgid "Soft"
 msgstr ""
 
-#: picture.slint:1455
+#: picture.slint:1457
 msgid "Brightness"
 msgstr ""
 
-#: picture.slint:1464
+#: picture.slint:1466
 msgid "Contrast"
 msgstr ""
 
-#: picture.slint:1473
+#: picture.slint:1475
 msgid "Saturation"
 msgstr ""
 
-#: picture.slint:1482
+#: picture.slint:1484
 msgid "Hue"
 msgstr ""
 
-#: picture.slint:1491
+#: picture.slint:1493
 msgid "Gamma"
 msgstr ""
 
-#: picture.slint:1504
+#: picture.slint:1506
 msgid "Effects"
 msgstr ""
 
-#: picture.slint:1510 picture.slint:1511 picture.slint:1583 picture.slint:1584
+#: picture.slint:1512 picture.slint:1513 picture.slint:1585 picture.slint:1586
 msgid "Sharpen"
 msgstr ""
 
-#: picture.slint:1520 picture.slint:1592
+#: picture.slint:1522 picture.slint:1594
 msgid "Edges"
 msgstr ""
 
-#: picture.slint:1521 picture.slint:1593
+#: picture.slint:1523 picture.slint:1595
 msgid "Sharpens edges by their local contrast (AMD FidelityFX CAS)"
 msgstr ""
 
-#: picture.slint:1530 picture.slint:1601
+#: picture.slint:1532 picture.slint:1603
 msgid "Blur"
 msgstr ""
 
-#: picture.slint:1531 picture.slint:1602
+#: picture.slint:1533 picture.slint:1604
 msgid "Gaussian Blur"
 msgstr ""
 
-#: picture.slint:1540 picture.slint:1541 picture.slint:1610 picture.slint:1611
+#: picture.slint:1542 picture.slint:1543 picture.slint:1612 picture.slint:1613
 msgid "Deband"
 msgstr ""
 
-#: picture.slint:1550 picture.slint:1551 picture.slint:1625 picture.slint:1632
+#: picture.slint:1552 picture.slint:1553 picture.slint:1627 picture.slint:1634
 msgid "Denoise"
 msgstr ""
 
-#: picture.slint:1560
+#: picture.slint:1562
 msgid "Doubling"
 msgstr ""
 
-#: picture.slint:1561
+#: picture.slint:1563
 msgid "Rate already high enough"
 msgstr ""
 
-#: picture.slint:1562
+#: picture.slint:1564
 msgid "Doubles the frame rate (up to 60), blending each in-between frame from its neighbours"
 msgstr ""
 
-#: picture.slint:1570
+#: picture.slint:1572
 msgid "Interpolate"
 msgstr ""
 
-#: picture.slint:1571
+#: picture.slint:1573
 msgid "GPU interpolation to the display refresh rate; excludes frame doubling"
 msgstr ""
 
-#: picture.slint:1635
+#: picture.slint:1637
 msgid "Light"
 msgstr ""
 
-#: picture.slint:1640
+#: picture.slint:1642
 msgid "Strong"
 msgstr ""
 
-#: picture.slint:1653
+#: picture.slint:1655
 msgid "Geometry"
 msgstr ""
 
-#: picture.slint:1659
+#: picture.slint:1661
 msgid "Rotate Left"
 msgstr ""
 
-#: picture.slint:1664
+#: picture.slint:1666
 msgid "Rotate Right"
 msgstr ""
 
-#: picture.slint:1694
+#: picture.slint:1696
 msgid "Leave Crop Mode"
 msgstr ""
 
-#: picture.slint:1694
+#: picture.slint:1696
 msgid "Crop: pick a ratio, then drag the box"
 msgstr ""
 
-#: picture.slint:1704
+#: picture.slint:1706
 msgid "Reset Framing"
 msgstr ""
 
-#: picture.slint:1712
+#: picture.slint:1714
 msgid "Zoom {}%"
 msgstr ""
 
 #. {0} and {1} are the picture's offset in percent, across and down (+3, -2).
-#: picture.slint:1717
+#: picture.slint:1719
 msgid "Offset {0}, {1}"
 msgstr ""
 
-#: picture.slint:1719
+#: picture.slint:1721
 msgid "Crop {}"
 msgstr ""
 
 #. the crop box's position in percent, across and down (50 = centred).
-#: picture.slint:1724
+#: picture.slint:1726
 msgid "at {0}%, {1}%"
 msgstr ""
 
-#: picture.slint:1735
+#: picture.slint:1737
 msgid "Crop to a ratio; drag the box in the editor to choose the part kept"
 msgstr ""
 
-#: picture.slint:1753
+#: picture.slint:1755
 msgid "Stretch to the ratio: add bars instead of cutting the picture"
 msgstr ""
 
-#: picture.slint:1757
+#: picture.slint:1759
 msgid "Add bars instead of cutting"
 msgstr ""
 
-#: picture.slint:1771
+#: picture.slint:1773
 msgid "Aspect ratio"
 msgstr ""
 
-#: picture.slint:1793
+#: picture.slint:1795
 msgid "Fit"
 msgstr ""
 
-#: picture.slint:1798
+#: picture.slint:1800
 msgid "Keep"
 msgstr ""
 
-#: picture.slint:1799
+#: picture.slint:1801
 msgid "Stretch"
 msgstr ""
 
-#: picture.slint:1800
+#: picture.slint:1802
 msgid "Fill"
 msgstr ""
 
-#: picture.slint:1879
+#: picture.slint:1881
 msgid "Double rate"
 msgstr ""
 
-#: picture.slint:1887
+#: picture.slint:1889
 msgid "HDR"
 msgstr ""
 
-#: picture.slint:1889
+#: picture.slint:1891
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays · Not an HDR source"
 msgstr ""
 
-#: picture.slint:1890
+#: picture.slint:1892
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays"
 msgstr ""
 
-#: picture.slint:1908
+#: picture.slint:1910
 msgid "Target brightness"
 msgstr ""
 
-#: picture.slint:1925
+#: picture.slint:1927
 msgid "{} nits"
 msgstr ""
 
-#: picture.slint:1943
+#: picture.slint:1945
 msgid "Peak detection"
 msgstr ""
 
-#: picture.slint:1952
+#: picture.slint:1954
 msgid "Shaders"
 msgstr ""
 
-#: picture.slint:1953
+#: picture.slint:1955
 msgid "mpv user shaders (.glsl), run in list order"
 msgstr ""
 
-#: picture.slint:1964
+#: picture.slint:1966
 msgid "List…"
 msgstr ""
 
-#: picture.slint:1994
+#: picture.slint:1996
 msgid "Retry"
 msgstr ""
 
-#: picture.slint:2010 picture.slint:2014
+#: picture.slint:2012 picture.slint:2016
 msgid "Enable picture effects"
 msgstr ""
 
-#: picture.slint:2023
+#: picture.slint:2025
 msgid "Colour, effects and geometry back to their defaults; the Advanced settings stay"
 msgstr ""
 
-#: picture.slint:2028
+#: picture.slint:2030
 msgid "Reset All"
 msgstr ""
 

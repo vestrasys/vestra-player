@@ -158,7 +158,8 @@ export global PictureBridge {
     in property <bool> effect-enabled: true;
     in property <bool> failed;
     // What failed: "no-picture", "filter", "view", "shader", "render-conflict", "render",
-    // "effects-shader" (an Effects shader did not compile) ("" = nothing).
+    // "effects-shader" (an Effects shader did not compile), "effects" (the player refused the
+    // Effects shaders, or a level file could not be written) ("" = nothing).
     in property <string> status;
     // The player's message; with `conflict`, another plugin owns the display or the render options.
     in property <string> detail;
@@ -1256,6 +1257,7 @@ export component Picture inherits Rectangle {
         : PictureBridge.status == "render-conflict" ? @tr("Render options unavailable")
         : PictureBridge.status == "render" ? @tr("Render settings failed")
         : PictureBridge.status == "effects-shader" ? @tr("Shader failed to load")
+        : PictureBridge.status == "effects" ? @tr("Picture effects unavailable")
         : "";
     private property <string> detail-text: !PictureBridge.conflict ? PictureBridge.detail
         : PictureBridge.status == "view" ? @tr("Another plugin controls the display")
