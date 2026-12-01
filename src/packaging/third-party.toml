@@ -152,3 +152,19 @@ vxp = "vestra.video"
 vxp_license_files = ["licenses/still/NOTICE.md"]
 note = "assets/still.jpg, one frame of Big Buck Bunny (© 2008 Blender Foundation, www.bigbuckbunny.org), scaled down; the Picture panel's geometry editor shows it."
 source = "https://peach.blender.org/"
+
+[[component]]
+name = "AMD FidelityFX CAS, mpv port by agyild (in the video plugin)"
+license = "MIT"
+vxp = "vestra.video"
+vxp_license_files = ["shaders/cas/LICENSE", "shaders/SOURCES.txt"]
+note = "shaders/cas/CAS.glsl, unchanged (gist revision 10e4ca1b6ef173b64391ce2c81b9a95fcd095931); the Picture panel's Edges effect. Records and sha256 in shaders/SOURCES.txt."
+source = "https://gist.github.com/agyild/bbb4e58298b2f86aa24da3032a0d2ee6"
+
+[[component]]
+name = "Non-local means mpv shaders by an3223 (in the video plugin)"
+license = "LGPL-2.1-or-later"
+vxp = "vestra.video"
+vxp_license_files = ["shaders/nlmeans/COPYING.LESSER", "shaders/SOURCES.txt"]
+note = "shaders/nlmeans/nlmeans_light.glsl and nlmeans.glsl, the LQ variants, unchanged (commit 37ae05f9b627bd21278127390f954912fdb3f5c1); the Picture panel's Denoise effect, separate files handed to mpv. Records and sha256 in shaders/SOURCES.txt."
+source = "https://github.com/AN3223/dotfiles/tree/37ae05f9b627bd21278127390f954912fdb3f5c1/.config/mpv/shaders/LQ"

@@ -3,3 +3,6 @@
 * text=auto eol=lf
 # Vendored third-party files stay byte-for-byte as shipped.
 src/plugins/*/vendor/** -text
+# Third-party shaders of the video plugin keep the sha256 of their upstream bytes (shaders/SOURCES.txt).
+src/plugins/video/shaders/cas/** -text
+src/plugins/video/shaders/nlmeans/** -text

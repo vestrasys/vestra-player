@@ -156,25 +156,42 @@ Kept so that old commits and comments make sense:
 
 ### State
 
-| Item            | State                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| Release 0.11.14 | SDK 1.11.7 published; release PR #509 (SDK bump, versions, notes) in CI; then dry run, tag, publish    |
-| Picture effects | All CPU effects except the colour sliders and Hue removed (#507, #508); GPU (GLSL) versions in #506    |
-| Clip Export     | 0.8.5 in the store: the tab follows the player while the fullscreen sidebar is collapsed (plugins #84) |
-| Download page   | vestraplayer.com updated 11-30 (feature tour follows the promo film; Clip Export explainer)            |
-| Promo film      | v38 (124.7 s, compressed) with music-v38b from the original track (two joins) waits for the owner      |
+Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
+
+| Item      | State                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Goal      | Picture effects back as GPU work (GLSL shaders / mpv render options) in the built-in video plugin; decoding stays zero-copy                |
+| Done when | PR open with effects implemented, reviewed, measured on the 4K60 HEVC clip (each effect 60 fps, hwdec d3d11va), NOT merged (owner reviews) |
+| Step 1    | Design and API survey (read-only): what the SDK/host already offer, shader choices and licences, order with Shader Upscale, CPU mode       |
+| Step 2    | Implement in `src/plugins/video` (plugin author)                                                                                           |
+| Step 3    | Independent review; GPU measurement by the coordinator (isolated profile, quiet.flag)                                                      |
+| Step 4    | PR opened, left unmerged; report                                                                                                           |
+
+### User rulings (this project)
+
+- 11-30: effects are done with GLSL ("就是用glsl来做这个").
+- 11-30: the owner expects no SDK or host (core) change; if one is needed, tell the owner BEFORE making it.
+- 11-30: the PR is not merged when done.
+- 12-01: approved the host change: colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback (like deinterlace=auto) and as lavfi offline (snapshots, exports). This also returns the values when the plugin stops. Fable designs (careful host review) and reviews; Opus implements. Palette commands (SDK data patch) not decided.
 
 ### Open items
 
-- Publish 0.11.14 (dry run, tag v0.11.14, check the draft, publish).
-- Owner review of promo v38 (joins at 1:31 and the start; upscale accent at 0:50).
-- Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage (they go to stderr). Proposed logging waits for the owner.
+- Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage. Proposed logging waits for the owner.
 - Memory stays about 1 GB higher after a CPU effect was used, until restart (mpv buffers); not looked at.
 - Clip Export merged export of 4K parts grew to 15 GB (ffmpeg xfade graph); not looked at.
 - Slint #14969: third-party fix PR #15210 needs our DX12 test with the issue's repro when the screen is free; posting results needs the owner's OK.
+- Promo: short versions 2B/2C delivered; owner picks one for Reddit. Show HN blocked for the owner's new HN account (/showlim); r/macapps needs the owner's LinkedIn in the post.
 
 ### Log (newest first)
 
+- 12-01 midday: GPU acceptance (combined local build, RTX 4070): every effect 60 fps at 4K, no copy-back for the tail, colour parity close (MAD ≤ 7 vs 4.2 floor), sharpen factor calibrated to 0.87. Follow-ups done and re-reviewed (merge): host 058b7fb9 (sharpen 0.87; first file holds eq/hue/deband until its colour matrix is known), plugin a0b943c0 (unavailable chips drawn off; status says why). PRs #512/#513 stay drafts; merge only together with the 0.11.15 bump.
+- 12-01 10:3x: final reviews merge (host 058db3d5, plugin 7d51b9a5). Draft PRs open, not merged: #513 (host) and #512 (video 1.1.18). Loop stopped: everything left waits on the owner — GPU acceptance in the real host (screen), sharpen factor calibration, real RGB/HDR sources for the matrix gate, new UI elements' approval, palette commands (SDK data patch), merge with the 0.11.15 bump.
+- 12-01 10:0x: host a50b7001 approved by Fable; plugin bf927fe4 + minPlayerVersion 0.11.15 (fix commit). Host follow-ups running: tail walk passes over `last` nodes (Frame Doubling; coordinator decision, option A, no new UI), bt.2100/dolbyvision count as adjusted, keep previous matrix until reconfig. Merge note for later: video 1.1.18 (minPlayerVersion 0.11.15) and host-player-picture must merge together with the 0.11.15 version bump, or dev builds of main would refuse the built-in video plugin.
+- 12-01 08:3x: Fable host design posted on #506. Coordinator defaults while the owner reviews (reversible): saturation exact clamp, gamma difference accepted and documented, brightness factor after measurement, sharpen factor 0.7 calibrated at acceptance. SDK doc-only patch and Managed entries NOT started (need the owner's go). Step 6: Opus implements the host part on branch host-player-picture (worktree C:estrawt-host-picture).
+- 12-01: owner approved the host change (player-run picture nodes under GPU rendering). Step 5: Fable design of the host change.
+- 12-01 01:3x: review fixes a382fed3 (plugin tests 110/110, ci:local --static 18/18); re-review: merge. PR opened as draft, not merged (owner ruling). Follow-ups: resend a failed shader list only on Retry or a list change; check deband default writes in a real log; zh-Hans review. Needs the user: GUI/GPU acceptance in the real host (screen), Light/Strong segment and "Picture effects unavailable" line (no-unrequested-UI rule), palette commands (SDK data patch), snapshots/exports colour (host), neutral values on plugin stop (SDK/host), colour drags drop ~12 frames per change at 4K (renderer/mpv).
+- 12-01 00:5x: step 2 done (bef25efe, video 1.1.18, plugin tests 103/103, ci:local --static 18/18). Step 3: independent review running. Needs the user: GUI/GPU acceptance in the real host (screen), decisions on palette commands (SDK data patch), snapshots/exports colour (host), neutral values on plugin stop (SDK/host).
+- 11-30: release 0.11.14 published (SDK 1.11.7; CPU picture effects removed; first confirmed layout announced). README updated for Show HN (#511). GLSL effects loop started (#506).
 - 11-29/30: Clip Export 0.8.5 (fullscreen collapsed sidebar), host announces the first confirmed layout (#505), CPU picture effects removed (#507, #508; owner: "the ~10 fps ones go", then Sharpen too, GPU later in GLSL #506), SDK 1.11.7 (built-in command table), CodeQL/Scorecard/Dependabot alerts dismissed with reasons (#501 merged, #500 closed), page v3 live, promo v25–v38. Owner rulings recorded in the coordinator's memory: music fits the picture (edit whole bars at phrase boundaries, check on phone speakers), viewer copy written by the coordinator in a human voice.
 - 11-28: Apple Motion Smoothing project (loop) done: player 0.11.12 with our macOS libmpv (`vtfrc`), SDK 1.11.5, store plugin `zysilm.applemotion` 0.1.0; VestraTube 0.5.7 side lane; promo takes recorded on the Mac for the Windows coordinator. Lasting decisions, lessons and open topics folded into §1–§4.
 - 11-27: macOS signed 0.11.6 tested OK; history condensed before open-sourcing.

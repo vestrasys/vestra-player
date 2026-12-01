@@ -5,786 +5,786 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: main.ts:164 main.ts:1003 main.ts:1362
+#: main.ts:179 main.ts:1205 main.ts:1564
 msgid "Picture"
 msgstr "画面"
 
-#: main.ts:215 picture.slint:1193
+#: main.ts:237 main.ts:463 picture.slint:1261 picture.slint:1264
 msgid "Shader failed to load"
 msgstr "着色器载入失败"
 
-#: main.ts:216
+#: main.ts:238
 msgid "Render options unavailable: another plugin controls them"
 msgstr "渲染选项不可用：另一个插件正在控制渲染选项"
 
-#: main.ts:219
+#: main.ts:241
 msgid "Render options unavailable: {}"
 msgstr "渲染选项不可用：{}"
 
-#: main.ts:577
+#: main.ts:775
 msgid "Display unavailable: another plugin controls the display"
 msgstr "画面显示不可用：另一个插件正在控制画面显示"
 
-#: main.ts:579
+#: main.ts:777
 msgid "Display unavailable: {}"
 msgstr "画面显示不可用：{}"
 
-#: main.ts:589
+#: main.ts:787
 msgid "Aspect ratio: Default"
 msgstr "宽高比：默认"
 
-#: main.ts:589
+#: main.ts:787
 msgid "Aspect ratio: {}"
 msgstr "宽高比：{}"
 
-#: main.ts:589
+#: main.ts:787
 msgid "Aspect ratio: Custom - {}"
 msgstr "宽高比：自定义 - {}"
 
-#: main.ts:594 main.ts:1108 picture.slint:1608
+#: main.ts:792 main.ts:1310 picture.slint:1803
 msgid "Keep Aspect Ratio"
 msgstr "保持宽高比"
 
-#: main.ts:594 main.ts:1108 picture.slint:1608
+#: main.ts:792 main.ts:1310 picture.slint:1803
 msgid "Ignore Aspect Ratio"
 msgstr "不保持宽高比"
 
-#: main.ts:594 picture.slint:1608
+#: main.ts:792 picture.slint:1803
 msgid "Fill Window"
 msgstr "填满窗口"
 
-#: main.ts:600
+#: main.ts:798
 msgid "Framing: larger ({}%)"
 msgstr "帧位调整：增加尺寸 ({}%)"
 
-#: main.ts:600
+#: main.ts:798
 msgid "Framing: smaller ({}%)"
 msgstr "帧位调整：减少尺寸 ({}%)"
 
-#: main.ts:607
+#: main.ts:805
 msgid "Framing: move right ({}%, {}%)"
 msgstr "帧位调整：向右位移 ({}%, {}%)"
 
-#: main.ts:607
+#: main.ts:805
 msgid "Framing: move left ({}%, {}%)"
 msgstr "帧位调整：向左位移 ({}%, {}%)"
 
-#: main.ts:607
+#: main.ts:805
 msgid "Framing: move up ({}%, {}%)"
 msgstr "帧位调整：向上位移 ({}%, {}%)"
 
-#: main.ts:607
+#: main.ts:805
 msgid "Framing: move down ({}%, {}%)"
 msgstr "帧位调整：向下位移 ({}%, {}%)"
 
-#: main.ts:612
+#: main.ts:810
 msgid "Framing: centered"
 msgstr "帧位调整：位移到中间"
 
-#: main.ts:612
+#: main.ts:810
 msgid "Framing: reset"
 msgstr "帧位调整：重置"
 
-#: main.ts:677
+#: main.ts:879
 msgid "Picture reset; image processing off"
 msgstr "画面调节已复位，图像处理已关闭"
 
-#: main.ts:677
+#: main.ts:879
 msgid "Picture reset"
 msgstr "画面调节已复位"
 
-#: main.ts:693
+#: main.ts:895
 msgid "Picture panel reset"
 msgstr "画面面板已复位"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Brightness -1% ({}%)"
 msgstr "亮度 -1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Brightness +1% ({}%)"
 msgstr "亮度 +1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Contrast -1% ({}%)"
 msgstr "对比度 -1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Contrast +1% ({}%)"
 msgstr "对比度 +1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Saturation -1% ({}%)"
 msgstr "饱和度 -1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Saturation +1% ({}%)"
 msgstr "饱和度 +1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Hue -1% ({}%)"
 msgstr "色调 -1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Hue +1% ({}%)"
 msgstr "色调 +1% ({}%)"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Brightness -1% ({}%) (picture effects off)"
 msgstr "亮度 -1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Brightness +1% ({}%) (picture effects off)"
 msgstr "亮度 +1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Contrast -1% ({}%) (picture effects off)"
 msgstr "对比度 -1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Contrast +1% ({}%) (picture effects off)"
 msgstr "对比度 +1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Saturation -1% ({}%) (picture effects off)"
 msgstr "饱和度 -1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Saturation +1% ({}%) (picture effects off)"
 msgstr "饱和度 +1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Hue -1% ({}%) (picture effects off)"
 msgstr "色调 -1% ({}%)（画面效果已关闭）"
 
-#: main.ts:698
+#: main.ts:900
 msgid "Hue +1% ({}%) (picture effects off)"
 msgstr "色调 +1% ({}%)（画面效果已关闭）"
 
-#: main.ts:704
+#: main.ts:906
 msgid "Flip vertically: on"
 msgstr "上下翻转: 开"
 
-#: main.ts:704
+#: main.ts:906
 msgid "Flip vertically: off"
 msgstr "上下翻转: 关"
 
-#: main.ts:705
+#: main.ts:907
 msgid "Flip horizontally: on"
 msgstr "左右翻转: 开"
 
-#: main.ts:705
+#: main.ts:907
 msgid "Flip horizontally: off"
 msgstr "左右翻转: 关"
 
-#: main.ts:710
+#: main.ts:912
 msgid "Rotation: none"
 msgstr "图像旋转: 不旋转"
 
-#: main.ts:710
+#: main.ts:912
 msgid "Rotation: {}°"
 msgstr "图像旋转: {}°"
 
-#: main.ts:715
+#: main.ts:917
 msgid "Deinterlace: auto"
 msgstr "反交错: 自动"
 
-#: main.ts:715
+#: main.ts:917
 msgid "Deinterlace: always"
 msgstr "反交错: 总是使用"
 
-#: main.ts:715
+#: main.ts:917
 msgid "Deinterlace: never"
 msgstr "反交错: 不使用"
 
-#: main.ts:720
+#: main.ts:922
 msgid "Deinterlace output: by frame"
 msgstr "反交错输出: 按帧"
 
-#: main.ts:720
+#: main.ts:922
 msgid "Deinterlace output: by field (double rate)"
 msgstr "反交错输出: 按场（倍帧率）"
 
-#: main.ts:727
+#: main.ts:929
 msgid "Crop/stretch: none"
 msgstr "裁剪/拉伸: 不使用"
 
-#: main.ts:727
+#: main.ts:929
 msgid "Crop/stretch: stretch to {}"
 msgstr "裁剪/拉伸: 按 {} 拉伸"
 
-#: main.ts:727
+#: main.ts:929
 msgid "Crop/stretch: crop to {}"
 msgstr "裁剪/拉伸: 按 {} 裁剪"
 
-#: main.ts:734
+#: main.ts:936
 msgid "Crop position ({}%, {}%)"
 msgstr "裁剪位置 ({}%, {}%)"
 
-#: main.ts:749
+#: main.ts:951
 msgid "Frame doubling: off"
 msgstr "倍帧: 关"
 
-#: main.ts:749
+#: main.ts:951
 msgid "Frame doubling: on (motion interpolation turned off)"
 msgstr "倍帧: 开（已关闭运动补偿）"
 
-#: main.ts:749
+#: main.ts:951
 msgid "Frame doubling: on"
 msgstr "倍帧: 开"
 
-#: main.ts:749
+#: main.ts:951
 msgid "Frame doubling: on (picture effects off)"
 msgstr "倍帧: 开（画面效果已关闭）"
 
-#: main.ts:769
+#: main.ts:971
 msgid "Motion interpolation: off"
 msgstr "运动补偿: 关"
 
-#: main.ts:769
+#: main.ts:971
 msgid "Motion interpolation: on (frame doubling turned off)"
 msgstr "运动补偿: 开（已关闭倍帧）"
 
-#: main.ts:769
+#: main.ts:971
 msgid "Motion interpolation: on"
 msgstr "运动补偿: 开"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: auto (not an HDR source)"
 msgstr "HDR 色调映射: 自动（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: off (not an HDR source)"
 msgstr "HDR 色调映射: 关（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: BT.2390 (not an HDR source)"
 msgstr "HDR 色调映射: BT.2390（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: Hable (not an HDR source)"
 msgstr "HDR 色调映射: Hable（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: Mobius (not an HDR source)"
 msgstr "HDR 色调映射: Mobius（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: Reinhard (not an HDR source)"
 msgstr "HDR 色调映射: Reinhard（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: clip (not an HDR source)"
 msgstr "HDR 色调映射: 裁剪（当前片源不是 HDR）"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: auto"
 msgstr "HDR 色调映射: 自动"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: off"
 msgstr "HDR 色调映射: 关"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: BT.2390"
 msgstr "HDR 色调映射: BT.2390"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: Hable"
 msgstr "HDR 色调映射: Hable"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: Mobius"
 msgstr "HDR 色调映射: Mobius"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: Reinhard"
 msgstr "HDR 色调映射: Reinhard"
 
-#: main.ts:777
+#: main.ts:979
 msgid "HDR tone mapping: clip"
 msgstr "HDR 色调映射: 裁剪"
 
-#: main.ts:782
+#: main.ts:984
 msgid "Dynamic peak detection: on"
 msgstr "动态峰值检测: 开"
 
-#: main.ts:782
+#: main.ts:984
 msgid "Dynamic peak detection: off"
 msgstr "动态峰值检测: 关"
 
-#: main.ts:790
+#: main.ts:992
 msgid "Pixel shaders: off"
 msgstr "像素着色: 关"
 
-#: main.ts:791
+#: main.ts:993
 msgid "Pixel shaders: no shaders"
 msgstr "像素着色: 没有着色器"
 
-#: main.ts:792
+#: main.ts:994
 msgid "Pixel shaders: on ({})"
 msgstr "像素着色: 开 ({})"
 
-#: main.ts:865
+#: main.ts:1067
 msgid "Many frames dropped with field output, try frame output; many dropped with frame doubling, consider turning it off"
 msgstr "反交错按场输出丢帧较多，可改为按帧；倍帧丢帧较多，建议关闭"
 
-#: main.ts:865
+#: main.ts:1067
 msgid "Many frames dropped with field output, try frame output"
 msgstr "反交错按场输出丢帧较多，可改为按帧"
 
-#: main.ts:865
+#: main.ts:1067
 msgid "Many frames dropped with frame doubling, consider turning it off"
 msgstr "倍帧丢帧较多，建议关闭"
 
-#: main.ts:899 main.ts:915
+#: main.ts:1101 main.ts:1117
 msgid "At most {} shaders"
 msgstr "最多 {} 个着色器"
 
-#: main.ts:910
+#: main.ts:1112
 msgid "Add Shader (.glsl)"
 msgstr "添加着色器（.glsl）"
 
-#: main.ts:913
+#: main.ts:1115
 msgid "Only .glsl or .hook shader files can be added"
 msgstr "只能添加 .glsl 或 .hook 着色器文件"
 
-#: main.ts:920
+#: main.ts:1122
 msgid "Could not copy the shader: {}"
 msgstr "着色器复制失败：{}"
 
-#: main.ts:929
+#: main.ts:1131
 msgid "Could not open the shader folder: {}"
 msgstr "无法打开着色器文件夹：{}"
 
 #. {} is a list of file names.
-#: main.ts:938
+#: main.ts:1140
 msgid "Removed missing shaders: {}"
 msgstr "已移除不存在的着色器：{}"
 
 #. {} is a list of file names.
-#: main.ts:939
+#: main.ts:1141
 msgid "Shaders reloaded ({})"
 msgstr "已重新载入着色器 ({})"
 
-#: main.ts:994
+#: main.ts:1196
 msgid "Pixel Shaders"
 msgstr "像素着色"
 
-#: main.ts:995
+#: main.ts:1197
 msgid "HDR Tone Mapping"
 msgstr "HDR 色调映射"
 
-#: main.ts:996 picture.slint:1671
+#: main.ts:1198 picture.slint:1866
 msgid "Deinterlace"
 msgstr "反交错"
 
-#: main.ts:997 picture.slint:1584
+#: main.ts:1199 picture.slint:1779
 msgid "Aspect"
 msgstr "比例"
 
-#: main.ts:998
+#: main.ts:1200
 msgid "Crop/Stretch"
 msgstr "裁剪/拉伸"
 
-#: main.ts:999 main.ts:1272
+#: main.ts:1201 main.ts:1474
 msgid "Framing"
 msgstr "帧位"
 
-#: main.ts:1000
+#: main.ts:1202
 msgid "Image Processing"
 msgstr "图像处理"
 
-#: main.ts:1001
+#: main.ts:1203
 msgid "Rotation"
 msgstr "图像旋转"
 
-#: main.ts:1002
+#: main.ts:1204
 msgid "Reset"
 msgstr "复位"
 
-#: main.ts:1014
+#: main.ts:1216
 msgid "Use Shaders"
 msgstr "使用着色器"
 
-#: main.ts:1021 main.ts:1027 main.ts:1038 main.ts:1049 main.ts:1060 main.ts:1324 main.ts:1727 ui/shaders.slint:131
+#: main.ts:1223 main.ts:1229 main.ts:1240 main.ts:1251 main.ts:1262 main.ts:1526 main.ts:1934 ui/shaders.slint:131
 msgid "Needs GPU rendering (currently software rendering)"
 msgstr "需要 GPU 渲染（当前为软件渲染）"
 
-#: main.ts:1025
+#: main.ts:1227
 msgid "Shader List…"
 msgstr "着色器列表…"
 
-#: main.ts:1026
+#: main.ts:1228
 msgid "Open Shader Folder"
 msgstr "打开着色器文件夹"
 
-#: main.ts:1027
+#: main.ts:1229
 msgid "Reload Shaders"
 msgstr "重新载入着色器"
 
-#: main.ts:1031 main.ts:1081 picture.slint:1209 picture.slint:1210
+#: main.ts:1233 main.ts:1283 picture.slint:1281 picture.slint:1282
 msgid "Auto"
 msgstr "自动"
 
-#: main.ts:1031 picture.slint:1210 picture.slint:1555
+#: main.ts:1233 picture.slint:1282 picture.slint:1750
 msgid "Off"
 msgstr "关"
 
-#: main.ts:1031
+#: main.ts:1233
 msgid "BT.2390"
 msgstr "BT.2390"
 
-#: main.ts:1031
+#: main.ts:1233
 msgid "Hable"
 msgstr "Hable"
 
-#: main.ts:1031
+#: main.ts:1233
 msgid "Mobius"
 msgstr "Mobius"
 
-#: main.ts:1031
+#: main.ts:1233
 msgid "Reinhard"
 msgstr "Reinhard"
 
-#: main.ts:1031 picture.slint:1210
+#: main.ts:1233 picture.slint:1282
 msgid "Clip"
 msgstr "裁剪"
 
-#: main.ts:1043 picture.slint:1753
+#: main.ts:1245 picture.slint:1948
 msgid "Dynamic Peak Detection"
 msgstr "动态峰值检测"
 
-#: main.ts:1055
+#: main.ts:1257
 msgid "HDR Settings…"
 msgstr "HDR 设置…"
 
-#: main.ts:1067 main.ts:1330
+#: main.ts:1269 main.ts:1532
 msgid "Cycle"
 msgstr "按序切换"
 
-#: main.ts:1081 picture.slint:1209
+#: main.ts:1283 picture.slint:1281
 msgid "Always"
 msgstr "总是使用"
 
-#: main.ts:1081 picture.slint:1209
+#: main.ts:1283 picture.slint:1281
 msgid "Never"
 msgstr "不使用"
 
-#: main.ts:1093
+#: main.ts:1295
 msgid "By Frame"
 msgstr "按帧"
 
-#: main.ts:1093 picture.slint:1689
+#: main.ts:1295 picture.slint:1884
 msgid "By Field (Double Rate)"
 msgstr "按场（倍帧率）"
 
-#: main.ts:1100 picture.slint:1688
+#: main.ts:1302 picture.slint:1883
 msgid "Auto outputs by field (double rate); this setting applies to Always"
 msgstr "自动按场输出（倍帧率）；此设置用于“总是使用”"
 
-#: main.ts:1108
+#: main.ts:1310
 msgid "Fill Window (Crop Excess)"
 msgstr "填满窗口（裁去多余）"
 
-#: main.ts:1119
+#: main.ts:1321
 msgid "Cycle Aspect Ratio"
 msgstr "依次切换比例"
 
-#: main.ts:1129 picture.slint:1201 picture.slint:1202
+#: main.ts:1331 picture.slint:1273 picture.slint:1274
 msgid "Default (Source)"
 msgstr "默认（按来源）"
 
-#: main.ts:1176 picture.slint:1202
+#: main.ts:1378 picture.slint:1274
 msgid "Custom ({})"
 msgstr "自定义（{}）"
 
-#: main.ts:1177
+#: main.ts:1379
 msgid "Custom (x:y)"
 msgstr "自定义（x:y）"
 
-#: main.ts:1177
+#: main.ts:1379
 msgid "Enter one with Custom Aspect Ratio… first"
 msgstr "先用「自定义比例…」输入"
 
-#: main.ts:1180 picture.slint:1601
+#: main.ts:1382 picture.slint:1796
 msgid "Custom Aspect Ratio…"
 msgstr "自定义比例…"
 
-#: main.ts:1192
+#: main.ts:1394
 msgid "None"
 msgstr "不使用"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Stretch to 4:3"
 msgstr "按 4:3 拉伸"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Stretch to 16:9"
 msgstr "按 16:9 拉伸"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Stretch to 16:10"
 msgstr "按 16:10 拉伸"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Stretch to 1.85:1"
 msgstr "按 1.85:1 拉伸"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Stretch to 2.35:1"
 msgstr "按 2.35:1 拉伸"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Crop to 4:3"
 msgstr "按 4:3 裁剪"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Crop to 16:9"
 msgstr "按 16:9 裁剪"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Crop to 16:10"
 msgstr "按 16:10 裁剪"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Crop to 1.85:1"
 msgstr "按 1.85:1 裁剪"
 
-#: main.ts:1205
+#: main.ts:1407
 msgid "Crop to 2.35:1"
 msgstr "按 2.35:1 裁剪"
 
-#: main.ts:1225
+#: main.ts:1427
 msgid "Move Left"
 msgstr "左移"
 
-#: main.ts:1225
+#: main.ts:1427
 msgid "Move Right"
 msgstr "右移"
 
-#: main.ts:1225 ui/shaders.slint:91 ui/shaders.slint:114
+#: main.ts:1427 ui/shaders.slint:91 ui/shaders.slint:114
 msgid "Move Up"
 msgstr "上移"
 
-#: main.ts:1225 ui/shaders.slint:91 ui/shaders.slint:115
+#: main.ts:1427 ui/shaders.slint:91 ui/shaders.slint:115
 msgid "Move Down"
 msgstr "下移"
 
-#: main.ts:1237
+#: main.ts:1439
 msgid "Crop Position"
 msgstr "裁剪位置"
 
-#: main.ts:1260
+#: main.ts:1462
 msgid "Zoom In"
 msgstr "全帧 +"
 
-#: main.ts:1260
+#: main.ts:1462
 msgid "Zoom Out"
 msgstr "全帧 -"
 
-#: main.ts:1260
+#: main.ts:1462
 msgid "Pan →"
 msgstr "偏移 →"
 
-#: main.ts:1260
+#: main.ts:1462
 msgid "Pan ←"
 msgstr "偏移 ←"
 
-#: main.ts:1260
+#: main.ts:1462
 msgid "Pan ↑"
 msgstr "偏移 ↑"
 
-#: main.ts:1260
+#: main.ts:1462
 msgid "Pan ↓"
 msgstr "偏移 ↓"
 
-#: main.ts:1260 picture.slint:1517
+#: main.ts:1462 picture.slint:1712
 msgid "Center Frame"
 msgstr "帧位居中"
 
-#: main.ts:1285 picture.slint:1493
+#: main.ts:1487 picture.slint:1688
 msgid "Flip Vertically"
 msgstr "上下翻转"
 
-#: main.ts:1296 picture.slint:1500
+#: main.ts:1498 picture.slint:1695
 msgid "Flip Horizontally"
 msgstr "左右翻转"
 
-#: main.ts:1308
+#: main.ts:1510
 msgid "Frame Doubling"
 msgstr "倍帧"
 
-#: main.ts:1318
+#: main.ts:1520
 msgid "Motion Interpolation"
 msgstr "运动补偿"
 
-#: main.ts:1341
+#: main.ts:1543
 msgid "No Rotation"
 msgstr "不旋转"
 
-#: main.ts:1341
+#: main.ts:1543
 msgid "90°"
 msgstr "90°"
 
-#: main.ts:1341
+#: main.ts:1543
 msgid "180°"
 msgstr "180°"
 
-#: main.ts:1341
+#: main.ts:1543
 msgid "270°"
 msgstr "270°"
 
-#: main.ts:1355
+#: main.ts:1557
 msgid "Picture…"
 msgstr "画面…"
 
-#: main.ts:1377
+#: main.ts:1579
 msgid "Picture Panel"
 msgstr "画面面板"
 
-#: main.ts:1390
+#: main.ts:1592
 msgid "Brightness -1%"
 msgstr "亮度 -1%"
 
-#: main.ts:1390
+#: main.ts:1592
 msgid "Contrast -1%"
 msgstr "对比度 -1%"
 
-#: main.ts:1390
+#: main.ts:1592
 msgid "Saturation -1%"
 msgstr "饱和度 -1%"
 
-#: main.ts:1390
+#: main.ts:1592
 msgid "Hue -1%"
 msgstr "色调 -1%"
 
-#: main.ts:1401
+#: main.ts:1603
 msgid "Brightness +1%"
 msgstr "亮度 +1%"
 
-#: main.ts:1401
+#: main.ts:1603
 msgid "Contrast +1%"
 msgstr "对比度 +1%"
 
-#: main.ts:1401
+#: main.ts:1603
 msgid "Saturation +1%"
 msgstr "饱和度 +1%"
 
-#: main.ts:1401
+#: main.ts:1603
 msgid "Hue +1%"
 msgstr "色调 +1%"
 
 #. {} is the player's own message, already in the interface language.
-#: main.ts:1427
+#: main.ts:1632
 msgid "{}"
 msgstr "{}"
 
-#: main.ts:1440
+#: main.ts:1645
 msgid "GPU Rendering (Restart to Apply)"
 msgstr "GPU 渲染（重启后生效）"
 
-#: main.ts:1440 picture.slint:1323
+#: main.ts:1645 picture.slint:1395
 msgid "GPU Rendering"
 msgstr "GPU 渲染"
 
-#: main.ts:1450 main.ts:1727 picture.slint:1217 picture.slint:1227 picture.slint:1315
+#: main.ts:1655 main.ts:1934 picture.slint:1289 picture.slint:1299 picture.slint:1387
 msgid "Switching…"
 msgstr "正在切换…"
 
-#: main.ts:1459
+#: main.ts:1664
 msgid "Restart Player to Apply"
 msgstr "重启播放器以应用"
 
-#: main.ts:1517
+#: main.ts:1723
 msgid "GPU rendering unavailable: {}"
 msgstr "GPU 渲染不可用：{}"
 
-#: main.ts:1518
+#: main.ts:1724
 msgid "Could not save the rendering choice: {}"
 msgstr "无法保存渲染方式：{}"
 
-#: main.ts:1527
+#: main.ts:1733
 msgid "GPU rendering chosen; the next start still uses software rendering: {}"
 msgstr "已选择 GPU 渲染，但下次启动仍将使用软件渲染：{}"
 
-#: main.ts:1528
+#: main.ts:1734
 msgid "GPU rendering: on"
 msgstr "GPU 渲染: 开"
 
-#: main.ts:1528
+#: main.ts:1734
 msgid "GPU rendering: off"
 msgstr "GPU 渲染: 关"
 
-#: main.ts:1539
+#: main.ts:1745
 msgid "Restart Vestra Player now to apply?"
 msgstr "现在重启 Vestra Player 以应用更改？"
 
-#: main.ts:1540
+#: main.ts:1746
 msgid "Vestra Player will draw on the GPU from the restart on. A local file continues where it is. If you choose Later, GPU rendering starts the next time you open Vestra Player."
 msgstr "重启后 Vestra Player 将使用 GPU 绘制画面，本地文件会从当前位置继续播放。选择「稍后」则在下次打开 Vestra Player 时开始使用 GPU 渲染。"
 
-#: main.ts:1540
+#: main.ts:1746
 msgid "Vestra Player will use software rendering from the restart on. A local file continues where it is. If you choose Later, software rendering starts the next time you open Vestra Player."
 msgstr "重启后 Vestra Player 将使用软件渲染，本地文件会从当前位置继续播放。选择「稍后」则在下次打开 Vestra Player 时开始使用软件渲染。"
 
-#: main.ts:1543
+#: main.ts:1749
 msgid "Restart Now"
 msgstr "立即重启"
 
-#: main.ts:1544
+#: main.ts:1750
 msgid "Later"
 msgstr "稍后"
 
-#: main.ts:1549
+#: main.ts:1755
 msgid "GPU rendering: on (applies at the next start)"
 msgstr "GPU 渲染: 开（下次启动时生效）"
 
-#: main.ts:1549
+#: main.ts:1755
 msgid "GPU rendering: off (applies at the next start)"
 msgstr "GPU 渲染: 关（下次启动时生效）"
 
-#: main.ts:1562
+#: main.ts:1768
 msgid "Could not restart the player: {}"
 msgstr "无法重启播放器：{}"
 
-#: main.ts:1615
+#: main.ts:1821
 msgid "Waiting · turn off {}'s effects"
 msgstr "等待中 · 关闭 {} 的效果"
 
-#: main.ts:1616
+#: main.ts:1822
 msgid "{} keeps the frames in memory for its effects, but upscaling needs them on the GPU. Turn its effects off to upscale."
 msgstr "{} 的效果需要在内存中处理帧，而超分需要帧留在 GPU 上。关闭它的效果即可超分。"
 
-#: main.ts:1620
+#: main.ts:1826
 msgid "Waiting · turn off the effects of {}"
 msgstr "等待中 · 关闭 {} 的效果"
 
-#: main.ts:1621
+#: main.ts:1827
 msgid "{} keep the frames in memory for their effects, but upscaling needs them on the GPU. Turn their effects off to upscale."
 msgstr "{} 的效果需要在内存中处理帧，而超分需要帧留在 GPU 上。关闭它们的效果即可超分。"
 
-#: main.ts:1655
+#: main.ts:1862
 msgid "Not available on this GPU: {}"
 msgstr "此 GPU 不支持：{}"
 
-#: main.ts:1696
+#: main.ts:1903
 msgid "AI upscaling unavailable: {}"
 msgstr "AI 超分辨率不可用：{}"
 
-#: main.ts:1702
+#: main.ts:1909
 msgid "AI upscaling: on (Super Resolution must also be on in the NVIDIA app)"
 msgstr "AI 超分辨率: 开（还需在 NVIDIA App 中打开 Super Resolution）"
 
-#: main.ts:1707
+#: main.ts:1914
 msgid "AI upscaling: off"
 msgstr "AI 超分辨率: 关"
 
-#: main.ts:1720 picture.slint:1359
+#: main.ts:1927 picture.slint:1431
 msgid "AI Upscaling"
 msgstr "AI 超分辨率"
 
-#: main.ts:1727 picture.slint:1249
+#: main.ts:1934 picture.slint:1321
 msgid "Not available on this system (Windows with an NVIDIA RTX GPU)"
 msgstr "此系统不支持（需 Windows 与 NVIDIA RTX GPU）"
 
@@ -798,11 +798,11 @@ msgstr "色彩、图像处理、比例、裁剪、旋转与 HDR"
 
 #: manifest.json
 msgid ""
-"Adjust brightness, contrast, saturation and hue; flip, rotation, deinterlacing and frame doubling; aspect ratio, crop/stretch and zooming and panning the frame; with GPU rendering also HDR tone mapping, pixel shaders and motion interpolation.\n"
+"Adjust brightness, contrast, saturation and hue; flip, rotation, deinterlacing and frame doubling; aspect ratio, crop/stretch and zooming and panning the frame; with GPU rendering also sharpening, blur, debanding and denoising, HDR tone mapping, pixel shaders and motion interpolation.\n"
 "Each control shows its key.\n"
 "→ Adjustments and Effects ▸ Picture (Alt+1)"
 msgstr ""
-"调整亮度、对比度、饱和度、色调；翻转、旋转、反交错、倍帧；宽高比、裁剪/拉伸与帧位缩放平移；GPU 渲染时还有 HDR 色调映射、像素着色器与运动补偿。\n"
+"调整亮度、对比度、饱和度、色调；翻转、旋转、反交错、倍帧；宽高比、裁剪/拉伸与帧位缩放平移；GPU 渲染时还有锐化、模糊、消色带、降噪、HDR 色调映射、像素着色器与运动补偿。\n"
 "每个控件都标出它的按键。\n"
 "→ 调整与效果 ▸ 画面（Alt+1）"
 
@@ -822,404 +822,452 @@ msgstr "色彩"
 msgid "filters"
 msgstr "滤镜"
 
-#: picture.slint:578 picture.slint:1723
+#: picture.slint:597 picture.slint:746 picture.slint:1918
 msgid "· double-click: Default"
 msgstr "· 双击：默认值"
 
-#: picture.slint:631
+#: picture.slint:664
 msgid "· click: on or off"
 msgstr "· 单击：开 / 关"
 
-#: picture.slint:1085
+#: picture.slint:1153
 msgid "Pick a ratio below"
 msgstr "在下方选择比例"
 
-#: picture.slint:1085
+#: picture.slint:1153
 msgid "Screen"
 msgstr "屏幕"
 
-#: picture.slint:1189
+#: picture.slint:1257
 msgid "Needs GPU rendering: turn it on under Rendering, then restart"
 msgstr "需要 GPU 渲染：在“渲染”中打开，然后重启"
 
-#: picture.slint:1190
+#: picture.slint:1258
 msgid "No picture in the current source"
 msgstr "当前来源没有画面"
 
-#: picture.slint:1191
+#: picture.slint:1259
 msgid "Picture processing failed"
 msgstr "画面处理失败"
 
-#: picture.slint:1192
+#: picture.slint:1260
 msgid "Display unavailable"
 msgstr "画面显示不可用"
 
-#: picture.slint:1194
+#: picture.slint:1262
 msgid "Render options unavailable"
 msgstr "渲染选项不可用"
 
-#: picture.slint:1195
+#: picture.slint:1263
 msgid "Render settings failed"
 msgstr "渲染设置失败"
 
-#: picture.slint:1198
+#: picture.slint:1265
+msgid "Effects paused after the last crash"
+msgstr "上次崩溃后已暂停效果"
+
+#: picture.slint:1266
+msgid "Too many shaders in use"
+msgstr "使用的着色器过多"
+
+#: picture.slint:1267
+msgid "Picture effects unavailable"
+msgstr "画面效果不可用"
+
+#: picture.slint:1270
 msgid "Another plugin controls the display"
 msgstr "另一个插件正在控制画面显示"
 
-#: picture.slint:1199
+#: picture.slint:1271
 msgid "Another plugin controls the render options"
 msgstr "另一个插件正在控制渲染选项"
 
-#: picture.slint:1207
+#: picture.slint:1279
 msgid "{} with bars"
 msgstr "{}（加黑边）"
 
-#: picture.slint:1211
+#: picture.slint:1283
 msgid "Advanced"
 msgstr "高级"
 
-#: picture.slint:1212
+#: picture.slint:1284
 msgid "{n} shader"
 msgid_plural "{n} shaders"
 msgstr[0] "{n} 个着色器"
 
 #. the closed Advanced row's summary: {0} the deinterlace mode, {1} the HDR tone mapping, {2} "3 shaders".
-#: picture.slint:1214
+#: picture.slint:1286
 msgid "Deinterlace {0} · HDR {1} · {2}"
 msgstr "反交错 {0} · HDR {1} · {2}"
 
-#: picture.slint:1218
+#: picture.slint:1290
 msgid "Restart to apply · GPU from the next start"
 msgstr "重启后生效 · 下次启动起使用 GPU"
 
-#: picture.slint:1219
+#: picture.slint:1291
 msgid "Restart to apply · software rendering from the next start"
 msgstr "重启后生效 · 下次启动起使用软件渲染"
 
-#: picture.slint:1220
+#: picture.slint:1292
 msgid "On the GPU · {}"
 msgstr "正在使用 GPU · {}"
 
-#: picture.slint:1220
+#: picture.slint:1292
 msgid "On the GPU"
 msgstr "正在使用 GPU"
 
-#: picture.slint:1221
+#: picture.slint:1293
 msgid "Software rendering · {}"
 msgstr "软件渲染 · {}"
 
-#: picture.slint:1222
+#: picture.slint:1294
 msgid "Software rendering · turn on, then restart"
 msgstr "软件渲染 · 打开后重启"
 
 #. {0} and {1} are the video's height and the shown height in pixels (1080, 2160), {2} the GPU's name.
-#: picture.slint:1231
+#: picture.slint:1303
 msgid "Upscaling {0}p → {1}p on {2}"
 msgstr "正在超分 {0}p → {1}p（{2}）"
 
-#: picture.slint:1232
+#: picture.slint:1304
 msgid "Upscaling {0}p → {1}p"
 msgstr "正在超分 {0}p → {1}p"
 
-#: picture.slint:1233
+#: picture.slint:1305
 msgid "Upscaling on the GPU"
 msgstr "正在 GPU 上超分"
 
-#: picture.slint:1234
+#: picture.slint:1306
 msgid "On · upscales video shown larger than its size"
 msgstr "开 · 放大显示的视频会被超分"
 
-#: picture.slint:1235
+#: picture.slint:1307
 msgid "On · this video is not shown larger than its size"
 msgstr "开 · 此视频未放大显示"
 
-#: picture.slint:1239
+#: picture.slint:1311
 msgid "Waiting · reset picture adjustments"
 msgstr "等待中 · 复位画面调节"
 
-#: picture.slint:1240
+#: picture.slint:1312
 msgid "Waiting · set Deinterlace to Auto"
 msgstr "等待中 · 将反交错设为自动"
 
-#: picture.slint:1241
+#: picture.slint:1313
 msgid "Waiting · turn off picture effects"
 msgstr "等待中 · 关闭画面效果"
 
-#: picture.slint:1243
+#: picture.slint:1315
 msgid "Waiting · frames copied to memory"
 msgstr "等待中 · 帧被复制到内存"
 
-#: picture.slint:1244
+#: picture.slint:1316
 msgid "Waiting · hardware decoding is off"
 msgstr "等待中 · 硬件解码已关闭"
 
-#: picture.slint:1245
+#: picture.slint:1317
 msgid "Waiting · video decoded in software"
 msgstr "等待中 · 此视频为软件解码"
 
-#: picture.slint:1246
+#: picture.slint:1318
 msgid "Waiting · another hardware decoder"
 msgstr "等待中 · 使用另一种硬件解码器"
 
-#: picture.slint:1247
+#: picture.slint:1319
 msgid "Waiting · {}"
 msgstr "等待中 · {}"
 
-#: picture.slint:1248
+#: picture.slint:1320
 msgid "Needs GPU rendering (software rendering now)"
 msgstr "需要 GPU 渲染（当前为软件渲染）"
 
-#: picture.slint:1250
+#: picture.slint:1322
 msgid "Not available on this GPU · {}"
 msgstr "此 GPU 不支持 · {}"
 
-#: picture.slint:1252
+#: picture.slint:1324
 msgid "Off · sharpens video shown larger than its size"
 msgstr "关 · 让放大显示的视频更清晰"
 
-#: picture.slint:1255
-msgid "Colour, Effects or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale."
-msgstr "色彩、效果或几何（翻转、旋转、裁剪/拉伸）不是默认值时，画面调节需要在内存中处理帧，而超分需要帧留在 GPU 上。将它们复位（全部复位）即可超分。"
+#: picture.slint:1327
+msgid "Frame Doubling or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale."
+msgstr "倍帧或几何（翻转、旋转、裁剪/拉伸）不是默认值时，画面调节需要在内存中处理帧，而超分需要帧留在 GPU 上。将它们复位（全部复位）即可超分。"
 
-#: picture.slint:1256
+#: picture.slint:1328
 msgid "Deinterlace Always filters every frame in memory, but upscaling needs the frames on the GPU. Auto still deinterlaces interlaced video and lets it upscale."
 msgstr "反交错为“总是使用”时，每一帧都在内存中处理，而超分需要帧留在 GPU 上。设为“自动”仍会对隔行视频反交错，并且可以超分。"
 
-#: picture.slint:1257
-msgid "Deinterlace Always and Colour, Effects or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale."
-msgstr "反交错为“总是使用”，且色彩、效果或几何不是默认值时，需要在内存中处理帧，而超分需要帧留在 GPU 上。关闭画面效果（或全部复位并将反交错设为“自动”）即可超分。"
+#: picture.slint:1329
+msgid "Deinterlace Always and Frame Doubling or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale."
+msgstr "反交错为“总是使用”，且倍帧或几何不是默认值时，需要在内存中处理帧，而超分需要帧留在 GPU 上。关闭画面效果（或全部复位并将反交错设为“自动”）即可超分。"
 
-#: picture.slint:1259
+#: picture.slint:1331
 msgid "The video is decoded on the GPU, but its frames are copied to memory, and upscaling needs them on the GPU."
 msgstr "视频在 GPU 上解码，但帧被复制到内存，而超分需要帧留在 GPU 上。"
 
-#: picture.slint:1260
+#: picture.slint:1332
 msgid "Hardware decoding is off, and upscaling needs the video decoded on the GPU."
 msgstr "硬件解码已关闭，而超分需要视频在 GPU 上解码。"
 
-#: picture.slint:1261
+#: picture.slint:1333
 msgid "This video is decoded in software (for example a format the GPU does not decode), but upscaling needs it decoded on the GPU. Videos the GPU decodes are upscaled."
 msgstr "此视频为软件解码（例如 GPU 不能解码的格式），而超分需要视频在 GPU 上解码。GPU 能解码的视频会被超分。"
 
-#: picture.slint:1262
+#: picture.slint:1334
 msgid "This video is decoded with another hardware decoder, and upscaling needs it decoded on the GPU that renders it."
 msgstr "此视频使用另一种硬件解码器，而超分需要视频在渲染它的 GPU 上解码。"
 
-#: picture.slint:1302
+#: picture.slint:1374
 msgid "Rendering"
 msgstr "渲染"
 
-#: picture.slint:1317
+#: picture.slint:1389
 msgid "Restart Vestra Player to apply"
 msgstr "重启 Vestra Player 后生效"
 
-#: picture.slint:1318
+#: picture.slint:1390
 msgid "Draw the video on the GPU from the next start"
 msgstr "从下次启动起用 GPU 绘制视频"
 
-#: picture.slint:1335
+#: picture.slint:1407
 msgid "Restart"
 msgstr "重启"
 
-#: picture.slint:1355
+#: picture.slint:1427
 msgid "NVIDIA RTX Video Super Resolution: sharpens video shown larger than its size. Needs GPU rendering on an NVIDIA RTX GPU, and Super Resolution turned on in the NVIDIA app (System ▸ Video ▸ RTX Video Enhancement)."
 msgstr "NVIDIA RTX Video Super Resolution：让放大显示的视频更清晰。需要在 NVIDIA RTX GPU 上使用 GPU 渲染，并在 NVIDIA App 中打开 Super Resolution（系统 ▸ 视频 ▸ RTX 视频增强）。"
 
-#: picture.slint:1368
+#: picture.slint:1440
 msgid "NVIDIA RTX Video Super Resolution"
 msgstr "NVIDIA RTX Video Super Resolution"
 
-#: picture.slint:1379
+#: picture.slint:1451
 msgid "Colour"
 msgstr "色彩"
 
-#: picture.slint:1383
+#: picture.slint:1455
 msgid "Original"
 msgstr "原始"
 
-#: picture.slint:1384
+#: picture.slint:1456
 msgid "Vivid"
 msgstr "鲜艳"
 
-#: picture.slint:1385
+#: picture.slint:1457
 msgid "Cinema"
 msgstr "电影"
 
-#: picture.slint:1386
+#: picture.slint:1458
 msgid "Soft"
 msgstr "柔和"
 
-#: picture.slint:1392
+#: picture.slint:1464
 msgid "Brightness"
 msgstr "亮度"
 
-#: picture.slint:1401
+#: picture.slint:1473
 msgid "Contrast"
 msgstr "对比度"
 
-#: picture.slint:1410
+#: picture.slint:1482
 msgid "Saturation"
 msgstr "饱和度"
 
-#: picture.slint:1419
+#: picture.slint:1491
 msgid "Hue"
 msgstr "色调"
 
-#: picture.slint:1428
+#: picture.slint:1500
 msgid "Gamma"
 msgstr "Gamma"
 
-#: picture.slint:1439
+#: picture.slint:1513
 msgid "Effects"
 msgstr "效果"
 
-#: picture.slint:1445
+#: picture.slint:1519 picture.slint:1520 picture.slint:1592 picture.slint:1593
+msgid "Sharpen"
+msgstr "锐化"
+
+#: picture.slint:1529 picture.slint:1601
+msgid "Edges"
+msgstr "边缘锐化"
+
+#: picture.slint:1530 picture.slint:1602
+msgid "Sharpens edges by their local contrast (AMD FidelityFX CAS)"
+msgstr "按局部对比度锐化边缘（AMD FidelityFX CAS）"
+
+#: picture.slint:1539 picture.slint:1610
+msgid "Blur"
+msgstr "高斯模糊"
+
+#: picture.slint:1540 picture.slint:1611
+msgid "Gaussian Blur"
+msgstr "高斯模糊"
+
+#: picture.slint:1549 picture.slint:1550 picture.slint:1619 picture.slint:1620
+msgid "Deband"
+msgstr "消色带"
+
+#: picture.slint:1559 picture.slint:1560 picture.slint:1634 picture.slint:1641
+msgid "Denoise"
+msgstr "降噪"
+
+#: picture.slint:1569
 msgid "Doubling"
 msgstr "倍帧"
 
-#: picture.slint:1446
+#: picture.slint:1570
 msgid "Rate already high enough"
 msgstr "当前帧率已足够"
 
-#: picture.slint:1447
+#: picture.slint:1571
 msgid "Doubles the frame rate (up to 60), blending each in-between frame from its neighbours"
 msgstr "把帧率提高到 2 倍（最高 60），中间帧由前后两帧混合生成"
 
-#: picture.slint:1455
+#: picture.slint:1579
 msgid "Interpolate"
 msgstr "运动补偿"
 
-#: picture.slint:1456
+#: picture.slint:1580
 msgid "GPU interpolation to the display refresh rate; excludes frame doubling"
 msgstr "GPU 按显示器刷新率插帧；与倍帧互斥"
 
-#: picture.slint:1467
+#: picture.slint:1644
+msgid "Light"
+msgstr "轻"
+
+#: picture.slint:1649
+msgid "Strong"
+msgstr "强"
+
+#: picture.slint:1662
 msgid "Geometry"
 msgstr "几何"
 
-#: picture.slint:1473
+#: picture.slint:1668
 msgid "Rotate Left"
 msgstr "向左旋转"
 
-#: picture.slint:1478
+#: picture.slint:1673
 msgid "Rotate Right"
 msgstr "向右旋转"
 
-#: picture.slint:1508
+#: picture.slint:1703
 msgid "Leave Crop Mode"
 msgstr "退出裁剪模式"
 
-#: picture.slint:1508
+#: picture.slint:1703
 msgid "Crop: pick a ratio, then drag the box"
 msgstr "裁剪：选一个比例，再拖动裁剪框"
 
-#: picture.slint:1518
+#: picture.slint:1713
 msgid "Reset Framing"
 msgstr "复位帧位"
 
-#: picture.slint:1526
+#: picture.slint:1721
 msgid "Zoom {}%"
 msgstr "缩放 {}%"
 
 #. {0} and {1} are the picture's offset in percent, across and down (+3, -2).
-#: picture.slint:1531
+#: picture.slint:1726
 msgid "Offset {0}, {1}"
 msgstr "偏移 {0}, {1}"
 
-#: picture.slint:1533
+#: picture.slint:1728
 msgid "Crop {}"
 msgstr "裁剪 {}"
 
 #. the crop box's position in percent, across and down (50 = centred).
-#: picture.slint:1538
+#: picture.slint:1733
 msgid "at {0}%, {1}%"
 msgstr "位于 {0}%, {1}%"
 
-#: picture.slint:1549
+#: picture.slint:1744
 msgid "Crop to a ratio; drag the box in the editor to choose the part kept"
 msgstr "按比例裁剪；在编辑器里拖动裁剪框，选择保留的部分"
 
-#: picture.slint:1567
+#: picture.slint:1762
 msgid "Stretch to the ratio: add bars instead of cutting the picture"
 msgstr "拉伸到该比例：加黑边，而不是裁掉画面"
 
-#: picture.slint:1571
+#: picture.slint:1766
 msgid "Add bars instead of cutting"
 msgstr "加黑边，不裁剪"
 
-#: picture.slint:1585
+#: picture.slint:1780
 msgid "Aspect ratio"
 msgstr "宽高比"
 
-#: picture.slint:1607
+#: picture.slint:1802
 msgid "Fit"
 msgstr "适应"
 
-#: picture.slint:1612
+#: picture.slint:1807
 msgid "Keep"
 msgstr "保持"
 
-#: picture.slint:1613
+#: picture.slint:1808
 msgid "Stretch"
 msgstr "拉伸"
 
-#: picture.slint:1614
+#: picture.slint:1809
 msgid "Fill"
 msgstr "填满"
 
-#: picture.slint:1693
+#: picture.slint:1888
 msgid "Double rate"
 msgstr "倍帧率"
 
-#: picture.slint:1701
+#: picture.slint:1896
 msgid "HDR"
 msgstr "HDR"
 
-#: picture.slint:1703
+#: picture.slint:1898
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays · Not an HDR source"
 msgstr "HDR 片源（PQ / HLG）在 SDR 显示器上的色调映射 · 当前片源不是 HDR"
 
-#: picture.slint:1704
+#: picture.slint:1899
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays"
 msgstr "HDR 片源（PQ / HLG）在 SDR 显示器上的色调映射"
 
-#: picture.slint:1722
+#: picture.slint:1917
 msgid "Target brightness"
 msgstr "目标亮度"
 
-#: picture.slint:1739
+#: picture.slint:1934
 msgid "{} nits"
 msgstr "{} 尼特"
 
-#: picture.slint:1757
+#: picture.slint:1952
 msgid "Peak detection"
 msgstr "峰值检测"
 
-#: picture.slint:1766
+#: picture.slint:1961
 msgid "Shaders"
 msgstr "着色器"
 
-#: picture.slint:1767
+#: picture.slint:1962
 msgid "mpv user shaders (.glsl), run in list order"
 msgstr "mpv 用户着色器（.glsl），按列表顺序执行"
 
-#: picture.slint:1778
+#: picture.slint:1973
 msgid "List…"
 msgstr "列表…"
 
-#: picture.slint:1808
+#: picture.slint:2003
 msgid "Retry"
 msgstr "重试"
 
-#: picture.slint:1824 picture.slint:1828
+#: picture.slint:2019 picture.slint:2023
 msgid "Enable picture effects"
 msgstr "启用画面效果"
 
-#: picture.slint:1837
+#: picture.slint:2032
 msgid "Colour, effects and geometry back to their defaults; the Advanced settings stay"
 msgstr "色彩、效果和几何恢复默认；高级设置保留"
 
-#: picture.slint:1842
+#: picture.slint:2037
 msgid "Reset All"
 msgstr "全部复位"
 

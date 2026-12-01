@@ -1,17 +1,17 @@
 {
   "id": "vestra.video",
-  "version": "1.1.17",
+  "version": "1.1.18",
   "apiVersion": "vestra/1",
   "entry": "main.ts",
   "name": "Picture Adjustments",
   "author": "Vestra Player",
   "punchline": "Color, image processing, aspect ratio, crop, rotation and HDR",
-  "description": "Adjust brightness, contrast, saturation and hue; flip, rotation, deinterlacing and frame doubling; aspect ratio, crop/stretch and zooming and panning the frame; with GPU rendering also HDR tone mapping, pixel shaders and motion interpolation.\nEach control shows its key.\n→ Adjustments and Effects ▸ Picture (Alt+1)",
+  "description": "Adjust brightness, contrast, saturation and hue; flip, rotation, deinterlacing and frame doubling; aspect ratio, crop/stretch and zooming and panning the frame; with GPU rendering also sharpening, blur, debanding and denoising, HDR tone mapping, pixel shaders and motion interpolation.\nEach control shows its key.\n→ Adjustments and Effects ▸ Picture (Alt+1)",
   "tags": [
     "video",
     "picture",
     "color",
     "filters"
   ],
-  "minPlayerVersion": "0.7.6"
+  "minPlayerVersion": "0.11.15"
 }
