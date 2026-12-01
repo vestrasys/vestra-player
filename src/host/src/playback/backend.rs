@@ -400,8 +400,18 @@ impl Backend {
                 let mut render_options = crate::playback::video_render::Options::default();
                 let mut shaders = crate::playback::video_shaders::Channel::default();
                 let mut render_was_gpu = out_render.gpu().is_some();
-                // The renderer `Processing::set_renderer` was last told.
-                let mut picture_gpu: Option<bool> = None;
+                // Who runs the picture nodes (`Processing::set_renderer`):
+                // the player under GPU rendering, drawing or still
+                // starting. Told before the first turn and after a switch.
+                let picture_gpu_now = |active: bool| {
+                    active
+                        || matches!(
+                            out_render.now().1,
+                            crate::playback::render_mode::Reason::Pending
+                        )
+                };
+                let mut picture_gpu = picture_gpu_now(render_was_gpu);
+                processing.set_renderer(&mpv, picture_gpu);
                 let mut cover_art = CoverArt::default();
                 let mut subtitles = crate::playback::subtitle_backend::Subtitles::new(fonts);
                 let mut jobs = crate::playback::media_jobs::Jobs::default();
@@ -1086,6 +1096,9 @@ impl Backend {
                             continue;
                         }
                         processing.hwdec_event(&mpv, &event);
+                        if matches!(event, rsmpv::Event::VideoReconfig) {
+                            processing.video_reconfig(&mpv);
+                        }
                         media_facts.event(&event);
                         if let rsmpv::Event::PropertyChange { userdata, .. } = &event
                             && *userdata == crate::playback::processing::HWDEC_OBSERVATION
@@ -1220,20 +1233,11 @@ impl Backend {
                         }
                     }
                     render_was_gpu = render_is_gpu;
-                    // Who runs the picture nodes (`Processing::set_renderer`):
-                    // the player under GPU rendering, drawing or still
-                    // starting; told on the first turn and after a switch,
-                    // which comes after the software `hwdec` above.
-                    {
-                        let gpu = render_is_gpu
-                            || matches!(
-                                out_render.now().1,
-                                crate::playback::render_mode::Reason::Pending
-                            );
-                        if picture_gpu != Some(gpu) {
-                            picture_gpu = Some(gpu);
-                            processing.set_renderer(&mpv, gpu);
-                        }
+                    // A switch: after the software `hwdec` above.
+                    let gpu = picture_gpu_now(render_is_gpu);
+                    if picture_gpu != gpu {
+                        picture_gpu = gpu;
+                        processing.set_renderer(&mpv, gpu);
                     }
                     #[cfg(feature = "producer-audio")]
                     {

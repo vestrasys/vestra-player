@@ -1227,6 +1227,20 @@ impl PlayerPlan {
     }
 }
 
+/// Whether mpv's colour matrix applies hue and saturation to a source with
+/// this `video-params/colormatrix`: only for YUV with the BT.601, BT.709,
+/// SMPTE 240M or BT.2020 non-constant-luminance matrix
+/// (`mp_get_csp_matrix`); RGB, XYZ, YCgCo, BT.2020-CL, BT.2100 and Dolby
+/// Vision sources keep their hue and saturation. `None` (nothing decoded
+/// yet) or `auto`: assumed to be one of the four, as nearly every video
+/// is; the next reconfig tells.
+pub fn adjusts_colour(matrix: Option<&str>) -> bool {
+    matches!(
+        matrix,
+        None | Some("" | "auto" | "bt.601" | "bt.709" | "smpte-240m" | "bt.2020-ncl")
+    )
+}
+
 /// Which video nodes the player runs itself during playback. Under GPU
 /// rendering (`gpu`, active or starting) the tail of the combined chain
 /// (`sequence`, player order): walking it backwards, the player takes the
@@ -1240,8 +1254,15 @@ impl PlayerPlan {
 /// anyway, so no zero-copy decoding is lost. Software rendering (libmpv's
 /// software renderer has no equalizer, deband or sharpen) and the offline
 /// graphs (`render_lavfi`, from the frozen chains) take every node as
-/// before.
-pub fn player_plan(resources: &[Resource<VideoNode>], gpu: bool) -> Result<PlayerPlan> {
+/// before. eq and hue need a source whose colour matrix mpv adjusts
+/// (`colour`, `adjusts_colour`): for other sources mpv leaves hue and
+/// saturation out, so there an eq or hue node ends the tail and stays in
+/// the graph.
+pub fn player_plan(
+    resources: &[Resource<VideoNode>],
+    gpu: bool,
+    colour: bool,
+) -> Result<PlayerPlan> {
     let mut plan = PlayerPlan {
         options: PictureOptions::NEUTRAL,
         graph: resources.to_vec(),
@@ -1285,8 +1306,11 @@ pub fn player_plan(resources: &[Resource<VideoNode>], gpu: bool) -> Result<Playe
             }
             continue;
         }
+        let colour_kind = matches!(kind, Some(PictureKind::Eq | PictureKind::Hue));
         match kind {
-            Some(kind) if kind.rank() <= rank && !taken.contains(&kind) => {
+            Some(kind)
+                if kind.rank() <= rank && !taken.contains(&kind) && (colour || !colour_kind) =>
+            {
                 taken.push(kind);
                 rank = kind.rank();
                 plan.options.take(node);
@@ -1295,6 +1319,10 @@ pub fn player_plan(resources: &[Resource<VideoNode>], gpu: bool) -> Result<Playe
             }
             _ => {
                 let what = match kind {
+                    Some(kind) if !colour && colour_kind => format!(
+                        "{} on a source whose colours mpv does not adjust",
+                        kind.name()
+                    ),
                     Some(kind) if taken.contains(&kind) => format!("a second {}", kind.name()),
                     Some(kind) => format!("{} before a later picture node", kind.name()),
                     None => format!("{} follows", node.name()),
@@ -3228,7 +3256,7 @@ mod tests {
     }
     /// The kinds the player runs and the nodes left for the graph, by name.
     fn split(resources: &[Resource<VideoNode>], gpu: bool) -> (Vec<&'static str>, Vec<String>) {
-        let plan = player_plan(resources, gpu).unwrap();
+        let plan = player_plan(resources, gpu, true).unwrap();
         let run = plan.run.iter().map(|(kind, _)| kind.name()).collect();
         let graph = plan
             .graph
@@ -3317,7 +3345,7 @@ mod tests {
         assert_eq!(run, ["deband", "eq", "hue", "sharpen"]);
         assert_eq!(graph, ["a:reframe"]);
         // Software rendering: every node in the graph, byte for byte.
-        let plan = player_plan(&builtin, false).unwrap();
+        let plan = player_plan(&builtin, false, true).unwrap();
         assert_eq!(plan.graph, builtin);
         assert_eq!(plan.options, PictureOptions::NEUTRAL);
         assert!(plan.run.is_empty());
@@ -3346,7 +3374,7 @@ mod tests {
         assert_eq!(run, ["eq"]);
         assert_eq!(graph, ["a:gblur"]);
         let only_neutral = chain(vec![tone(0.0), small(0.0)]);
-        let plan = player_plan(&only_neutral, true).unwrap();
+        let plan = player_plan(&only_neutral, true, true).unwrap();
         assert!(plan.graph.is_empty() && plan.run.is_empty());
         assert_eq!(plan.options, PictureOptions::NEUTRAL);
         // frameBlend goes after every chain: nothing is a tail.
@@ -3373,7 +3401,7 @@ mod tests {
             resource("b", "r", vec![blur(2.0), small(1.0)]),
             resource("a", "r", vec![tone(0.1)]),
         ];
-        let plan = player_plan(&resources, true).unwrap();
+        let plan = player_plan(&resources, true, true).unwrap();
         assert_eq!(plan.run, [(PictureKind::Sharpen, "b".into())]);
         assert_eq!(plan.graph.len(), 2);
         assert_eq!(plan.stop.as_deref(), Some("gblur follows (b)"));
@@ -3383,7 +3411,7 @@ mod tests {
             resource("b", "r", vec![small(1.0)]),
             resource("a", "r", vec![tone(0.1), hue(5.0)]),
         ];
-        let plan = player_plan(&resources, true).unwrap();
+        let plan = player_plan(&resources, true, true).unwrap();
         assert_eq!(
             plan.run,
             [
@@ -3401,11 +3429,49 @@ mod tests {
             resource("a", "r", vec![tone(0.1)]),
             resource("b", "r", vec![tone(-0.1)]),
         ];
-        let plan = player_plan(&resources, true).unwrap();
+        let plan = player_plan(&resources, true, true).unwrap();
         assert_eq!(plan.run, [(PictureKind::Eq, "b".into())]);
         assert_eq!(plan.graph, vec![resource("a", "r", vec![tone(0.1)])]);
         assert_eq!(plan.graph_kinds(), [PictureKind::Eq]);
         // Invalid chains are refused as by the graph.
-        assert!(player_plan(&[resource("a", "r", vec![])], true).is_err());
+        assert!(player_plan(&[resource("a", "r", vec![])], true, true).is_err());
+    }
+
+    #[test]
+    fn eq_and_hue_stay_in_the_graph_for_sources_mpv_does_not_colour_adjust() {
+        for matrix in [None, Some("auto"), Some("bt.601"), Some("bt.709")] {
+            assert!(adjusts_colour(matrix), "{matrix:?}");
+        }
+        for matrix in ["smpte-240m", "bt.2020-ncl"] {
+            assert!(adjusts_colour(Some(matrix)), "{matrix}");
+        }
+        for matrix in [
+            "rgb",
+            "xyz",
+            "ycgco",
+            "bt.2020-cl",
+            "bt.2100-pq",
+            "dolbyvision",
+        ] {
+            assert!(!adjusts_colour(Some(matrix)), "{matrix}");
+        }
+        let builtin = chain(vec![deband(0.02, 16.0), tone(0.1), hue(30.0), small(1.0)]);
+        let plan = player_plan(&builtin, true, false).unwrap();
+        assert_eq!(plan.run, [(PictureKind::Sharpen, "a".into())]);
+        assert_eq!(plan.options.brightness, 0);
+        assert_eq!(plan.options.hue, 0);
+        assert!(!plan.options.deband, "deband is before the hue node");
+        assert_eq!(
+            plan.stop.as_deref(),
+            Some("hue on a source whose colours mpv does not adjust (a)")
+        );
+        let graph: Vec<_> = plan.graph[0].nodes.iter().map(|n| n.name()).collect();
+        assert_eq!(graph, ["deband", "eq", "hue"]);
+        // Deband and sharpen alone do not need the colour matrix.
+        let plan = player_plan(&chain(vec![deband(0.02, 16.0), small(1.0)]), true, false).unwrap();
+        assert!(plan.graph.is_empty());
+        // A neutral eq is passed over either way.
+        let plan = player_plan(&chain(vec![tone(0.0), small(1.0)]), true, false).unwrap();
+        assert!(plan.graph.is_empty());
     }
 }

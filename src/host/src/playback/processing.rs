@@ -98,11 +98,21 @@ pub struct Processing {
     /// the player then runs the tail of the picture nodes itself, as mpv
     /// render options (`effects::player_plan`). Software until told.
     gpu: bool,
+    /// The source's colour matrix is one mpv's colour matrix leaves hue and
+    /// saturation out for (`effects::adjusts_colour`, `video_reconfig`):
+    /// eq and hue then stay in the graph. Unknown counts as adjusted.
+    fixed_colour: bool,
     /// Those render options: wanted, written, when (`Picture`).
     picture: Picture,
     /// Retries made, for the hardware tests.
     #[cfg(test)]
     hwdec_retries: u32,
+    /// The option writes and graph installs in order, for the tests.
+    #[cfg(test)]
+    journal: Vec<String>,
+    /// Make the next graph installs fail (`vf add` refused), for the tests.
+    #[cfg(test)]
+    fail_install: bool,
 }
 impl Processing {
     /// `name`: the manifest's display name, for messages that name the
@@ -264,6 +274,14 @@ impl Processing {
             return Ok(());
         }
         self.load = Some((entry, ticket));
+        // Another file, maybe another colour matrix (unknown until it
+        // decodes: `video_reconfig` follows): options given up first, the
+        // graph replayed, then the options taken over (`replan`).
+        let now = Instant::now();
+        let before = self.plan_now();
+        self.fixed_colour = !effects::adjusts_colour(colour_matrix(mpv).as_deref());
+        let plan = self.plan_now();
+        self.picture_leave(mpv, &before, &plan, now);
         let mut failures = Vec::new();
         for (stage, graph) in [("video", self.video_graph()), ("audio", self.audio_graph())] {
             let empty = match &graph {
@@ -313,6 +331,7 @@ impl Processing {
                 }
             }
         }
+        self.picture_want(mpv, &plan, now, true);
         if failures.is_empty() {
             Ok(())
         } else {
@@ -843,58 +862,78 @@ impl Processing {
         self.resume = false;
     }
     /// The renderer is the GPU's (`gpu`: drawing or still starting) or the
-    /// software one: the backend says so on its first turn and after each
-    /// switch (GPU to software: after `renderer_changed` and the software
-    /// `hwdec`). Under GPU rendering the player runs the tail of the
-    /// picture nodes as render options (`effects::player_plan`); libmpv's
-    /// software renderer has none of them, so there every node is in the
-    /// graph. Each node runs in one place only: the options the player
-    /// gives up are written back to mpv's defaults first, then the graph is
-    /// rebuilt; the other way round the graph first.
+    /// software one: the backend says so before its first turn and after
+    /// each switch (GPU to software: after `renderer_changed` and the
+    /// software `hwdec`). Under GPU rendering the player runs the tail of
+    /// the picture nodes as render options (`effects::player_plan`);
+    /// libmpv's software renderer has none of them, so there every node is
+    /// in the graph (`replan`).
     pub fn set_renderer(&mut self, mpv: &Mpv, gpu: bool) {
-        if gpu == self.gpu {
-            return;
+        if gpu != self.gpu {
+            self.replan(mpv, |this| this.gpu = gpu);
         }
+    }
+    /// mpv reconfigured the video output (`MPV_EVENT_VIDEO_RECONFIG`): the
+    /// source's colour matrix may be another (`effects::adjusts_colour`),
+    /// which moves eq and hue between the player and the graph.
+    pub fn video_reconfig(&mut self, mpv: &Mpv) {
+        let fixed = !effects::adjusts_colour(colour_matrix(mpv).as_deref());
+        if fixed != self.fixed_colour {
+            logged!(
+                "processing: the source's colour matrix is {}: eq and hue {}",
+                colour_matrix(mpv).as_deref().unwrap_or("unknown"),
+                if fixed {
+                    "stay in the graph"
+                } else {
+                    "may be the player's"
+                }
+            );
+            self.replan(mpv, |this| this.fixed_colour = fixed);
+        }
+    }
+    /// What the player runs changes with `change` (the renderer, the
+    /// source's colour matrix), not with the chains. Each node runs in one
+    /// place only: the options the player gives up go back to mpv's
+    /// defaults first (`picture_leave`), then the graph is rebuilt, then the
+    /// options it takes over are written, at once.
+    fn replan(&mut self, mpv: &Mpv, change: impl FnOnce(&mut Self)) {
         let now = Instant::now();
-        let before = self.graph_resources();
-        self.gpu = gpu;
-        let plan = match self.plan(&self.video_resources()) {
-            Ok(plan) => plan,
-            Err(error) => {
-                logged!(
-                    "processing: no plan for the renderer change: {}",
-                    error.message
-                );
-                PlayerPlan::neutral()
-            }
-        };
-        if !gpu {
-            self.picture_write(mpv, PictureOptions::NEUTRAL, now);
-        }
-        if plan.graph != before && !self.uncertain.contains_key("video") {
+        let before = self.plan_now();
+        change(self);
+        let plan = self.plan_now();
+        self.picture_leave(mpv, &before, &plan, now);
+        if plan.graph != before.graph && !self.uncertain.contains_key("video") {
             let result = self.rebuild_video(mpv);
             self.tick_failed(result);
         }
         self.picture_want(mpv, &plan, now, true);
     }
-    /// The plan for `resources` under the current renderer.
+    /// The plan for `resources` under the current renderer and source.
     fn plan(&self, resources: &[Resource<VideoNode>]) -> Result<PlayerPlan, RpcError> {
-        effects::player_plan(resources, self.gpu).map_err(|e| RpcError::invalid(e.to_string()))
+        effects::player_plan(resources, self.gpu, !self.fixed_colour)
+            .map_err(|e| RpcError::invalid(e.to_string()))
+    }
+    /// The plan for the held chains. They were valid together; were they
+    /// not, all of them go to the graph (which then refuses them as
+    /// before) and the player runs nothing.
+    fn plan_now(&self) -> PlayerPlan {
+        let resources = self.video_resources();
+        self.plan(&resources).unwrap_or_else(|_| PlayerPlan {
+            graph: resources,
+            ..PlayerPlan::neutral()
+        })
     }
     /// The chains for mpv's `vf` graph now: without the nodes the player
-    /// runs itself. The held chains were valid together; were they not, all
-    /// of them (the graph then refuses them as before).
+    /// runs itself.
     fn graph_resources(&self) -> Vec<Resource<VideoNode>> {
-        let resources = self.video_resources();
-        match self.plan(&resources) {
-            Ok(plan) => plan.graph,
-            Err(_) => resources,
-        }
+        self.plan_now().graph
     }
-    /// The kinds the player runs in `before` and no longer in `plan` (gone,
-    /// neutral, back in the graph, or now another plugin's node) go back
-    /// to mpv's defaults at once, before the graph changes: a node never
-    /// acts twice. `true` when some kind left.
+    /// The kinds the player runs in `before` and no longer in `plan` go
+    /// back to mpv's defaults at once, before the graph changes, so a node
+    /// never acts twice: gone, neutral, now another plugin's node, or a
+    /// kind that newly acts in the graph (its node went there, maybe while
+    /// another node of the same plugin took the player's place). `true`
+    /// when some kind left.
     fn picture_leave(
         &mut self,
         mpv: &Mpv,
@@ -902,20 +941,25 @@ impl Processing {
         plan: &PlayerPlan,
         now: Instant,
     ) -> bool {
-        // By kind and plugin: a kind whose node is now another plugin's
-        // (that one went to the graph) leaves too.
-        let left: Vec<PictureKind> = before
+        let (was, now_in) = (before.graph_kinds(), plan.graph_kinds());
+        let mut left: Vec<PictureKind> = before
             .run
             .iter()
-            .filter(|run| !plan.run.contains(run))
+            .filter(|run| {
+                !plan.run.contains(run) || (now_in.contains(&run.0) && !was.contains(&run.0))
+            })
             .map(|(kind, _)| *kind)
             .collect();
+        left.dedup();
         if left.is_empty() {
             return false;
         }
-        let target = left
-            .iter()
-            .fold(self.picture.applied, |options, kind| options.without(*kind));
+        let without = |options: PictureOptions| {
+            left.iter()
+                .fold(options, |options, kind| options.without(*kind))
+        };
+        self.picture.wanted = without(self.picture.wanted);
+        let target = without(self.picture.applied);
         self.picture_write(mpv, target, now);
         true
     }
@@ -930,15 +974,38 @@ impl Processing {
             self.picture.run = Some(run);
         }
         self.picture.wanted = plan.options;
+        self.picture.graph_kinds = plan.graph_kinds();
         self.picture_flush(mpv, now, at_once);
     }
-    /// Write the wanted options when they differ from mpv's: at once when
+    /// The kinds that still act in the installed graph although the plan
+    /// has them no longer there: a rebuild deferred while paused
+    /// (`Live::defer`) leaves them until the changes settle. Their options
+    /// wait for that rebuild (`install`), so no node acts twice meanwhile.
+    fn picture_held(&self) -> Vec<PictureKind> {
+        self.installed
+            .slots
+            .iter()
+            .filter(|slot| slot.enabled && !slot.node.neutral())
+            .filter_map(|slot| PictureKind::of(&slot.node))
+            .filter(|kind| !self.picture.graph_kinds.contains(kind))
+            .collect()
+    }
+    /// The options to have in mpv now: the wanted ones, without the held
+    /// kinds (`picture_held`).
+    fn picture_target(&self) -> PictureOptions {
+        self.picture_held()
+            .into_iter()
+            .fold(self.picture.wanted, |options, kind| options.without(kind))
+    }
+    /// Write the target options when they differ from mpv's: at once when
     /// `at_once` or nothing was written within `PICTURE_COALESCE`,
     /// otherwise at that deadline (`tick`, `due_in`). Each write makes
     /// mpv's renderer rebuild its shaders and drops about a dozen frames at
-    /// 4K, so a drag writes one batch per `PICTURE_COALESCE`.
+    /// 4K (one batch of several options costs the same as one), so a drag
+    /// writes one batch per `PICTURE_COALESCE`.
     fn picture_flush(&mut self, mpv: &Mpv, now: Instant, at_once: bool) {
-        if self.picture.wanted == self.picture.applied {
+        let target = self.picture_target();
+        if target == self.picture.applied {
             return;
         }
         let due = self
@@ -946,8 +1013,7 @@ impl Processing {
             .written
             .is_none_or(|at| now.saturating_duration_since(at) >= PICTURE_COALESCE);
         if at_once || due {
-            let wanted = self.picture.wanted;
-            self.picture_write(mpv, wanted, now);
+            self.picture_write(mpv, target, now);
         }
     }
     /// Write the options of `target` that differ from what mpv has (the
@@ -959,6 +1025,8 @@ impl Processing {
             return;
         }
         for (name, value) in changes {
+            #[cfg(test)]
+            self.journal.push(format!("option {name}={value}"));
             let result = match value {
                 OptionValue::Float(value) => mpv.set_property(name, value),
                 OptionValue::Int(value) => mpv.set_property(name, value),
@@ -981,7 +1049,7 @@ impl Processing {
     fn picture_tick(&mut self, mpv: &Mpv, now: Instant) {
         self.picture_flush(mpv, now, false);
         if self.picture.unlogged
-            && self.picture.wanted == self.picture.applied
+            && self.picture_target() == self.picture.applied
             && self
                 .picture
                 .written
@@ -1005,10 +1073,11 @@ impl Processing {
             );
         }
     }
-    /// When `picture_tick` has something to do.
+    /// When `picture_tick` has something to do. Held kinds wait for the
+    /// settle's rebuild, which the graph's own deadline covers.
     fn picture_due(&self, now: Instant) -> Option<Duration> {
         let written = self.picture.written?;
-        (self.picture.wanted != self.picture.applied || self.picture.unlogged)
+        (self.picture_target() != self.picture.applied || self.picture.unlogged)
             .then(|| (written + PICTURE_COALESCE).saturating_duration_since(now))
     }
     /// mpv's own deinterlacer (`deinterlace=auto`) for the `deinterlace`
@@ -1100,7 +1169,14 @@ impl Processing {
             self.decoder_drops(mpv, true);
         }
         let text = graph.render();
-        let result = mpv.command(&["vf", "add", &format!("@vestra-owned:lavfi=[{text}]")]);
+        #[allow(unused_mut)]
+        let mut spec = format!("@vestra-owned:lavfi=[{text}]");
+        #[cfg(test)]
+        if self.fail_install {
+            // mpv refuses a filter it does not have.
+            spec = "@vestra-owned:vestra-no-such-filter".into();
+        }
+        let result = mpv.command(&["vf", "add", &spec]);
         self.live.rebuilt(Instant::now());
         if let Err(error) = result {
             let old = self.installed.render();
@@ -1116,10 +1192,17 @@ impl Processing {
                 ),
             });
         }
+        #[cfg(test)]
+        self.journal.push(format!("graph {text}"));
+        let held = self.picture_held();
         self.installed = graph;
         if !filters {
             self.frames_in_memory(mpv, false);
             self.decoder_drops(mpv, false);
+        }
+        // Kinds held for this rebuild (`picture_held`) are the player's now.
+        if held.iter().any(|kind| !self.picture_held().contains(kind)) {
+            self.picture_flush(mpv, Instant::now(), true);
         }
         Ok(())
     }
@@ -1597,6 +1680,11 @@ pub fn observe_hwdec(mpv: &Mpv) -> rsmpv::Result<()> {
 fn hwdec_current(mpv: &Mpv) -> Option<String> {
     mpv.get_property::<String>("hwdec-current").ok()
 }
+/// The decoded source's colour matrix (`video-params/colormatrix`), `None`
+/// before it decodes.
+fn colour_matrix(mpv: &Mpv) -> Option<String> {
+    mpv.get_property::<String>("video-params/colormatrix").ok()
+}
 /// How much playback (`time-pos`, seconds) after a switch still counts as
 /// the switch's: mpv falls back once `HWDEC_SOFTWARE_FALLBACK` frames in a
 /// row failed, usually while it seeks back for the switch (frames do not
@@ -1751,6 +1839,9 @@ struct Picture {
     unlogged: bool,
     /// The player-run set last logged (`run_summary`; `None`: none).
     run: Option<String>,
+    /// The picture kinds that act in the plan's graph
+    /// (`Processing::picture_held`).
+    graph_kinds: Vec<PictureKind>,
     /// Writes made, for the tests.
     #[cfg(test)]
     writes: u32,
@@ -3025,7 +3116,7 @@ mod tests {
             assert!(offline.contains(filter), "{offline}");
         }
         // Software rendering would have put all four in the graph.
-        let software = effects::player_plan(&processing.video_resources(), false).unwrap();
+        let software = effects::player_plan(&processing.video_resources(), false, true).unwrap();
         assert_eq!(software.graph, processing.video_resources());
     }
 
@@ -3092,9 +3183,40 @@ mod tests {
         assert!(neutral(&mpv));
     }
 
+    /// The journal since the last look (`Processing::journal`), with the
+    /// graph texts cut after the first filter's name.
+    fn journal(processing: &mut Processing) -> Vec<String> {
+        std::mem::take(&mut processing.journal)
+            .into_iter()
+            .map(|line| match line.strip_prefix("graph ") {
+                Some(text) => format!("graph {}", text.split(['=', ',']).next().unwrap()),
+                None => line,
+            })
+            .collect()
+    }
+
+    /// The options `PictureOptions::NEUTRAL` stands for are a fresh
+    /// libmpv's: the host writes nothing at start.
+    #[test]
+    fn neutral_picture_options_are_a_fresh_libmpvs_defaults() {
+        let _one = one_mpv_at_a_time();
+        let mpv = mpv("no");
+        for (name, value) in PictureOptions::NEUTRAL.values() {
+            let got = option(&mpv, name);
+            match value {
+                OptionValue::Flag(flag) => assert_eq!(got, if flag { "yes" } else { "no" }),
+                OptionValue::Int(int) => assert_eq!(got.parse::<i64>().unwrap(), int, "{name}"),
+                OptionValue::Float(float) => {
+                    assert_eq!(got.parse::<f64>().unwrap(), float, "{name}")
+                }
+            }
+        }
+    }
+
     /// A drag writes one batch per `PICTURE_COALESCE`: the first change at
     /// once, the next ones at the deadline (`tick`, `due_in`); equal
-    /// values write nothing.
+    /// values write nothing. The clock is the test's: the last write is
+    /// moved to `base`.
     #[test]
     fn picture_option_writes_are_coalesced_and_only_differences() {
         let _one = one_mpv_at_a_time();
@@ -3106,6 +3228,8 @@ mod tests {
             .unwrap();
         assert_eq!(processing.picture.writes, start + 1);
         assert_eq!(number(&mpv, "brightness"), 10.);
+        let base = Instant::now() + Duration::from_secs(60);
+        processing.picture.written = Some(base);
         processing
             .replace(&mpv, OWNER, 1, Source::Decoded, &tone(2, 0.2))
             .unwrap();
@@ -3114,25 +3238,30 @@ mod tests {
             .unwrap();
         assert_eq!(processing.picture.writes, start + 1, "within the window");
         assert_eq!(number(&mpv, "brightness"), 10.);
-        let now = Instant::now();
-        let due = processing.due_in(&mpv, now).unwrap();
-        assert!(due <= PICTURE_COALESCE, "{due:?}");
-        processing.tick(&mpv, now + PICTURE_COALESCE, None);
+        assert_eq!(processing.due_in(&mpv, base), Some(PICTURE_COALESCE));
+        processing.tick(
+            &mpv,
+            base + PICTURE_COALESCE - Duration::from_millis(1),
+            None,
+        );
+        assert_eq!(processing.picture.writes, start + 1);
+        processing.tick(&mpv, base + PICTURE_COALESCE, None);
         assert_eq!(processing.picture.writes, start + 2);
         assert_eq!(number(&mpv, "brightness"), 30.);
         // Values within the quantisation step: no write.
         processing
             .replace(&mpv, OWNER, 1, Source::Decoded, &tone(4, 0.30004))
             .unwrap();
-        processing.tick(&mpv, now + PICTURE_COALESCE * 3, None);
+        processing.tick(&mpv, base + PICTURE_COALESCE * 3, None);
         assert_eq!(processing.picture.writes, start + 2);
         // Settled and logged: nothing left to wake for.
-        assert_eq!(processing.picture_due(now + PICTURE_COALESCE * 3), None);
+        assert_eq!(processing.picture_due(base + PICTURE_COALESCE * 3), None);
         assert!(!vf(&mpv).contains("vestra-owned"), "{}", vf(&mpv));
     }
 
     /// Stopping a plugin takes its values away at once: another plugin's
     /// node may take the tail (out of the graph), otherwise mpv's defaults.
+    /// The leaving values go before the graph changes.
     #[test]
     fn disabling_an_owner_revokes_its_render_options() {
         const OTHER: u64 = 8;
@@ -3144,25 +3273,167 @@ mod tests {
         processing
             .replace(&mpv, OWNER, 1, Source::Decoded, &tone(1, 0.1))
             .unwrap();
+        journal(&mut processing);
         processing
             .replace(&mpv, OTHER, 1, Source::Decoded, &tone(1, -0.2))
             .unwrap();
-        assert_eq!(number(&mpv, "brightness"), -20.);
+        assert_eq!(
+            journal(&mut processing),
+            [
+                "option brightness=0",
+                "graph eq@n0",
+                "option brightness=-20"
+            ]
+        );
         assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
-        let writes = processing.picture.writes;
         processing.disable(&mpv, OTHER).unwrap();
-        assert_eq!(number(&mpv, "brightness"), 10.);
-        assert!(processing.picture.writes > writes, "at once, not coalesced");
-        // Out of the graph (rebuilt at once): never both.
+        // At once, not coalesced; out of the graph first: never both.
+        assert_eq!(
+            journal(&mut processing),
+            ["option brightness=0", "graph null", "option brightness=10"]
+        );
         assert!(!vf(&mpv).contains("eq@"), "{}", vf(&mpv));
         processing.disable(&mpv, OWNER).unwrap();
         assert!(neutral(&mpv));
         assert_eq!(processing.picture.applied, PictureOptions::NEUTRAL);
     }
 
-    /// GPU to software rendering: the options go back to mpv's defaults
-    /// and the nodes into the graph; the other way the graph gives them
-    /// up and the options come back. Never both.
+    /// One plugin's chain gets a second eq: the new one is the player's,
+    /// the first goes to the graph. The player's value is taken away
+    /// before the graph has the first eq, then the second's is written.
+    #[test]
+    fn a_kind_handed_over_inside_one_chain_never_acts_twice() {
+        let _one = one_mpv_at_a_time();
+        let mpv = mpv("auto-safe");
+        let mut processing = gpu(&mpv);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &tone(1, 0.1))
+            .unwrap();
+        journal(&mut processing);
+        let two = json!([
+            {"kind":"eq","brightness":0.1,"contrast":1.0,"saturation":1.0,"gamma":1.0},
+            {"kind":"eq","brightness":-0.2,"contrast":1.0,"saturation":1.0,"gamma":1.0}
+        ]);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &video(2, two))
+            .unwrap();
+        assert_eq!(
+            journal(&mut processing),
+            [
+                "option brightness=0",
+                "graph eq@n0",
+                "option brightness=-20"
+            ]
+        );
+        assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
+        assert_eq!(number(&mpv, "brightness"), -20.);
+    }
+
+    /// Paused, a change that needs a rebuild waits for the changes to
+    /// settle (`Live::defer`): a kind joining the player waits with it, so
+    /// the old graph and the option never act together.
+    #[test]
+    fn a_kind_joining_the_player_waits_for_a_deferred_rebuild() {
+        let _one = one_mpv_at_a_time();
+        let mpv = mpv("auto-safe");
+        let mut processing = gpu(&mpv);
+        mpv.set_property("pause", true).unwrap();
+        let turned = json!([
+            {"kind":"eq","brightness":0.1,"contrast":1.0,"saturation":1.0,"gamma":1.0},
+            {"kind":"transform","rotate":90,"flipH":false,"flipV":false}
+        ]);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &video(1, turned))
+            .unwrap();
+        assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
+        journal(&mut processing);
+        // The turn goes: eq is the player's, but the graph (a turn cannot
+        // pass frames through) is rebuilt only once the changes settle.
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &tone(2, 0.1))
+            .unwrap();
+        assert!(processing.live.pending);
+        assert!(journal(&mut processing).is_empty());
+        assert_eq!(number(&mpv, "brightness"), 0.);
+        assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
+        settled(&mut processing, &mpv);
+        assert_eq!(
+            journal(&mut processing),
+            ["graph null", "option brightness=10"]
+        );
+        assert!(!vf(&mpv).contains("eq@"), "{}", vf(&mpv));
+    }
+
+    /// A graph change that fails (mpv refuses `vf add`) leaves the chains
+    /// as they were, and so the options: given up first, then put back.
+    #[test]
+    fn a_failed_graph_change_puts_the_options_back() {
+        let _one = one_mpv_at_a_time();
+        let mpv = mpv("auto-safe");
+        let mut processing = gpu(&mpv);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &tone(1, 0.1))
+            .unwrap();
+        journal(&mut processing);
+        processing.fail_install = true;
+        let blurred = json!([
+            {"kind":"eq","brightness":0.1,"contrast":1.0,"saturation":1.0,"gamma":1.0},
+            {"kind":"gblur","sigma":2,"steps":3}
+        ]);
+        let error = processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &video(2, blurred))
+            .unwrap_err();
+        assert_eq!(error.code, "backend", "{}", error.message);
+        assert_eq!(
+            journal(&mut processing),
+            ["option brightness=0", "option brightness=10"]
+        );
+        assert_eq!(number(&mpv, "brightness"), 10.);
+        assert!(!vf(&mpv).contains("eq@"), "{}", vf(&mpv));
+        assert_eq!(
+            processing.state()["video"][0]["resource"]["nodes"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(hwdec(&mpv), "auto-safe");
+    }
+
+    /// A source whose colour matrix mpv does not adjust (RGB, XYZ…): eq
+    /// and hue go to the graph, given up first; back once the matrix is
+    /// one mpv adjusts (`video_reconfig`; nothing decoded counts as one).
+    #[test]
+    fn eq_moves_to_the_graph_for_a_source_mpv_does_not_colour_adjust() {
+        let _one = one_mpv_at_a_time();
+        let mpv = mpv("auto-safe");
+        let mut processing = gpu(&mpv);
+        let nodes = json!([
+            {"kind":"eq","brightness":0.1,"contrast":1.0,"saturation":1.0,"gamma":1.0},
+            {"kind":"sharpen","amount":1.0,"size":"small"}
+        ]);
+        processing
+            .replace(&mpv, OWNER, 1, Source::Decoded, &video(1, nodes))
+            .unwrap();
+        journal(&mut processing);
+        processing.replan(&mpv, |this| this.fixed_colour = true);
+        assert_eq!(
+            journal(&mut processing),
+            ["option brightness=0", "graph eq@n0"]
+        );
+        assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
+        assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
+        processing.video_reconfig(&mpv);
+        assert!(!processing.fixed_colour);
+        assert_eq!(
+            journal(&mut processing),
+            ["graph null", "option brightness=10"]
+        );
+    }
+
+    /// GPU to software rendering: the options go back to mpv's defaults,
+    /// then the nodes go into the graph; the other way the graph gives them
+    /// up, then the options come back. Never both.
     #[test]
     fn a_renderer_change_moves_picture_nodes_without_running_them_twice() {
         let _one = one_mpv_at_a_time();
@@ -3173,21 +3444,28 @@ mod tests {
             .unwrap();
         assert_eq!(number(&mpv, "brightness"), 10.);
         assert!(!vf(&mpv).contains("eq@"), "{}", vf(&mpv));
+        journal(&mut processing);
         // As the backend does: forget the mode, software hwdec, then this.
         processing.renderer_changed();
         let software = crate::playback::renderer::hwdec(None, true);
         mpv.set_property("hwdec", software.as_str()).unwrap();
         processing.set_renderer(&mpv, false);
+        assert_eq!(
+            journal(&mut processing),
+            ["option brightness=0", "graph eq@n0"]
+        );
         assert!(neutral(&mpv));
         assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
         assert_eq!(hwdec(&mpv), software);
         // Told again: nothing changes.
-        let writes = processing.picture.writes;
         processing.set_renderer(&mpv, false);
-        assert_eq!(processing.picture.writes, writes);
+        assert!(journal(&mut processing).is_empty());
         // Software to GPU (a new process in practice).
         processing.set_renderer(&mpv, true);
-        assert_eq!(number(&mpv, "brightness"), 10.);
+        assert_eq!(
+            journal(&mut processing),
+            ["graph null", "option brightness=10"]
+        );
         assert!(!vf(&mpv).contains("eq@"), "{}", vf(&mpv));
         // Under software rendering changes stay in the graph (rebuilt
         // here: nothing decodes, so no filter instance takes commands).
