@@ -172,6 +172,7 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 - 11-30: effects are done with GLSL ("就是用glsl来做这个").
 - 11-30: the owner expects no SDK or host (core) change; if one is needed, tell the owner BEFORE making it.
 - 11-30: the PR is not merged when done.
+- 12-01: approved the host change: colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback (like deinterlace=auto) and as lavfi offline (snapshots, exports). This also returns the values when the plugin stops. Fable designs (careful host review) and reviews; Opus implements. Palette commands (SDK data patch) not decided.
 
 ### Open items
 
@@ -183,6 +184,7 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 
 ### Log (newest first)
 
+- 12-01: owner approved the host change (player-run picture nodes under GPU rendering). Step 5: Fable design of the host change.
 - 12-01 01:3x: review fixes a382fed3 (plugin tests 110/110, ci:local --static 18/18); re-review: merge. PR opened as draft, not merged (owner ruling). Follow-ups: resend a failed shader list only on Retry or a list change; check deband default writes in a real log; zh-Hans review. Needs the user: GUI/GPU acceptance in the real host (screen), Light/Strong segment and "Picture effects unavailable" line (no-unrequested-UI rule), palette commands (SDK data patch), snapshots/exports colour (host), neutral values on plugin stop (SDK/host), colour drags drop ~12 frames per change at 4K (renderer/mpv).
 - 12-01 00:5x: step 2 done (bef25efe, video 1.1.18, plugin tests 103/103, ci:local --static 18/18). Step 3: independent review running. Needs the user: GUI/GPU acceptance in the real host (screen), decisions on palette commands (SDK data patch), snapshots/exports colour (host), neutral values on plugin stop (SDK/host).
 - 11-30: release 0.11.14 published (SDK 1.11.7; CPU picture effects removed; first confirmed layout announced). README updated for Show HN (#511). GLSL effects loop started (#506).
