@@ -958,6 +958,465 @@ pub fn needs_frames_in_memory<'a>(
     resources.any(|r| r.nodes.iter().any(|n| !n.by_player()))
 }
 
+/// A picture node kind the player runs itself under GPU rendering, as mpv
+/// render options (`player_plan`), in the order mpv's renderer applies
+/// them: deband first, then the colour matrix (eq and hue together), then
+/// sharpen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PictureKind {
+    Deband,
+    Eq,
+    Hue,
+    Sharpen,
+}
+
+impl PictureKind {
+    /// The kind the player can run `node` as; `None` for every other node
+    /// (sharpen with the 7x7 matrix too: mpv's sharpen is a small kernel).
+    pub fn of(node: &VideoNode) -> Option<Self> {
+        match node {
+            VideoNode::Deband { .. } => Some(Self::Deband),
+            VideoNode::Eq { .. } => Some(Self::Eq),
+            VideoNode::Hue { .. } => Some(Self::Hue),
+            VideoNode::Sharpen {
+                size: SharpenSize::Small,
+                ..
+            } => Some(Self::Sharpen),
+            _ => None,
+        }
+    }
+    /// Where mpv's renderer applies the kind: eq and hue are one colour
+    /// matrix (they commute: hue turns the chroma plane, eq scales it).
+    fn rank(self) -> u8 {
+        match self {
+            Self::Deband => 0,
+            Self::Eq | Self::Hue => 1,
+            Self::Sharpen => 2,
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Deband => "deband",
+            Self::Eq => "eq",
+            Self::Hue => "hue",
+            Self::Sharpen => "sharpen",
+        }
+    }
+}
+
+/// mpv's `sharpen` for a `sharpen` (`small`) node's `amount`: mpv's
+/// unsharp kernel differs from FFmpeg's `unsharp` 3x3, so no factor matches
+/// both everywhere. Calibrated in the GPU acceptance (issue #506, RTX 4070,
+/// 4K HEVC): the Laplacian variance of the GPU picture over FFmpeg's
+/// matches at 0.87 for the plugin's strengths 25 and 50; at 100 about
+/// 0.92 would, so the strongest setting is a little softer on the GPU.
+pub const SHARPEN_FACTOR: f64 = 0.87;
+
+/// One mpv option value (`PictureOptions::changes`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OptionValue {
+    Float(f64),
+    Int(i64),
+    Flag(bool),
+}
+
+impl std::fmt::Display for OptionValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Float(value) => write!(f, "{value}"),
+            Self::Int(value) => write!(f, "{value}"),
+            Self::Flag(value) => f.write_str(if *value { "yes" } else { "no" }),
+        }
+    }
+}
+
+/// The mpv render options the player-run picture nodes stand for
+/// (`player_plan`), quantised so equal pictures compare equal: the colour
+/// options in tenths, sharpen in thousandths, deband's threshold and
+/// range in whole units. `NEUTRAL` (the default) is mpv's defaults: libmpv
+/// loads no configuration and the player sets none of these otherwise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PictureOptions {
+    /// mpv's `brightness`, `contrast`, `saturation`, `gamma`, `hue`
+    /// (-100..100), in tenths.
+    pub brightness: i32,
+    pub contrast: i32,
+    pub saturation: i32,
+    pub gamma: i32,
+    pub hue: i32,
+    /// mpv's `sharpen`, in thousandths.
+    pub sharpen: i32,
+    pub deband: bool,
+    pub deband_iterations: i32,
+    pub deband_threshold: i32,
+    pub deband_range: i32,
+}
+
+impl Default for PictureOptions {
+    fn default() -> Self {
+        Self::NEUTRAL
+    }
+}
+
+/// `value` in tenths (or thousandths: `scale`), rounded.
+fn quantise(value: f64, scale: f64) -> i32 {
+    (value * scale).round() as i32
+}
+
+impl PictureOptions {
+    pub const NEUTRAL: Self = Self {
+        brightness: 0,
+        contrast: 0,
+        saturation: 0,
+        gamma: 0,
+        hue: 0,
+        sharpen: 0,
+        deband: false,
+        deband_iterations: 1,
+        deband_threshold: 48,
+        deband_range: 16,
+    };
+    /// Take `node`'s values (a node `PictureKind::of` names).
+    ///
+    /// FFmpeg's `eq` (k contrast, b brightness, s saturation, γ gamma)
+    /// scales luma around mid-grey, `k·(Y − ½) + ½ + b`, chroma by `s`, and
+    /// raises luma to `1/γ`; mpv scales luma from black by `1 + c/100`,
+    /// adds `brightness/100`, scales chroma by contrast and saturation
+    /// together and raises RGB to `1/8^(gamma/100)`. So: contrast
+    /// `100·(k−1)`; brightness `100·b + 50·(1−k)`; saturation
+    /// `100·(s/k − 1)`; gamma `100·ln γ / ln 8`, brightness and saturation
+    /// clamped to mpv's ±100. FFmpeg's `hue` turns chroma counter-clockwise
+    /// (`u' = u·cos h − v·sin h`), mpv's clockwise with 100 = 180° (its
+    /// colour matrix, `mp_get_csp_matrix`): hue `−degrees/1.8`. Sharpen:
+    /// `SHARPEN_FACTOR·amount`. Deband: mpv's (the same algorithm) with one
+    /// iteration, the threshold in mpv's 16-bit units (at most 4096), the
+    /// range as it is.
+    fn take(&mut self, node: &VideoNode) {
+        match node {
+            VideoNode::Eq {
+                brightness,
+                contrast,
+                saturation,
+                gamma,
+            } => {
+                let k = *contrast;
+                let ratio = if k > 0.0 {
+                    saturation / k
+                } else if *saturation > 0.0 {
+                    f64::INFINITY
+                } else {
+                    0.0
+                };
+                self.contrast = quantise(100.0 * (k - 1.0), 10.0);
+                self.brightness = quantise(
+                    (100.0 * brightness + 50.0 * (1.0 - k)).clamp(-100.0, 100.0),
+                    10.0,
+                );
+                self.saturation = quantise((100.0 * (ratio - 1.0)).clamp(-100.0, 100.0), 10.0);
+                self.gamma = quantise(100.0 * gamma.ln() / 8f64.ln(), 10.0);
+            }
+            VideoNode::Hue { degrees } => self.hue = quantise(-degrees / 1.8, 10.0),
+            VideoNode::Sharpen { amount, .. } => {
+                self.sharpen = quantise(SHARPEN_FACTOR * amount, 1000.0)
+            }
+            VideoNode::Deband { threshold, range } => {
+                self.deband = true;
+                self.deband_iterations = 1;
+                self.deband_threshold = quantise((threshold * 16384.0).min(4096.0), 1.0);
+                self.deband_range = quantise(*range, 1.0);
+            }
+            _ => {}
+        }
+    }
+    /// The options of `kind` back at their neutral values.
+    pub fn without(mut self, kind: PictureKind) -> Self {
+        let n = Self::NEUTRAL;
+        match kind {
+            PictureKind::Eq => {
+                self.brightness = n.brightness;
+                self.contrast = n.contrast;
+                self.saturation = n.saturation;
+                self.gamma = n.gamma;
+            }
+            PictureKind::Hue => self.hue = n.hue,
+            PictureKind::Sharpen => self.sharpen = n.sharpen,
+            PictureKind::Deband => {
+                self.deband = n.deband;
+                self.deband_iterations = n.deband_iterations;
+                self.deband_threshold = n.deband_threshold;
+                self.deband_range = n.deband_range;
+            }
+        }
+        self
+    }
+    /// Every option with its mpv name and value.
+    pub fn values(&self) -> [(&'static str, OptionValue); 10] {
+        let tenths = |v: i32| OptionValue::Float(f64::from(v) / 10.0);
+        [
+            ("deband", OptionValue::Flag(self.deband)),
+            (
+                "deband-iterations",
+                OptionValue::Int(i64::from(self.deband_iterations)),
+            ),
+            (
+                "deband-threshold",
+                OptionValue::Float(f64::from(self.deband_threshold)),
+            ),
+            (
+                "deband-range",
+                OptionValue::Float(f64::from(self.deband_range)),
+            ),
+            ("brightness", tenths(self.brightness)),
+            ("contrast", tenths(self.contrast)),
+            ("saturation", tenths(self.saturation)),
+            ("gamma", tenths(self.gamma)),
+            ("hue", tenths(self.hue)),
+            (
+                "sharpen",
+                OptionValue::Float(f64::from(self.sharpen) / 1000.0),
+            ),
+        ]
+    }
+    /// The options whose value differs from `from`'s, in `values` order.
+    pub fn changes(&self, from: &Self) -> Vec<(&'static str, OptionValue)> {
+        self.values()
+            .into_iter()
+            .zip(from.values())
+            .filter(|(new, old)| new.1 != old.1)
+            .map(|(new, _)| new)
+            .collect()
+    }
+}
+
+/// How the video chains run under the current renderer (`player_plan`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlayerPlan {
+    /// The mpv render options for the player-run nodes.
+    pub options: PictureOptions,
+    /// The chains for mpv's `vf` graph (`PlayerGraph`): every node but the
+    /// player-run ones and the neutral picture nodes among them; resources
+    /// left without a node are left out.
+    pub graph: Vec<Resource<VideoNode>>,
+    /// The player-run nodes' kinds and plugins (manifest id), in chain order.
+    pub run: Vec<(PictureKind, String)>,
+    /// Why the tail ends where it does, for the log (`None`: it takes the
+    /// whole chain).
+    pub stop: Option<String>,
+    /// Nodes neither the player runs nor the graph has yet: eq and hue
+    /// (and the tail before them) while the source's colour matrix is
+    /// unknown (`ColourMatrix::Unknown`). Kinds and plugins, chain order.
+    pub held: Vec<(PictureKind, String)>,
+}
+
+impl PlayerPlan {
+    /// Nothing for the player: mpv's defaults, no chains.
+    pub fn neutral() -> Self {
+        Self {
+            options: PictureOptions::NEUTRAL,
+            graph: Vec::new(),
+            run: Vec::new(),
+            stop: None,
+            held: Vec::new(),
+        }
+    }
+    /// The picture kinds that act in the `vf` graph.
+    pub fn graph_kinds(&self) -> Vec<PictureKind> {
+        let mut kinds: Vec<_> = self
+            .graph
+            .iter()
+            .flat_map(|r| &r.nodes)
+            .filter(|node| !node.neutral())
+            .filter_map(PictureKind::of)
+            .collect();
+        kinds.sort();
+        kinds.dedup();
+        kinds
+    }
+}
+
+/// What the player knows of the source's colour matrix, for eq and hue
+/// (`player_plan`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColourMatrix {
+    /// No source has decoded yet in this run of the player: eq and hue
+    /// (and the tail before them) wait for the first video reconfig.
+    #[default]
+    Unknown,
+    /// mpv's colour matrix adjusts hue and saturation (`adjusts_colour`).
+    Adjusted,
+    /// It leaves them out: eq and hue stay in the graph.
+    Fixed,
+}
+
+impl ColourMatrix {
+    /// From mpv's `video-params/colormatrix`.
+    pub fn of(matrix: &str) -> Self {
+        if adjusts_colour(matrix) {
+            Self::Adjusted
+        } else {
+            Self::Fixed
+        }
+    }
+}
+
+/// Whether mpv's colour matrix applies hue and saturation to a source with
+/// this `video-params/colormatrix`: for YUV with the BT.601, BT.709,
+/// SMPTE 240M or BT.2020 non-constant-luminance matrix, and for BT.2100
+/// (PQ, HLG) and Dolby Vision, which `mp_get_csp_matrix` maps to BT.2020
+/// non-constant-luminance first; RGB, XYZ, YCgCo and BT.2020-CL sources
+/// keep their hue and saturation. Empty or `auto`: assumed to be adjusted,
+/// as nearly every video is.
+pub fn adjusts_colour(matrix: &str) -> bool {
+    matches!(
+        matrix,
+        "" | "auto"
+            | "bt.601"
+            | "bt.709"
+            | "smpte-240m"
+            | "bt.2020-ncl"
+            | "bt.2100-pq"
+            | "bt.2100-hlg"
+            | "dolbyvision"
+    )
+}
+
+/// Which video nodes the player runs itself during playback. Under GPU
+/// rendering (`gpu`, active or starting) the tail of the combined chain
+/// (`sequence`, player order): walking it backwards, the player takes the
+/// picture nodes (`PictureKind`) while they read forwards deband → eq/hue
+/// → sharpen, at most one acting node per kind, and drops the neutral
+/// nodes it passes (neutral nodes of other kinds and the player's own
+/// deinterlacer are passed over too: they put nothing in the graph; so is
+/// frameBlend, which stays in the graph, see below). The first node that
+/// does not fit ends the tail; it and everything before it stay in the
+/// `vf` graph as before. A picture node stays in the graph only when an
+/// acting graph node follows it, which needs frames in memory anyway, so
+/// no zero-copy decoding is lost. Software rendering (libmpv's
+/// software renderer has no equalizer, deband or sharpen) and the offline
+/// graphs (`render_lavfi`, from the frozen chains) take every node as
+/// before. eq and hue need a source whose colour matrix mpv adjusts
+/// (`colour`, `adjusts_colour`): for other sources mpv leaves hue and
+/// saturation out, so there an eq or hue node ends the tail and stays in
+/// the graph. While the matrix is unknown (`ColourMatrix::Unknown`) the
+/// nodes the two answers disagree on are held: the player runs what it
+/// would run either way and the graph has what it would have either way,
+/// so the first reconfig only adds options (adjusted) or graph nodes
+/// (fixed), never moves one from one to the other.
+pub fn player_plan(
+    resources: &[Resource<VideoNode>],
+    gpu: bool,
+    colour: ColourMatrix,
+) -> Result<PlayerPlan> {
+    match colour {
+        ColourMatrix::Adjusted => tail_plan(resources, gpu, true),
+        ColourMatrix::Fixed => tail_plan(resources, gpu, false),
+        ColourMatrix::Unknown => {
+            let adjusted = tail_plan(resources, gpu, true)?;
+            let mut fixed = tail_plan(resources, gpu, false)?;
+            // The fixed tail stops at the first colour node from the end:
+            // its run is the end of the adjusted run.
+            let held = adjusted.run.len() - fixed.run.len();
+            fixed.held = adjusted.run[..held].to_vec();
+            fixed.graph = adjusted.graph;
+            if !fixed.held.is_empty() {
+                fixed.stop = Some("the source's colour matrix is not known yet".into());
+            }
+            Ok(fixed)
+        }
+    }
+}
+
+/// `player_plan` with a known colour matrix (`colour`: mpv adjusts it).
+fn tail_plan(resources: &[Resource<VideoNode>], gpu: bool, colour: bool) -> Result<PlayerPlan> {
+    let mut plan = PlayerPlan {
+        options: PictureOptions::NEUTRAL,
+        graph: resources.to_vec(),
+        run: Vec::new(),
+        stop: None,
+        held: Vec::new(),
+    };
+    if !gpu {
+        plan.stop = Some("software rendering".into());
+        return Ok(plan);
+    }
+    ordered(resources)?;
+    // `sequence` over positions: resources in stable order, the player's
+    // own nodes left out. The `last` nodes (frameBlend: Frame Doubling)
+    // are passed over too and stay in the graph: mpv's render options act
+    // after the whole `vf` chain anyway, and a linear blend commutes with
+    // the picture nodes up to rounding (exports, which keep the chains'
+    // order, differ slightly).
+    let mut order: Vec<usize> = (0..resources.len()).collect();
+    order.sort_by(|a, b| {
+        let (a, b) = (&resources[*a], &resources[*b]);
+        (&a.manifest_id, &a.resource_id).cmp(&(&b.manifest_id, &b.resource_id))
+    });
+    let mut chain = Vec::new();
+    for r in order {
+        for (n, node) in resources[r].nodes.iter().enumerate() {
+            if !node.by_player() && !node.last() {
+                chain.push((r, n));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    let mut taken: Vec<PictureKind> = Vec::new();
+    let mut rank = u8::MAX;
+    for &(r, n) in chain.iter().rev() {
+        let node = &resources[r].nodes[n];
+        let kind = PictureKind::of(node);
+        if node.neutral() {
+            if kind.is_some() {
+                out.push((r, n));
+            }
+            continue;
+        }
+        let colour_kind = matches!(kind, Some(PictureKind::Eq | PictureKind::Hue));
+        match kind {
+            Some(kind)
+                if kind.rank() <= rank && !taken.contains(&kind) && (colour || !colour_kind) =>
+            {
+                taken.push(kind);
+                rank = kind.rank();
+                plan.options.take(node);
+                plan.run.push((kind, resources[r].manifest_id.clone()));
+                out.push((r, n));
+            }
+            _ => {
+                let what = match kind {
+                    Some(kind) if !colour && colour_kind => format!(
+                        "{} on a source whose colours mpv does not adjust",
+                        kind.name()
+                    ),
+                    Some(kind) if taken.contains(&kind) => format!("a second {}", kind.name()),
+                    Some(kind) => format!("{} before a later picture node", kind.name()),
+                    None => format!("{} follows", node.name()),
+                };
+                plan.stop = Some(format!("{what} ({})", resources[r].manifest_id));
+                break;
+            }
+        }
+    }
+    plan.run.reverse();
+    plan.graph = resources
+        .iter()
+        .enumerate()
+        .map(|(r, resource)| Resource {
+            manifest_id: resource.manifest_id.clone(),
+            resource_id: resource.resource_id.clone(),
+            nodes: resource
+                .nodes
+                .iter()
+                .enumerate()
+                .filter(|(n, _)| !out.contains(&(r, *n)))
+                .map(|(_, node)| node.clone())
+                .collect(),
+        })
+        .filter(|resource| !resource.nodes.is_empty())
+        .collect();
+    Ok(plan)
+}
+
 pub fn validate(descriptors: &Descriptors) -> Result<()> {
     match descriptors {
         Descriptors::Video(resources) => {
@@ -2844,5 +3303,322 @@ mod tests {
         // Half size: a 48x32 picture.
         let half = run(&full.at(0.5).render());
         assert_eq!(half.len(), 48 * 32 * 3);
+    }
+
+    fn small(amount: f64) -> VideoNode {
+        VideoNode::Sharpen {
+            amount,
+            size: SharpenSize::Small,
+        }
+    }
+    fn eq(brightness: f64, contrast: f64, saturation: f64, gamma: f64) -> VideoNode {
+        VideoNode::Eq {
+            brightness,
+            contrast,
+            saturation,
+            gamma,
+        }
+    }
+    /// The kinds the player runs and the nodes left for the graph, by name.
+    fn split(resources: &[Resource<VideoNode>], gpu: bool) -> (Vec<&'static str>, Vec<String>) {
+        let plan = player_plan(resources, gpu, ColourMatrix::Adjusted).unwrap();
+        let run = plan.run.iter().map(|(kind, _)| kind.name()).collect();
+        let graph = plan
+            .graph
+            .iter()
+            .flat_map(|r| {
+                r.nodes
+                    .iter()
+                    .map(move |n| format!("{}:{}", r.manifest_id, n.name()))
+            })
+            .collect();
+        (run, graph)
+    }
+
+    #[test]
+    fn node_values_map_to_mpv_render_options() {
+        let options = |node: VideoNode| {
+            let mut options = PictureOptions::NEUTRAL;
+            options.take(&node);
+            options
+        };
+        // Contrast 1.2 around mid-grey: mpv's contrast 20 from black, and
+        // brightness -10 to keep mid-grey; saturation divided by contrast.
+        let o = options(eq(0.1, 1.2, 1.5, 2.0));
+        assert_eq!(o.contrast, 200);
+        assert_eq!(o.brightness, 0);
+        assert_eq!(o.saturation, 250);
+        assert_eq!(o.gamma, 333);
+        // The clamps: mpv's range is -100..100.
+        let o = options(eq(1.0, 0.5, 2.0, 0.5));
+        assert_eq!((o.brightness, o.contrast, o.saturation), (1000, -500, 1000));
+        assert_eq!(o.gamma, -333);
+        let o = options(eq(-1.0, 2.0, 0.0, 1.0));
+        assert_eq!((o.brightness, o.saturation), (-1000, -1000));
+        // Contrast 0: no chroma to scale back.
+        assert_eq!(options(eq(0.0, 0.0, 1.0, 1.0)).saturation, 1000);
+        assert_eq!(options(eq(0.0, 0.0, 0.0, 1.0)).saturation, -1000);
+        // Hue: FFmpeg turns counter-clockwise, mpv clockwise, 100 = 180°.
+        assert_eq!(options(hue(90.0)).hue, -500);
+        assert_eq!(options(hue(-180.0)).hue, 1000);
+        assert_eq!(options(small(1.0)).sharpen, 870);
+        let o = options(deband(0.02, 16.0));
+        assert!(o.deband);
+        assert_eq!(
+            (o.deband_iterations, o.deband_threshold, o.deband_range),
+            (1, 328, 16)
+        );
+        assert_eq!(options(deband(0.5, 64.0)).deband_threshold, 4096);
+        // Neutral nodes give mpv's defaults.
+        assert_eq!(options(eq(0.0, 1.0, 1.0, 1.0)), PictureOptions::NEUTRAL);
+        assert_eq!(options(hue(0.0)), PictureOptions::NEUTRAL);
+        assert_eq!(options(small(0.0)), PictureOptions::NEUTRAL);
+        // Quantised: values closer than the step are equal.
+        assert_eq!(options(hue(10.0)), options(hue(10.0001)));
+        // Changes, in write order; none against itself.
+        let o = options(hue(9.0));
+        assert_eq!(
+            o.changes(&PictureOptions::NEUTRAL),
+            [("hue", OptionValue::Float(-5.0))]
+        );
+        assert!(o.changes(&o).is_empty());
+        assert_eq!(o.without(PictureKind::Hue), PictureOptions::NEUTRAL);
+        let names: Vec<_> = options(deband(0.02, 8.0))
+            .changes(&PictureOptions::NEUTRAL)
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        assert_eq!(names, ["deband", "deband-threshold", "deband-range"]);
+    }
+
+    #[test]
+    fn the_player_runs_the_tail_of_picture_nodes_under_gpu_rendering() {
+        // The video plugin's order: the picture nodes are the tail.
+        let builtin = chain(vec![
+            VideoNode::Reframe {
+                mode: ReframeMode::Crop,
+                aspect: 2.0,
+                x: 0.0,
+                y: 0.0,
+            },
+            deband(0.02, 16.0),
+            tone(0.1),
+            hue(30.0),
+            small(1.0),
+        ]);
+        let (run, graph) = split(&builtin, true);
+        assert_eq!(run, ["deband", "eq", "hue", "sharpen"]);
+        assert_eq!(graph, ["a:reframe"]);
+        // Software rendering: every node in the graph, byte for byte.
+        let plan = player_plan(&builtin, false, ColourMatrix::Adjusted).unwrap();
+        assert_eq!(plan.graph, builtin);
+        assert_eq!(plan.options, PictureOptions::NEUTRAL);
+        assert!(plan.run.is_empty());
+        // Only the tail: an acting graph node after a picture node keeps it.
+        let (run, graph) = split(&chain(vec![tone(0.1), blur(2.0), small(1.0)]), true);
+        assert_eq!(run, ["sharpen"]);
+        assert_eq!(graph, ["a:eq", "a:gblur"]);
+        // Out of mpv's order: sharpen before eq stays in the graph.
+        let (run, graph) = split(&chain(vec![small(1.0), tone(0.1)]), true);
+        assert_eq!(run, ["eq"]);
+        assert_eq!(graph, ["a:unsharp"]);
+        // eq and hue either way round.
+        let (run, _) = split(&chain(vec![hue(10.0), tone(0.1)]), true);
+        assert_eq!(run, ["hue", "eq"]);
+        // A second acting node of a kind ends the tail.
+        let (run, graph) = split(&chain(vec![tone(0.1), tone(0.2)]), true);
+        assert_eq!(run, ["eq"]);
+        assert_eq!(graph, ["a:eq"]);
+        // Large sharpen is not mpv's kernel.
+        let (run, graph) = split(&chain(vec![tone(0.1), sharpen(1.0)]), true);
+        assert!(run.is_empty());
+        assert_eq!(graph, ["a:eq", "a:unsharp"]);
+        // Neutral nodes are passed over; neutral picture nodes leave the
+        // graph, others stay (they build nothing).
+        let (run, graph) = split(&chain(vec![tone(0.1), blur(0.0), hue(0.0)]), true);
+        assert_eq!(run, ["eq"]);
+        assert_eq!(graph, ["a:gblur"]);
+        let only_neutral = chain(vec![tone(0.0), small(0.0)]);
+        let plan = player_plan(&only_neutral, true, ColourMatrix::Adjusted).unwrap();
+        assert!(plan.graph.is_empty() && plan.run.is_empty());
+        assert_eq!(plan.options, PictureOptions::NEUTRAL);
+        // frameBlend goes after every chain and is passed over: it stays in
+        // the graph, the tail before it is the player's.
+        let (run, graph) = split(
+            &chain(vec![tone(0.1), VideoNode::FrameBlend { fps: 60.0 }]),
+            true,
+        );
+        assert_eq!(run, ["eq"]);
+        assert_eq!(graph, ["a:framerate"]);
+        // In another plugin's chain, before the picture nodes, alike.
+        let resources = vec![
+            resource("a", "r", vec![VideoNode::FrameBlend { fps: 60.0 }]),
+            resource("b", "r", vec![blur(2.0), small(1.0)]),
+        ];
+        let (run, graph) = split(&resources, true);
+        assert_eq!(run, ["sharpen"]);
+        assert_eq!(graph, ["a:framerate", "b:gblur"]);
+        // The player's deinterlacer is passed over (it is not in the graph).
+        let auto = VideoNode::Deinterlace {
+            when: DeinterlaceWhen::Auto,
+            output: DeinterlaceOutput::Field,
+        };
+        let (run, graph) = split(&chain(vec![auto, tone(0.1)]), true);
+        assert_eq!(run, ["eq"]);
+        assert_eq!(graph, ["a:bwdif"]);
+    }
+
+    #[test]
+    fn several_plugins_share_one_tail_in_chain_order() {
+        // Chains in manifest order: b's blur follows a's eq.
+        let resources = vec![
+            resource("b", "r", vec![blur(2.0), small(1.0)]),
+            resource("a", "r", vec![tone(0.1)]),
+        ];
+        let plan = player_plan(&resources, true, ColourMatrix::Adjusted).unwrap();
+        assert_eq!(plan.run, [(PictureKind::Sharpen, "b".into())]);
+        assert_eq!(plan.graph.len(), 2);
+        assert_eq!(plan.stop.as_deref(), Some("gblur follows (b)"));
+        // a's eq and hue, then b's sharpen: all the player's; a resource
+        // left without nodes leaves the graph.
+        let resources = vec![
+            resource("b", "r", vec![small(1.0)]),
+            resource("a", "r", vec![tone(0.1), hue(5.0)]),
+        ];
+        let plan = player_plan(&resources, true, ColourMatrix::Adjusted).unwrap();
+        assert_eq!(
+            plan.run,
+            [
+                (PictureKind::Eq, "a".into()),
+                (PictureKind::Hue, "a".into()),
+                (PictureKind::Sharpen, "b".into())
+            ]
+        );
+        assert!(plan.graph.is_empty());
+        assert_eq!(plan.stop, None);
+        assert!(plan.graph_kinds().is_empty());
+        // Two plugins' eq: the later one is the player's, the earlier
+        // stays in the graph (it runs first, as before).
+        let resources = vec![
+            resource("a", "r", vec![tone(0.1)]),
+            resource("b", "r", vec![tone(-0.1)]),
+        ];
+        let plan = player_plan(&resources, true, ColourMatrix::Adjusted).unwrap();
+        assert_eq!(plan.run, [(PictureKind::Eq, "b".into())]);
+        assert_eq!(plan.graph, vec![resource("a", "r", vec![tone(0.1)])]);
+        assert_eq!(plan.graph_kinds(), [PictureKind::Eq]);
+        // Invalid chains are refused as by the graph.
+        assert!(player_plan(&[resource("a", "r", vec![])], true, ColourMatrix::Adjusted).is_err());
+    }
+
+    #[test]
+    fn eq_and_hue_stay_in_the_graph_for_sources_mpv_does_not_colour_adjust() {
+        // mpv maps BT.2100 and Dolby Vision to BT.2020-NCL first.
+        for matrix in [
+            "",
+            "auto",
+            "bt.601",
+            "bt.709",
+            "smpte-240m",
+            "bt.2020-ncl",
+            "bt.2100-pq",
+            "bt.2100-hlg",
+            "dolbyvision",
+        ] {
+            assert!(adjusts_colour(matrix), "{matrix}");
+        }
+        for matrix in ["rgb", "xyz", "ycgco", "bt.2020-cl"] {
+            assert!(!adjusts_colour(matrix), "{matrix}");
+        }
+        let builtin = chain(vec![deband(0.02, 16.0), tone(0.1), hue(30.0), small(1.0)]);
+        let plan = player_plan(&builtin, true, ColourMatrix::Fixed).unwrap();
+        assert_eq!(plan.run, [(PictureKind::Sharpen, "a".into())]);
+        assert_eq!(plan.options.brightness, 0);
+        assert_eq!(plan.options.hue, 0);
+        assert!(!plan.options.deband, "deband is before the hue node");
+        assert_eq!(
+            plan.stop.as_deref(),
+            Some("hue on a source whose colours mpv does not adjust (a)")
+        );
+        let graph: Vec<_> = plan.graph[0].nodes.iter().map(|n| n.name()).collect();
+        assert_eq!(graph, ["deband", "eq", "hue"]);
+        // Deband and sharpen alone do not need the colour matrix.
+        let plan = player_plan(
+            &chain(vec![deband(0.02, 16.0), small(1.0)]),
+            true,
+            ColourMatrix::Fixed,
+        )
+        .unwrap();
+        assert!(plan.graph.is_empty());
+        // A neutral eq is passed over either way.
+        let plan = player_plan(
+            &chain(vec![tone(0.0), small(1.0)]),
+            true,
+            ColourMatrix::Fixed,
+        )
+        .unwrap();
+        assert!(plan.graph.is_empty());
+    }
+
+    #[test]
+    fn an_unknown_colour_matrix_holds_what_the_two_answers_disagree_on() {
+        let builtin = chain(vec![
+            VideoNode::Reframe {
+                mode: ReframeMode::Crop,
+                aspect: 2.0,
+                x: 0.0,
+                y: 0.0,
+            },
+            deband(0.02, 16.0),
+            tone(0.1),
+            hue(30.0),
+            small(1.0),
+        ]);
+        let plan = player_plan(&builtin, true, ColourMatrix::Unknown).unwrap();
+        // The player runs what it runs either way: sharpen.
+        assert_eq!(plan.run, [(PictureKind::Sharpen, "a".into())]);
+        assert_eq!(
+            plan.options,
+            PictureOptions {
+                sharpen: 870,
+                ..PictureOptions::NEUTRAL
+            }
+        );
+        // The graph has what it has either way: reframe.
+        let graph: Vec<_> = plan.graph[0].nodes.iter().map(|n| n.name()).collect();
+        assert_eq!(graph, ["reframe"]);
+        // deband, eq and hue wait.
+        assert_eq!(
+            plan.held,
+            [
+                (PictureKind::Deband, "a".into()),
+                (PictureKind::Eq, "a".into()),
+                (PictureKind::Hue, "a".into())
+            ]
+        );
+        assert!(plan.graph_kinds().is_empty());
+        // Either answer only adds: the adjusted run is the held nodes plus
+        // this run; the fixed graph is this graph plus the held nodes.
+        let adjusted = player_plan(&builtin, true, ColourMatrix::Adjusted).unwrap();
+        assert_eq!(adjusted.graph, plan.graph);
+        assert_eq!(adjusted.run[..3], plan.held[..]);
+        let fixed = player_plan(&builtin, true, ColourMatrix::Fixed).unwrap();
+        assert_eq!(fixed.run, plan.run);
+        assert_eq!(fixed.options, plan.options);
+        // Without colour nodes in the tail nothing is held.
+        let plan = player_plan(
+            &chain(vec![deband(0.02, 16.0), small(1.0)]),
+            true,
+            ColourMatrix::Unknown,
+        )
+        .unwrap();
+        assert!(plan.held.is_empty() && plan.graph.is_empty());
+        assert_eq!(plan.run.len(), 2);
+        // Software rendering: nothing held, everything in the graph.
+        let plan = player_plan(&builtin, false, ColourMatrix::Unknown).unwrap();
+        assert!(plan.held.is_empty());
+        assert_eq!(plan.graph, builtin);
+        assert_eq!(ColourMatrix::of("rgb"), ColourMatrix::Fixed);
+        assert_eq!(ColourMatrix::of("bt.709"), ColourMatrix::Adjusted);
     }
 }
