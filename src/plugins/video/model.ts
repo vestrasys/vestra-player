@@ -50,7 +50,8 @@ export type Toggle = { on: boolean; strength: number };
 export const DENOISE_MODES = ["light", "strong"] as const;
 export type DenoiseMode = (typeof DENOISE_MODES)[number];
 /**
- * The Effects chips that run on the GPU: Sharpen and Deband are mpv options, Edges (AMD
+ * The Effects chips that run on the GPU: Sharpen and Deband are chain nodes the player runs as mpv
+ * options under GPU rendering (`nodesFor`), Edges (AMD
  * FidelityFX CAS), Blur (a Gaussian of our own) and Denoise (AN3223's non-local means) are mpv
  * user shaders through the plugin's shader handle. Saved as `effects.gpu` (settings before 1.1.17
  * held CPU filters under other keys, which stay unread).
@@ -77,10 +78,10 @@ export const anyGpuEffect = (g: GpuEffects) => GPU_STRENGTHS.some((name) => g[na
 
 const strengthOf = (t: Toggle) => Math.round(clamp(t.strength, 0, 100));
 /**
- * The fixed levels of the shader effects and of Deband: each runtime change of a shader list or
- * an mpv option makes the renderer drop about 10–12 frames once, and mpv caches a shader by its
- * path, so a strength maps to a few levels (a level is a file of its own) and a drag inside one
- * level changes nothing. Edges: 5 levels (CAS `SHARPENING` 0, 0.25 … 1; upstream's file says 0).
+ * The fixed levels of the shader effects: each runtime change of the shader list makes the renderer
+ * drop about 10–12 frames once, and mpv caches a shader by its path, so a strength maps to a few
+ * levels (a level is a file of its own) and a drag inside one level changes nothing. Edges: 5
+ * levels (CAS `SHARPENING` 0, 0.25 … 1; upstream's file says 0).
  */
 export const edgesLevel = (t: Toggle) => Math.round(strengthOf(t) / 25);
 /** Blur: 10 levels, sigma 0.5–5 source pixels (30, the default, is 1.5). */
@@ -89,89 +90,26 @@ export const blurSigma = (level: number) => level / 2;
 /** Blur's kernel radius in pixels: 3 sigma, at least 1. */
 export const blurRadius = (level: number) => Math.max(1, Math.ceil(3 * blurSigma(level)));
 /**
- * Deband: 5 levels of mpv's `deband-iterations`, `deband-threshold` and `deband-range`; level 1
- * is mpv's own default (1, 48, 16), 0 milder, 4 strong (still 60 fps at 4K in the #506
- * measurements, which ran 4 iterations at threshold 64).
+ * Deband: 5 levels of the `deband` node. Under GPU rendering the player runs it as mpv's deband
+ * (one iteration, threshold · 16384 in mpv's units, the range as it is; #506 host design), so the
+ * levels are mpv thresholds 49 (the node's least, about mpv's default 48), 66, 82, 106 and 131,
+ * the range 16 → 24; exports run FFmpeg's `deband` (the same algorithm) with the same values. A
+ * level is one node value, so a drag inside it changes nothing.
  */
 export const DEBAND_LEVELS = [
-  { iterations: 1, threshold: 32, range: 16 },
-  { iterations: 1, threshold: 48, range: 16 },
-  { iterations: 2, threshold: 48, range: 16 },
-  { iterations: 3, threshold: 64, range: 20 },
-  { iterations: 4, threshold: 80, range: 24 },
+  { threshold: 0.003, range: 16 },
+  { threshold: 0.004, range: 16 },
+  { threshold: 0.005, range: 16 },
+  { threshold: 0.0065, range: 20 },
+  { threshold: 0.008, range: 24 },
 ] as const;
 export const debandLevel = (t: Toggle) => Math.round(strengthOf(t) / 25);
-/** mpv's `sharpen` (an unsharp mask on the scaled picture): strength 0–100 → 0–1. */
-export const sharpenAmount = (t: Toggle) => strengthOf(t) / 100;
-
-/** mpv's equalizer and the other options this plugin sets; `NEUTRAL_MPV` is mpv's default for each. */
-export type MpvOptions = Record<string, number | boolean>;
-export const NEUTRAL_MPV: Readonly<MpvOptions> = {
-  brightness: 0,
-  contrast: 0,
-  saturation: 0,
-  gamma: 0,
-  hue: 0,
-  sharpen: 0,
-  deband: false,
-  // Deband's tuning (video/out/gpu/video_shaders.c), back to mpv's defaults while Deband is off.
-  "deband-iterations": 1,
-  "deband-threshold": 48,
-  "deband-range": 16,
-};
-
 /**
- * The colour sliders as mpv's equalizer (GPU rendering), close to what the lavfi `eq` / `hue`
- * nodes do under software rendering (`nodesFor`):
- * - brightness: lavfi adds slider/100 to the luma; mpv adds brightness/100 → the slider itself.
- * - contrast: lavfi scales the luma by k = 2^(slider/100) about mid-grey; mpv scales the whole
- *   picture (chroma too) by 1 + contrast/100 about black. So contrast = (k − 1)·100, the
- *   brightness gets +50·(1 − k) (the pivot back at mid-grey) and the saturation is divided by k
- *   (the chroma back to lavfi's), each clamped to mpv's −100…100.
- * - saturation: lavfi's factor s = 1 + slider/100; mpv's is 1 + saturation/100. With negative
- *   contrast (k < 1) the full compensation s/k would pass mpv's top (factor 2) and leave the upper
- *   saturation range without effect, so it stops before that: the neutral saturation gets
- *   min(1/k, 1.5) and the range above it goes on linearly to 2, so the slider always responds.
- * - gamma: lavfi raises the luma to 1/2^(slider/100); mpv raises RGB to 1/8^(gamma/100), so
- *   gamma = slider/3.
- * - hue: lavfi turns (U, V) by slider·1.8°; mpv's equalizer turns them by −hue·1.8° (its matrix
- *   rotates the columns: video/csputils.c), so hue = −slider.
+ * Sharpen: the `sharpen` node, `small` (the 3×3 matrix), amount = strength / 100 · 1.5 (0–1.5,
+ * the scale of the CPU Sharpen before 1.1.17). Under GPU rendering the player runs it as mpv's
+ * `sharpen` at 0.7 · amount (0–1.05; the host's calibration, #506).
  */
-export function colourOptions(p: Picture): MpvOptions {
-  const slider = (n: number) => clamp(n, -100, 100);
-  const k = 2 ** (slider(p.contrast) / 100);
-  const s = 1 + slider(p.saturation) / 100;
-  // k ≥ 1: s/k stays within 0–2. k < 1: s/k up to the neutral saturation (capped), then linear to 2.
-  const neutral = Math.min(1 / k, 1.5);
-  const chroma = k >= 1 ? s / k : s <= 1 ? s * neutral : neutral + (s - 1) * (2 - neutral);
-  const two = (n: number) => round(clamp(n, -100, 100), 2) + 0; // + 0: no -0
-  return {
-    brightness: two(slider(p.brightness) + 50 * (1 - k)),
-    contrast: two((k - 1) * 100),
-    saturation: two((chroma - 1) * 100),
-    gamma: two(slider(p.gamma) / 3),
-    hue: two(-Math.round(slider(p.hue))),
-  };
-}
-
-/**
- * Every mpv option this plugin wants now. `on`: picture effects enabled and the effects run on
- * the GPU; otherwise every option at its neutral value (the values outlive the plugin, so they
- * are written back). Deband's three tuning options follow its level while it is on and go back to
- * mpv's defaults with it.
- */
-export function mpvOptionsFor(look: Look, on: boolean): MpvOptions {
-  if (!on) return { ...NEUTRAL_MPV };
-  const g = look.effects.gpu;
-  const options: MpvOptions = { ...NEUTRAL_MPV, ...colourOptions(look.picture), sharpen: g.sharpen.on ? sharpenAmount(g.sharpen) : 0, deband: g.deband.on };
-  if (g.deband.on) {
-    const level = DEBAND_LEVELS[debandLevel(g.deband)]!;
-    options["deband-iterations"] = level.iterations;
-    options["deband-threshold"] = level.threshold;
-    options["deband-range"] = level.range;
-  }
-  return options;
-}
+export const sharpenAmount = (t: Toggle) => Math.round((strengthOf(t) / 100) * 1.5 * 10000) / 10000;
 
 /**
  * One shader file of the effects handle: `file` is its name, `derived` says it is written into the
@@ -192,7 +130,7 @@ export const SHADER_FILES = {
 
 /**
  * The effects handle's list, in the order mpv should run them (#506): Denoise (LUMA and CHROMA,
- * before upscaling) → Edges (CAS, LUMA) → Blur (MAIN). Deband and Sharpen are mpv options and run
+ * before upscaling) → Edges (CAS, LUMA) → Blur (MAIN). Deband and Sharpen are chain nodes the player runs
  * at their own fixed places (deband first, sharpen after the colour conversion).
  */
 export function effectShaders(g: GpuEffects): EffectShader[] {
@@ -466,7 +404,8 @@ const EQ_FIELDS = ["brightness", "contrast", "saturation", "gamma"] as const;
 export const eqNeutral = (p: Picture) => EQ_FIELDS.every((field) => clamp(p[field], -100, 100) === 0);
 
 /**
- * One fixed order, never user-reorderable: deinterlace → reframe → transform → eq → hue.
+ * One fixed order, never user-reorderable: deinterlace → reframe → transform → deband → eq → hue →
+ * sharpen → frameBlend.
  * Neutral or switched-off effects make no node: with every colour at its default there is
  * no eq node either (any filter in the chain makes the player decode with copy-back, which
  * costs zero-copy hardware decoding and slows exact seeks). Deinterlace Auto is the player's
@@ -476,10 +415,15 @@ export const eqNeutral = (p: Picture) => EQ_FIELDS.every((field) => clamp(p[fiel
  * neutral values anyway: a slider dragged through 0 then updates in place instead of
  * removing and re-adding the node (each a chain rebuild) in the middle of the drag.
  * `blend` (E18, from `blendFps`) adds frameBlend last; the host keeps it last anyway.
- * `colour` false: the colours are mpv's equalizer (GPU rendering, `colourOptions`), so there is
- * no eq or hue node and the frames stay on the GPU.
+ * `gpu`: the player draws on the GPU, so Deband and Sharpen are nodes too (`deband` before the
+ * colours, `sharpen` `small` after them). Under GPU rendering the player runs the chain's tail
+ * read forwards deband → eq / hue → sharpen as mpv options itself (no filter, so zero-copy
+ * decoding stays) and exports build lavfi from the same nodes; under software rendering they would
+ * be the CPU filters too slow for 4K (removed in 1.1.17), so the effects are greyed there instead.
+ * The built-in order is pinned: deinterlace, reframe, transform, deband, eq, hue, sharpen,
+ * frameBlend; the tail the player takes ends at the first node that does not fit it.
  */
-export function nodesFor(look: Look, blend: number | null = null, keepEq = false, colour = true): VideoNode[] {
+export function nodesFor(look: Look, blend: number | null = null, keepEq = false, gpu = false): VideoNode[] {
   const { picture: p, effects: e, deinterlace, reframe, geometry: g } = look;
   const nodes: VideoNode[] = [];
   if (deinterlace.mode === "auto") nodes.push({ kind: "deinterlace", when: "auto", output: "field" });
@@ -498,7 +442,9 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
     const quarter = g.rotate === 90 || g.rotate === 270;
     nodes.push({ kind: "transform", rotate: g.rotate, flipH: quarter ? g.flipV : g.flipH, flipV: quarter ? g.flipH : g.flipV });
   }
-  if (colour && (keepEq || !eqNeutral(p)))
+  const fx = e.gpu;
+  if (gpu && fx.deband.on) nodes.push({ kind: "deband", ...DEBAND_LEVELS[debandLevel(fx.deband)]! });
+  if (keepEq || !eqNeutral(p))
     nodes.push({
       kind: "eq",
       brightness: clamp(p.brightness, -100, 100) / 100,
@@ -507,7 +453,8 @@ export function nodesFor(look: Look, blend: number | null = null, keepEq = false
       gamma: 2 ** (clamp(p.gamma, -100, 100) / 100),
     });
   const hue = Math.round(clamp(p.hue, -100, 100));
-  if (colour && hue !== 0) nodes.push({ kind: "hue", degrees: round(hue * 1.8, 2) });
+  if (hue !== 0) nodes.push({ kind: "hue", degrees: round(hue * 1.8, 2) });
+  if (gpu && fx.sharpen.on && sharpenAmount(fx.sharpen) > 0) nodes.push({ kind: "sharpen", amount: sharpenAmount(fx.sharpen), size: "small" });
   if (e.frameBlend && blend !== null) nodes.push({ kind: "frameBlend", fps: blend });
   return nodes;
 }

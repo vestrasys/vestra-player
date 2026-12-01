@@ -11,14 +11,13 @@ import { HostError, startPlugin, TestHost } from "@vestra-player/sdk/testing";
 import activate from "../main.ts";
 import {
   DEBAND_LEVELS,
-  NEUTRAL_MPV,
   SHADER_FILES,
   aspectIndex,
   aspectMessage,
   blendFps,
   blurLevel,
-  colourOptions,
   debandLevel,
+  sharpenAmount,
   defaultGpuEffects,
   defaultLook,
   defaults,
@@ -31,7 +30,6 @@ import {
   framesIndex,
   isHdr,
   isShaderName,
-  mpvOptionsFor,
   nextAspect,
   nodesFor,
   parse,
@@ -74,8 +72,8 @@ async function playing(dataDirectory?: string, locale: Locale = "en", gpu = true
   return { ...started, host, window: host.mounted() };
 }
 /**
- * Playing under software rendering: the colours are lavfi `eq` / `hue` nodes of the chain (under
- * GPU rendering, the TestHost's default, they are mpv's equalizer and the chain has none).
+ * Playing under software rendering (the TestHost's default is GPU rendering): the colours are chain
+ * nodes under both, the GPU effects only under GPU rendering.
  */
 const playingSoftware = (dataDirectory?: string, locale: Locale = "en") => playing(dataDirectory, locale, false);
 /** A TestHost that renders in software. */
@@ -903,15 +901,18 @@ test("the CPU effects of 1.1.16 stay gone; the GPU effects that return are panel
   assert.equal([...host.commands.keys()].some((id) => /sharpen|edges|blur|deband|denoise/.test(id)), false, "no command for a GPU effect");
   const sent = host.sent("processing.replace").length;
   for (const key of ["Ctrl+B", "Ctrl+H", "Ctrl+N", "Ctrl+M", "Ctrl+R"]) await assert.rejects(host.press(key), /nothing is bound/, key);
-  // The old panel fields do nothing; the GPU effects' fields never touch the chain.
+  // The old panel fields do nothing; of the GPU effects only Deband and Sharpen are chain nodes (the
+  // player runs them as mpv options), never the CPU filters of 1.1.16 (deblock, denoise, gblur, large sharpen).
   for (const field of ["edge", "deblock", "d3", "gradual", "temporal"]) window.emit("toggle", field, true);
+  await host.settle();
+  assert.equal(host.sent("processing.replace").length, sent, "the old fields change nothing");
   for (const field of ["sharpen", "blur", "deband", "denoise"]) window.emit("toggle", field, true);
   window.emit("adjust", "sharpen", 80);
   window.emit("commit", "sharpen", 80);
   await host.settle();
-  assert.equal(host.sent("processing.replace").length, sent, "no filter: the frames stay on the GPU");
   assert.deepEqual(host.osd, []);
-  assert.deepEqual(kinds(host), ["deinterlace"]);
+  assert.deepEqual(kinds(host), ["deinterlace", "deband", "sharpen"]);
+  assert.equal(node(host, "sharpen")!.size, "small");
   await stop();
 });
 
@@ -2412,9 +2413,12 @@ test("AI Upscaling: Deinterlace Always with a flip waits for the effects switch;
   await withData(async (data) => {
     const { host, window, stop, waits } = await upscalingWithAlways(data);
     try {
-      // Upscaling needs GPU rendering, where a colour is mpv's equalizer: no node, nothing waits for it.
+      // Upscaling needs GPU rendering, where the player runs a colour node (the chain's tail) as
+      // mpv's equalizer: nothing waits for it.
       window.emit("choose", "deinterlace", 0);
       window.emit("commit", "brightness", 10);
+      await eventually(() => applied(host), [autoDeinterlace, { ...neutralEq, brightness: 0.1 }]);
+      window.emit("commit", "brightness", 0);
       await eventually(() => applied(host), [autoDeinterlace]);
       // Deinterlace Auto with a flip: Reset All clears it.
       window.emit("toggle", "flipV", true);
@@ -2643,82 +2647,58 @@ const gpuEffects = (change: (g: GpuEffects) => void = () => {}) => {
   change(g);
   return g;
 };
-/** The values the plugin wrote to one mpv option, in order. */
-const mpvSets = (host: TestHost, name: string) => host.sent("mpv.set").filter((p) => p.name === name).map((p) => p.value);
 const effectList = (host: TestHost) => (host.videoShaders.handles.get("effects") ?? []).map((path) => path.replace(/\\/g, "/").split("/").pop());
-const props = (host: TestHost) => Object.fromEntries([...Object.keys(NEUTRAL_MPV)].map((name) => [name, host.mpv.properties.get(name)]));
+/** The player runs the colour, Deband and Sharpen nodes as mpv options itself: the plugin never uses `plugin.mpv`. */
+const noMpv = (host: TestHost) => {
+  for (const method of ["mpv.set", "mpv.get", "mpv.command", "mpv.observe"]) assert.deepEqual(host.sent(method), [], method);
+};
+const sharpenNode = (strength: number) => ({ kind: "sharpen", amount: sharpenAmount({ on: true, strength }), size: "small" });
+const debandNode = (strength: number) => ({ kind: "deband", ...DEBAND_LEVELS[debandLevel({ on: true, strength })]! });
 
-test("GPU colour model: mpv's equalizer close to the lavfi eq / hue nodes (contrast and gamma mapped, hue turned the same way)", () => {
-  assert.deepEqual(colourOptions(defaults), { brightness: 0, contrast: 0, saturation: 0, gamma: 0, hue: 0 }, "neutral: mpv's defaults");
-  // Brightness and saturation: the same numbers (lavfi adds slider/100, mpv brightness/100; factor 1 + n/100 both).
-  assert.deepEqual(colourOptions({ ...defaults, brightness: 20 }), { brightness: 20, contrast: 0, saturation: 0, gamma: 0, hue: 0 });
-  assert.equal(colourOptions({ ...defaults, saturation: -30 }).saturation, -30);
-  // Contrast: k = 2^(n/100) about mid-grey (lavfi) → mpv scales about black and the chroma too.
-  const k = 2 ** 0.5;
-  assert.deepEqual(colourOptions({ ...defaults, contrast: 50 }), {
-    brightness: Math.round(50 * (1 - k) * 100) / 100,
-    contrast: Math.round((k - 1) * 10000) / 100,
-    saturation: Math.round((1 / k - 1) * 10000) / 100,
-    gamma: 0,
-    hue: 0,
-  });
-  assert.deepEqual(colourOptions({ ...defaults, contrast: 100 }), { brightness: -50, contrast: 100, saturation: -50, gamma: 0, hue: 0 }, "k = 2");
-  assert.deepEqual(colourOptions({ ...defaults, contrast: -100 }), { brightness: 25, contrast: -50, saturation: 50, gamma: 0, hue: 0 }, "k = 0.5: the chroma compensation stops at 1.5");
-  // Saturation divided by k, clamped to mpv's range.
-  assert.equal(colourOptions({ ...defaults, contrast: -100, saturation: 100 }).saturation, 100);
-  assert.equal(colourOptions({ ...defaults, contrast: 100, saturation: -100 }).saturation, -100);
-  // Brightness with the contrast's pivot, clamped.
-  assert.equal(colourOptions({ ...defaults, brightness: -100, contrast: 100 }).brightness, -100);
-  // Gamma: lavfi 2^(n/100), mpv 8^(g/100) → n/3.
-  assert.equal(colourOptions({ ...defaults, gamma: 30 }).gamma, 10);
-  assert.equal(colourOptions({ ...defaults, gamma: -100 }).gamma, -33.33);
-  // Hue: lavfi turns (U, V) by +n·1.8°, mpv's matrix by −hue·1.8° → the sign flips.
-  assert.equal(colourOptions({ ...defaults, hue: 10 }).hue, -10);
-  assert.equal(colourOptions({ ...defaults, hue: -100 }).hue, 100);
-  assert.ok(Object.values(colourOptions({ ...defaults, hue: 0 })).every((n) => !Object.is(n, -0)), "no -0");
+test("chain order is pinned: deinterlace, reframe, transform, deband, eq, hue, sharpen, frameBlend; Deband and Sharpen only under GPU rendering", () => {
+  const all: Look = look(
+    { brightness: 10, hue: 20 },
+    {
+      deinterlace: { mode: "on", output: "field" },
+      reframe: { mode: "crop", ratio: 1, x: 50, y: 50 },
+      geometry: { flipH: true, flipV: false, rotate: 0 },
+      effects: { frameBlend: true, gpu: gpuEffects((g) => ((g.sharpen.on = true), (g.deband.on = true), (g.edges.on = true))) },
+    },
+  );
+  assert.deepEqual(
+    nodesFor(all, 48, false, true).map((n) => n.kind),
+    ["deinterlace", "reframe", "transform", "deband", "eq", "hue", "sharpen", "frameBlend"],
+  );
+  assert.deepEqual(
+    nodesFor(all, 48, false, false).map((n) => n.kind),
+    ["deinterlace", "reframe", "transform", "eq", "hue", "frameBlend"],
+    "software rendering: the colours only (Deband and Sharpen would be the slow CPU filters)",
+  );
+  // Without frame doubling the colour, Deband and Sharpen nodes are the chain's tail, which the
+  // player runs as mpv options under GPU rendering.
+  const tail = nodesFor({ ...all, effects: { ...all.effects, frameBlend: false } }, null, false, true);
+  assert.deepEqual(tail.slice(-4).map((n) => n.kind), ["deband", "eq", "hue", "sharpen"]);
+  assert.deepEqual(tail.at(-1), sharpenNode(50));
+  assert.deepEqual(tail.at(-4), { kind: "deband", threshold: 0.005, range: 16 });
+  // Off, or at strength 0 (Sharpen): no node.
+  assert.deepEqual(nodesFor(look(), null, false, true), [autoDeinterlace]);
+  const zero = look({}, { effects: { frameBlend: false, gpu: gpuEffects((g) => (g.sharpen = { on: true, strength: 0 })) } });
+  assert.deepEqual(nodesFor(zero, null, false, true), [autoDeinterlace]);
 });
 
-test("GPU colour model: with negative contrast the saturation slider responds over its whole range (no dead zone at mpv's top)", () => {
-  for (const contrast of [-100, -60, -30, -10, 0, 10, 50, 100]) {
-    let previous = -Infinity;
-    for (let saturation = -100; saturation <= 100; saturation += 5) {
-      const value = colourOptions({ ...defaults, contrast, saturation }).saturation as number;
-      assert.ok(value >= -100 && value <= 100, `${contrast}/${saturation}: ${value} in mpv's range`);
-      assert.ok(value > previous, `contrast ${contrast}: saturation ${saturation} still changes the picture (${previous} → ${value})`);
-      previous = value;
-    }
-  }
-  // Below the cap the chroma is fully compensated (s/k), as before.
-  const k = 2 ** -0.3;
-  assert.equal(colourOptions({ ...defaults, contrast: -30, saturation: -50 }).saturation, Math.round((0.5 / k - 1) * 10000) / 100);
-});
-
-test("GPU effects model: mpv options per effect and level; neutral when off", () => {
-  const base = defaultLook();
-  assert.deepEqual(mpvOptionsFor(base, false), NEUTRAL_MPV);
-  assert.deepEqual(mpvOptionsFor(base, true), { ...NEUTRAL_MPV }, "on, nothing changed: the neutral values");
-  const on = { ...base, picture: { ...defaults, brightness: 10 }, effects: { ...base.effects, gpu: gpuEffects((g) => ((g.sharpen.on = true), (g.deband.on = true))) } };
-  assert.deepEqual(mpvOptionsFor(on, true), {
-    ...NEUTRAL_MPV,
-    brightness: 10,
-    sharpen: 0.5,
-    deband: true,
-    "deband-iterations": 2,
-    "deband-threshold": 48,
-    "deband-range": 16,
-  });
-  assert.deepEqual(mpvOptionsFor(on, false), NEUTRAL_MPV, "picture effects off or software rendering: neutral, Deband's tuning left alone");
-  // Sharpen: 0–100 → 0–1 (mpv's sharpen); Deband: five levels, level 1 is mpv's default.
-  for (const [strength, amount] of [[0, 0], [37, 0.37], [100, 1]] as const) {
-    const look2 = { ...base, effects: { ...base.effects, gpu: gpuEffects((g) => (g.sharpen = { on: true, strength })) } };
-    assert.equal(mpvOptionsFor(look2, true).sharpen, amount, String(strength));
+test("Deband and Sharpen levels stay within the node ranges (deband threshold 0.003–0.5, range 1–64; sharpen amount 0–2)", () => {
+  assert.equal(DEBAND_LEVELS.length, 5);
+  for (const level of DEBAND_LEVELS) {
+    assert.ok(level.threshold >= 0.003 && level.threshold <= 0.5, String(level.threshold));
+    assert.ok(Number.isInteger(level.range) && level.range >= 1 && level.range <= 64);
   }
   assert.deepEqual(
-    [0, 12, 13, 40, 62, 63, 100].map((strength) => debandLevel({ on: true, strength })),
-    [0, 0, 1, 2, 2, 3, 4],
+    DEBAND_LEVELS.map((l) => Math.round(l.threshold * 16384)),
+    [49, 66, 82, 106, 131],
+    "the player's mpv thresholds (threshold · 16384)",
   );
-  assert.deepEqual(DEBAND_LEVELS[1], { iterations: 1, threshold: 48, range: 16 }, "mpv's own default");
-  assert.equal(DEBAND_LEVELS.length, 5);
+  assert.deepEqual([0, 12, 13, 40, 62, 63, 100].map((strength) => debandLevel({ on: true, strength })), [0, 0, 1, 2, 2, 3, 4]);
+  assert.deepEqual([0, 10, 50, 100].map((strength) => sharpenAmount({ on: true, strength })), [0, 0.15, 0.75, 1.5]);
 });
 
 test("GPU effects model: one shader list in a fixed order (Denoise → Edges → Blur), one file per level", () => {
@@ -2787,25 +2767,27 @@ test("GPU effects settings: saved as effects.gpu, read leniently; 1.1.17 files s
   assert.deepEqual(parse({ version: 1, picture: { contrast: 5 }, effects: { frameBlend: true } }).effects, { frameBlend: true, gpu: defaultGpuEffects() });
 });
 
-test("GPU rendering: the colours are mpv's equalizer, not a filter; the chain keeps only what needs the frames in memory", async () => {
+test("GPU rendering: the colours, Deband and Sharpen are chain nodes (the player runs them as mpv options); the plugin uses no plugin.mpv", async () => {
   const { host, window, stop } = await playing();
   await host.settle();
   assert.equal(window.props["effects-ready"], true);
-  assert.deepEqual(host.mpv.observed.has("hwdec-current"), true, "the decoder is followed for the log");
   window.emit("commit", "contrast", 100);
   await host.press("O");
+  window.emit("toggle", "deband", true);
+  window.emit("toggle", "sharpen", true);
   await host.settle();
-  await until(host, () => host.mpv.properties.get("hue") === -1, "the hue key, coalesced");
-  assert.deepEqual(props(host), { ...NEUTRAL_MPV, brightness: -50, contrast: 100, saturation: -50, hue: -1 });
-  assert.deepEqual(kinds(host), ["deinterlace"], "no eq or hue node: zero-copy decoding stays");
-  // Q: the equalizer back to neutral.
+  assert.deepEqual(chain(host), [autoDeinterlace, debandNode(40), { ...neutralEq, contrast: 2 }, { kind: "hue", degrees: 1.8 }, sharpenNode(50)]);
+  assert.deepEqual(applied(host), chain(host), "the host accepts them");
+  // Q: the colours back to their defaults, the effects off.
   await host.press("Q");
   await host.settle();
-  assert.deepEqual(props(host), { ...NEUTRAL_MPV });
+  assert.deepEqual(chain(host), [autoDeinterlace]);
+  noMpv(host);
+  assert.equal(host.mpv.observed.size, 0);
   await stop();
 });
 
-test("GPU effects: chips switch mpv options and one shader list (Denoise → Edges → Blur); levels are files in the data directory", async () => {
+test("GPU effects: Sharpen and Deband are chain nodes, Edges / Blur / Denoise one shader list (Denoise → Edges → Blur); levels are files in the data directory", async () => {
   await withData(async (data) => {
     const { host, window, stop } = await playing(data);
     await host.settle();
@@ -2818,96 +2800,94 @@ test("GPU effects: chips switch mpv options and one shader list (Denoise → Edg
     assert.equal(blur, join(data, "effects", "blur-3.glsl"));
     assert.match(readFileSync(edges!, "utf8"), /^#define SHARPENING 0\.50 /m);
     assert.doesNotMatch(readFileSync(edges!, "utf8"), /^\/\/!WHEN/m);
-    assert.equal(host.mpv.properties.get("sharpen"), 0.5);
-    assert.equal(host.mpv.properties.get("deband"), true);
-    assert.equal(host.mpv.properties.get("deband-iterations"), 2);
+    assert.deepEqual(chain(host), [autoDeinterlace, debandNode(40), sharpenNode(50)]);
     assert.equal(window.props["sharpen-enabled"], true);
     assert.equal(window.props["denoise-enabled"], true);
-    assert.deepEqual(kinds(host), ["deinterlace"], "no filter for any of them");
-    // Strong denoise, a stronger Edges level, a weaker blur.
+    // Strong denoise, a stronger Edges level, a weaker blur, the strongest Deband.
     window.emit("choose", "denoise", 1);
     window.emit("commit", "edges", 100);
     window.emit("commit", "blur", 10);
+    window.emit("commit", "deband", 100);
+    window.emit("commit", "sharpen", 20);
     await host.settle();
     assert.deepEqual(effectList(host), ["nlmeans.glsl", "edges-4.glsl", "blur-1.glsl"]);
+    assert.deepEqual(chain(host), [autoDeinterlace, { kind: "deband", threshold: 0.008, range: 24 }, sharpenNode(20)]);
     assert.equal(window.props["denoise-index"], 1);
     // A strength inside the same level changes nothing.
     const lists = host.sent("video.shaders.set").length;
+    const chains = host.sent("processing.replace").length;
     window.emit("commit", "edges", 95);
+    window.emit("commit", "deband", 95);
     await host.settle();
     assert.equal(host.sent("video.shaders.set").length, lists, "same level, same file: nothing sent");
+    assert.equal(host.sent("processing.replace").length, chains, "same Deband level: the chain is not resent");
     // Double-click: the default strength.
     window.emit("reset-field", "edges");
+    window.emit("reset-field", "sharpen");
     await host.settle();
     assert.deepEqual(effectList(host), ["nlmeans.glsl", "edges-2.glsl", "blur-1.glsl"]);
-    // Off again: the list empties, mpv's options go back to neutral.
+    assert.deepEqual(chain(host).at(-1), sharpenNode(50));
+    // Off again: the list empties, the nodes leave the chain.
     for (const field of ["blur", "edges", "denoise", "sharpen", "deband"]) window.emit("toggle", field, false);
     await host.settle();
     assert.deepEqual(effectList(host), []);
-    assert.equal(host.mpv.properties.get("sharpen"), 0);
-    assert.equal(host.mpv.properties.get("deband"), false);
+    assert.deepEqual(chain(host), [autoDeinterlace]);
+    noMpv(host);
     await stop();
     const saved = JSON.parse(await readFile(join(data, "settings.json"), "utf8"));
-    assert.deepEqual(saved.effects.gpu, { ...defaultGpuEffects(), blur: { on: false, strength: 10 }, denoise: { on: false, mode: "strong" } }, "strengths and mode kept while off");
+    assert.deepEqual(
+      saved.effects.gpu,
+      { ...defaultGpuEffects(), blur: { on: false, strength: 10 }, deband: { on: false, strength: 95 }, denoise: { on: false, mode: "strong" } },
+      "strengths and mode kept while off",
+    );
   });
 });
 
-test("GPU effects: slider moves are coalesced (at most one change per 250 ms); the release sends the last value at once", async () => {
+test("GPU effects: an Edges drag sends the shader list at most every 250 ms and the last level on release; a Sharpen drag follows in the chain", async () => {
   const { host, window, stop } = await playing();
   await host.settle();
+  window.emit("toggle", "edges", true);
   window.emit("toggle", "sharpen", true);
   await host.settle();
-  const before = mpvSets(host, "sharpen").length;
-  const brightness = mpvSets(host, "brightness").length;
+  const before = host.sent("video.shaders.set").length;
   for (let value = 1; value <= 40; value++) {
+    window.emit("adjust", "edges", value * 2.5);
     window.emit("adjust", "sharpen", value * 2);
-    window.emit("adjust", "brightness", value);
   }
   await host.settle();
   await new Promise((done) => setTimeout(done, 100));
   await host.settle();
-  assert.ok(mpvSets(host, "sharpen").length - before <= 1, "one change at most in the first 250 ms");
-  assert.ok(mpvSets(host, "brightness").length - brightness <= 1);
+  assert.ok(host.sent("video.shaders.set").length - before <= 1, "one list at most in the first 250 ms");
+  assert.deepEqual(chain(host).at(-1), sharpenNode(80), "the chain ends on the last value (the player coalesces what it runs)");
   await new Promise((done) => setTimeout(done, 300));
   await host.settle();
-  assert.equal(host.mpv.properties.get("sharpen"), 0.8, "the trailing change carries the newest value");
-  assert.equal(host.mpv.properties.get("brightness"), 40);
-  assert.ok(mpvSets(host, "sharpen").length - before <= 2);
-  window.emit("adjust", "sharpen", 30);
-  window.emit("commit", "sharpen", 30);
+  assert.deepEqual(effectList(host), ["edges-4.glsl"], "the trailing list carries the newest level");
+  assert.ok(host.sent("video.shaders.set").length - before <= 2);
+  window.emit("adjust", "edges", 30);
+  window.emit("commit", "edges", 30);
   await host.settle();
-  assert.equal(host.mpv.properties.get("sharpen"), 0.3, "the release goes out at once");
+  assert.deepEqual(effectList(host), ["edges-1.glsl"], "the release goes out at once");
+  noMpv(host);
   await stop();
 });
 
-test("GPU effects: picture effects off writes mpv's neutral values (they outlive the plugin) and clears the list", async () => {
+test("GPU effects: picture effects off empties the chain and the shader list; on brings them back", async () => {
   const { host, window, stop } = await playing();
   await host.settle();
   window.emit("toggle", "sharpen", true);
   window.emit("toggle", "edges", true);
   window.emit("commit", "saturation", 20);
   await host.settle();
-  assert.equal(host.mpv.properties.get("saturation"), 20);
+  assert.deepEqual(kinds(host), ["deinterlace", "eq", "sharpen"]);
   window.emit("toggle-effect", false);
   await host.settle();
-  assert.deepEqual(props(host), { ...NEUTRAL_MPV });
+  assert.deepEqual(chain(host), []);
   assert.deepEqual(effectList(host), []);
   window.emit("toggle-effect", true);
   await host.settle();
-  assert.equal(host.mpv.properties.get("sharpen"), 0.5);
+  assert.deepEqual(kinds(host), ["deinterlace", "eq", "sharpen"]);
   assert.deepEqual(effectList(host), ["edges-2.glsl"]);
-  await stop();
-});
-
-test("GPU effects: values a previous run left in mpv (a stopping plugin can send nothing) are read and set back; unchanged ones are not written again", async () => {
-  const host = new TestHost();
-  for (const [name, value] of Object.entries(NEUTRAL_MPV)) host.mpv.properties.set(name, value);
-  host.mpv.properties.set("sharpen", 0.7); // left by a run that ended without its cleanup
-  host.openElsewhere("/movie.mp4");
-  const { stop } = await start(host);
-  await host.settle();
-  await until(host, () => host.mpv.properties.get("sharpen") === 0, "set back");
-  assert.deepEqual(host.sent("mpv.set").map((p) => p.name), ["sharpen"], "only what differs");
+  noMpv(host);
   await stop();
 });
 
@@ -2922,7 +2902,7 @@ test("GPU effects: Q and Reset All switch them off (strengths kept) and say imag
   assert.equal(host.osd.at(-1), "Picture reset; image processing off");
   assert.equal(window.props["deband-enabled"], false);
   assert.equal(window.props["deband-strength"], 90);
-  assert.equal(host.mpv.properties.get("deband"), false);
+  assert.equal(node(host, "deband"), undefined);
   window.emit("toggle", "denoise", true);
   await host.settle();
   window.emit("run", "video.resetPanel");
@@ -2932,20 +2912,23 @@ test("GPU effects: Q and Reset All switch them off (strengths kept) and say imag
   await stop();
 });
 
-test("software rendering: the GPU effects are greyed (settings kept), the colours stay filter nodes, mpv stays neutral", async () => {
+test("software rendering: the GPU effects are greyed (settings kept); the colours are chain nodes, Deband and Sharpen are not", async () => {
   await withData(async (data) => {
-    const saved = { version: 1, picture: { brightness: 10 }, effects: { gpu: { ...defaultGpuEffects(), sharpen: { on: true, strength: 60 }, denoise: { on: true, mode: "light" } } } };
+    const saved = {
+      version: 1,
+      picture: { brightness: 10 },
+      effects: { gpu: { ...defaultGpuEffects(), sharpen: { on: true, strength: 60 }, deband: { on: true, strength: 40 }, denoise: { on: true, mode: "light" } } },
+    };
     await writeFile(join(data, "settings.json"), JSON.stringify(saved));
     const lines = await logged(async () => {
       const { host, window, stop } = await playingSoftware(data);
       await host.settle();
       assert.equal(window.props["effects-ready"], false);
       assert.equal(window.props["sharpen-enabled"], true, "the switch still shows the saved choice");
-      assert.deepEqual(chain(host), [autoDeinterlace, { ...neutralEq, brightness: 0.1 }]);
+      assert.deepEqual(chain(host), [autoDeinterlace, { ...neutralEq, brightness: 0.1 }], "no CPU deband or sharpen");
       assert.deepEqual(effectList(host), []);
       assert.equal(host.sent("video.shaders.set").length, 0, "nothing sent: it would only be refused");
-      assert.deepEqual(mpvSets(host, "sharpen").filter((v) => v !== 0), []);
-      assert.deepEqual(mpvSets(host, "brightness").filter((v) => v !== 0), []);
+      noMpv(host);
       await stop();
     });
     assert.deepEqual(lines, [], "software rendering is a state, not an error");
@@ -2953,7 +2936,7 @@ test("software rendering: the GPU effects are greyed (settings kept), the colour
   });
 });
 
-test("software rendering during the run: the player's push disables the GPU effects and moves the colours back into the chain", async () => {
+test("software rendering during the run: the player's push disables the GPU effects; Deband and Sharpen leave the chain, the colours stay", async () => {
   const lines = await logged(async () => {
     const { host, window, stop } = await playing();
     await host.settle();
@@ -2962,15 +2945,15 @@ test("software rendering during the run: the player's push disables the GPU effe
     window.emit("toggle", "sharpen", true);
     await host.settle();
     assert.deepEqual(effectList(host), ["blur-3.glsl"]);
-    assert.deepEqual(kinds(host), ["deinterlace"]);
+    assert.deepEqual(chain(host), [autoDeinterlace, { kind: "hue", degrees: 18 }, sharpenNode(50)]);
     host.failVideoRender("unsupported", "the window cannot show OpenGL frames");
     await host.settle();
     assert.equal(window.props["effects-ready"], false);
-    assert.deepEqual(chain(host), [autoDeinterlace, { kind: "hue", degrees: 18 }], "the colours are filter nodes again");
-    assert.deepEqual(props(host), { ...NEUTRAL_MPV });
+    assert.deepEqual(chain(host), [autoDeinterlace, { kind: "hue", degrees: 18 }], "the colour stays (lavfi now), Sharpen leaves");
     assert.equal(host.videoShaders.handles.has("effects"), false, "the player removed the list");
     assert.equal(window.props.status, "", "not a failure");
     assert.equal(window.props["blur-enabled"], true, "the choice is kept");
+    noMpv(host);
     await stop();
   });
   assert.deepEqual(lines, []);
@@ -3016,61 +2999,38 @@ test("third-party shaders: every file in shaders/cas and shaders/nlmeans has a r
   for (const path of Object.values(SHADER_FILES)) assert.ok(existsSync(pluginFile(path)), path);
 });
 
-test("GPU rendering at start: saved colours and effects never pass through the filter chain; each mpv option is written once", async () => {
+test("GPU rendering at start: the first chain already has the saved colours, Deband and Sharpen (one chain, no detour)", async () => {
   await withData(async (data) => {
-    const saved = { version: 1, picture: { brightness: 10, hue: 20, contrast: 5 }, effects: { gpu: { ...defaultGpuEffects(), sharpen: { on: true, strength: 40 }, deband: { on: true, strength: 100 }, edges: { on: true, strength: 50 } } } };
+    const saved = {
+      version: 1,
+      picture: { brightness: 10, hue: 20 },
+      effects: { gpu: { ...defaultGpuEffects(), sharpen: { on: true, strength: 40 }, deband: { on: true, strength: 100 }, edges: { on: true, strength: 50 } } },
+    };
     await writeFile(join(data, "settings.json"), JSON.stringify(saved));
     const host = new TestHost();
-    for (const [name, value] of Object.entries(NEUTRAL_MPV)) host.mpv.properties.set(name, value); // mpv's own values
     host.openElsewhere("/movie.mp4");
     const { stop } = await start(host, data);
-    await host.command("video.picture").run();
     await host.settle();
-    await until(host, () => host.mpv.properties.get("sharpen") === 0.4, "the saved values applied");
-    for (const sent of host.sent("processing.replace"))
-      assert.deepEqual((sent.nodes as Node[]).filter((n) => n.kind === "eq" || n.kind === "hue"), [], "no colour node, not even for a moment");
-    assert.deepEqual(kinds(host), ["deinterlace"]);
-    const names = host.sent("mpv.set").map((p) => p.name as string);
-    assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), [], "no option written twice (no neutral flash)");
-    assert.deepEqual(names.sort(), ["brightness", "contrast", "deband", "deband-iterations", "deband-range", "deband-threshold", "hue", "saturation", "sharpen"]);
-    assert.equal(host.mpv.properties.get("hue"), -20);
+    const expected = [autoDeinterlace, { kind: "deband", threshold: 0.008, range: 24 }, { ...neutralEq, brightness: 0.1 }, { kind: "hue", degrees: 36 }, sharpenNode(40)];
+    assert.deepEqual(host.sent("processing.replace").map((p) => p.nodes), [expected], "one chain, complete from the first");
     assert.deepEqual(effectList(host), ["edges-2.glsl"]);
+    noMpv(host);
     await stop();
   });
 });
 
-test("software rendering at start: the saved colours go to the chain once, without a GPU detour", async () => {
+test("software rendering at start: every chain sent has the saved colours", async () => {
   await withData(async (data) => {
     await writeFile(join(data, "settings.json"), JSON.stringify({ version: 1, picture: { brightness: 10 } }));
     const host = softwareHost();
-    for (const [name, value] of Object.entries(NEUTRAL_MPV)) host.mpv.properties.set(name, value);
     host.openElsewhere("/movie.mp4");
     const { stop } = await start(host, data);
     await host.settle();
     assert.deepEqual(chain(host), [autoDeinterlace, { ...neutralEq, brightness: 0.1 }]);
     assert.ok(host.sent("processing.replace").every((p) => (p.nodes as Node[]).some((n) => n.kind === "eq")), "every chain sent has the colour");
-    assert.deepEqual(host.sent("mpv.set"), [], "mpv's values are already neutral");
+    noMpv(host);
     await stop();
   });
-});
-
-test("GPU effects: Deband's tuning goes back to mpv's defaults with Deband and with the master switch", async () => {
-  const { host, window, stop } = await playing();
-  await host.settle();
-  window.emit("toggle", "deband", true);
-  window.emit("commit", "deband", 100);
-  await host.settle();
-  assert.deepEqual([host.mpv.properties.get("deband-iterations"), host.mpv.properties.get("deband-threshold"), host.mpv.properties.get("deband-range")], [4, 80, 24]);
-  window.emit("toggle-effect", false);
-  await host.settle();
-  assert.deepEqual([host.mpv.properties.get("deband"), host.mpv.properties.get("deband-iterations"), host.mpv.properties.get("deband-threshold"), host.mpv.properties.get("deband-range")], [false, 1, 48, 16]);
-  window.emit("toggle-effect", true);
-  await host.settle();
-  assert.equal(host.mpv.properties.get("deband-iterations"), 4);
-  window.emit("toggle", "deband", false);
-  await host.settle();
-  assert.deepEqual([host.mpv.properties.get("deband"), host.mpv.properties.get("deband-iterations"), host.mpv.properties.get("deband-threshold"), host.mpv.properties.get("deband-range")], [false, 1, 48, 16]);
-  await stop();
 });
 
 test("GPU effects: a refused list (limit) shows in the status line with the player's message; Retry and the next change send it again", async () => {

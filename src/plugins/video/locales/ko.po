@@ -6,980 +6,980 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: main.ts:184 main.ts:1255 main.ts:1614
+#: main.ts:179 main.ts:1205 main.ts:1564
 #, x-machine
 msgid "Picture"
 msgstr "화면"
 
-#: main.ts:242 main.ts:495 picture.slint:1256 picture.slint:1259
+#: main.ts:237 main.ts:463 picture.slint:1256 picture.slint:1259
 #, x-machine
 msgid "Shader failed to load"
 msgstr "셰이더를 불러오지 못했습니다"
 
-#: main.ts:243
+#: main.ts:238
 #, x-machine
 msgid "Render options unavailable: another plugin controls them"
 msgstr "렌더링 옵션을 사용할 수 없습니다: 다른 플러그인이 제어하고 있습니다"
 
-#: main.ts:246
+#: main.ts:241
 #, x-machine
 msgid "Render options unavailable: {}"
 msgstr "렌더링 옵션을 사용할 수 없습니다: {}"
 
-#: main.ts:824
+#: main.ts:775
 #, x-machine
 msgid "Display unavailable: another plugin controls the display"
 msgstr "화면 표시를 사용할 수 없습니다: 다른 플러그인이 제어하고 있습니다"
 
-#: main.ts:826
+#: main.ts:777
 #, x-machine
 msgid "Display unavailable: {}"
 msgstr "화면 표시를 사용할 수 없습니다: {}"
 
-#: main.ts:836
+#: main.ts:787
 #, x-machine
 msgid "Aspect ratio: Default"
 msgstr "화면비: 기본값"
 
-#: main.ts:836
+#: main.ts:787
 #, x-machine
 msgid "Aspect ratio: {}"
 msgstr "화면비: {}"
 
-#: main.ts:836
+#: main.ts:787
 #, x-machine
 msgid "Aspect ratio: Custom - {}"
 msgstr "화면비: 사용자 지정 - {}"
 
-#: main.ts:841 main.ts:1360 picture.slint:1796
+#: main.ts:792 main.ts:1310 picture.slint:1796
 #, x-machine
 msgid "Keep Aspect Ratio"
 msgstr "화면비 유지"
 
-#: main.ts:841 main.ts:1360 picture.slint:1796
+#: main.ts:792 main.ts:1310 picture.slint:1796
 #, x-machine
 msgid "Ignore Aspect Ratio"
 msgstr "화면비 무시"
 
-#: main.ts:841 picture.slint:1796
+#: main.ts:792 picture.slint:1796
 #, x-machine
 msgid "Fill Window"
 msgstr "창 채우기"
 
-#: main.ts:847
+#: main.ts:798
 #, x-machine
 msgid "Framing: larger ({}%)"
 msgstr "화면 크기/위치: 크게 ({}%)"
 
-#: main.ts:847
+#: main.ts:798
 #, x-machine
 msgid "Framing: smaller ({}%)"
 msgstr "화면 크기/위치: 작게 ({}%)"
 
-#: main.ts:854
+#: main.ts:805
 #, x-machine
 msgid "Framing: move right ({}%, {}%)"
 msgstr "화면 크기/위치: 오른쪽으로 ({}%, {}%)"
 
-#: main.ts:854
+#: main.ts:805
 #, x-machine
 msgid "Framing: move left ({}%, {}%)"
 msgstr "화면 크기/위치: 왼쪽으로 ({}%, {}%)"
 
-#: main.ts:854
+#: main.ts:805
 #, x-machine
 msgid "Framing: move up ({}%, {}%)"
 msgstr "화면 크기/위치: 위로 ({}%, {}%)"
 
-#: main.ts:854
+#: main.ts:805
 #, x-machine
 msgid "Framing: move down ({}%, {}%)"
 msgstr "화면 크기/위치: 아래로 ({}%, {}%)"
 
-#: main.ts:859
+#: main.ts:810
 #, x-machine
 msgid "Framing: centered"
 msgstr "화면 크기/위치: 가운데"
 
-#: main.ts:859
+#: main.ts:810
 #, x-machine
 msgid "Framing: reset"
 msgstr "화면 크기/위치: 재설정"
 
-#: main.ts:928
+#: main.ts:879
 #, x-machine
 msgid "Picture reset; image processing off"
 msgstr "화면 조정을 재설정하고 이미지 처리를 껐습니다"
 
-#: main.ts:928
+#: main.ts:879
 #, x-machine
 msgid "Picture reset"
 msgstr "화면 조정을 재설정했습니다"
 
-#: main.ts:944
+#: main.ts:895
 #, x-machine
 msgid "Picture panel reset"
 msgstr "화면 패널 재설정됨"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Brightness -1% ({}%)"
 msgstr "밝기 -1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Brightness +1% ({}%)"
 msgstr "밝기 +1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Contrast -1% ({}%)"
 msgstr "대비 -1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Contrast +1% ({}%)"
 msgstr "대비 +1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Saturation -1% ({}%)"
 msgstr "채도 -1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Saturation +1% ({}%)"
 msgstr "채도 +1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Hue -1% ({}%)"
 msgstr "색조 -1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Hue +1% ({}%)"
 msgstr "색조 +1% ({}%)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Brightness -1% ({}%) (picture effects off)"
 msgstr "밝기 -1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Brightness +1% ({}%) (picture effects off)"
 msgstr "밝기 +1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Contrast -1% ({}%) (picture effects off)"
 msgstr "대비 -1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Contrast +1% ({}%) (picture effects off)"
 msgstr "대비 +1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Saturation -1% ({}%) (picture effects off)"
 msgstr "채도 -1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Saturation +1% ({}%) (picture effects off)"
 msgstr "채도 +1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Hue -1% ({}%) (picture effects off)"
 msgstr "색조 -1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:950
+#: main.ts:900
 #, x-machine
 msgid "Hue +1% ({}%) (picture effects off)"
 msgstr "색조 +1% ({}%) (화면 효과 꺼짐)"
 
-#: main.ts:956
+#: main.ts:906
 #, x-machine
 msgid "Flip vertically: on"
 msgstr "상하 반전: 켬"
 
-#: main.ts:956
+#: main.ts:906
 #, x-machine
 msgid "Flip vertically: off"
 msgstr "상하 반전: 끔"
 
-#: main.ts:957
+#: main.ts:907
 #, x-machine
 msgid "Flip horizontally: on"
 msgstr "좌우 반전: 켬"
 
-#: main.ts:957
+#: main.ts:907
 #, x-machine
 msgid "Flip horizontally: off"
 msgstr "좌우 반전: 끔"
 
-#: main.ts:962
+#: main.ts:912
 #, x-machine
 msgid "Rotation: none"
 msgstr "회전: 없음"
 
-#: main.ts:962
+#: main.ts:912
 #, x-machine
 msgid "Rotation: {}°"
 msgstr "회전: {}°"
 
-#: main.ts:967
+#: main.ts:917
 #, x-machine
 msgid "Deinterlace: auto"
 msgstr "디인터레이스: 자동"
 
-#: main.ts:967
+#: main.ts:917
 #, x-machine
 msgid "Deinterlace: always"
 msgstr "디인터레이스: 항상"
 
-#: main.ts:967
+#: main.ts:917
 #, x-machine
 msgid "Deinterlace: never"
 msgstr "디인터레이스: 사용 안 함"
 
-#: main.ts:972
+#: main.ts:922
 #, x-machine
 msgid "Deinterlace output: by frame"
 msgstr "디인터레이스 출력: 프레임 단위"
 
-#: main.ts:972
+#: main.ts:922
 #, x-machine
 msgid "Deinterlace output: by field (double rate)"
 msgstr "디인터레이스 출력: 필드 단위 (2배 프레임 속도)"
 
-#: main.ts:979
+#: main.ts:929
 #, x-machine
 msgid "Crop/stretch: none"
 msgstr "자르기/늘이기: 없음"
 
-#: main.ts:979
+#: main.ts:929
 #, x-machine
 msgid "Crop/stretch: stretch to {}"
 msgstr "자르기/늘이기: {} 비율로 늘이기"
 
-#: main.ts:979
+#: main.ts:929
 #, x-machine
 msgid "Crop/stretch: crop to {}"
 msgstr "자르기/늘이기: {} 비율로 자르기"
 
-#: main.ts:986
+#: main.ts:936
 #, x-machine
 msgid "Crop position ({}%, {}%)"
 msgstr "자르기 위치 ({}%, {}%)"
 
-#: main.ts:1001
+#: main.ts:951
 #, x-machine
 msgid "Frame doubling: off"
 msgstr "프레임 2배: 끔"
 
-#: main.ts:1001
+#: main.ts:951
 #, x-machine
 msgid "Frame doubling: on (motion interpolation turned off)"
 msgstr "프레임 2배: 켬 (모션 보간 끔)"
 
-#: main.ts:1001
+#: main.ts:951
 #, x-machine
 msgid "Frame doubling: on"
 msgstr "프레임 2배: 켬"
 
-#: main.ts:1001
+#: main.ts:951
 #, x-machine
 msgid "Frame doubling: on (picture effects off)"
 msgstr "프레임 2배: 켬 (화면 효과 꺼짐)"
 
-#: main.ts:1021
+#: main.ts:971
 #, x-machine
 msgid "Motion interpolation: off"
 msgstr "모션 보간: 끔"
 
-#: main.ts:1021
+#: main.ts:971
 #, x-machine
 msgid "Motion interpolation: on (frame doubling turned off)"
 msgstr "모션 보간: 켬 (프레임 2배 끔)"
 
-#: main.ts:1021
+#: main.ts:971
 #, x-machine
 msgid "Motion interpolation: on"
 msgstr "모션 보간: 켬"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: auto (not an HDR source)"
 msgstr "HDR 톤 매핑: 자동 (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: off (not an HDR source)"
 msgstr "HDR 톤 매핑: 끔 (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: BT.2390 (not an HDR source)"
 msgstr "HDR 톤 매핑: BT.2390 (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: Hable (not an HDR source)"
 msgstr "HDR 톤 매핑: Hable (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: Mobius (not an HDR source)"
 msgstr "HDR 톤 매핑: Mobius (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: Reinhard (not an HDR source)"
 msgstr "HDR 톤 매핑: Reinhard (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: clip (not an HDR source)"
 msgstr "HDR 톤 매핑: 클립 (HDR 소스 아님)"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: auto"
 msgstr "HDR 톤 매핑: 자동"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: off"
 msgstr "HDR 톤 매핑: 끔"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: BT.2390"
 msgstr "HDR 톤 매핑: BT.2390"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: Hable"
 msgstr "HDR 톤 매핑: Hable"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: Mobius"
 msgstr "HDR 톤 매핑: Mobius"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: Reinhard"
 msgstr "HDR 톤 매핑: Reinhard"
 
-#: main.ts:1029
+#: main.ts:979
 #, x-machine
 msgid "HDR tone mapping: clip"
 msgstr "HDR 톤 매핑: 클립"
 
-#: main.ts:1034
+#: main.ts:984
 #, x-machine
 msgid "Dynamic peak detection: on"
 msgstr "동적 피크 감지: 켬"
 
-#: main.ts:1034
+#: main.ts:984
 #, x-machine
 msgid "Dynamic peak detection: off"
 msgstr "동적 피크 감지: 끔"
 
-#: main.ts:1042
+#: main.ts:992
 #, x-machine
 msgid "Pixel shaders: off"
 msgstr "픽셀 셰이더: 끔"
 
-#: main.ts:1043
+#: main.ts:993
 #, x-machine
 msgid "Pixel shaders: no shaders"
 msgstr "픽셀 셰이더: 셰이더 없음"
 
-#: main.ts:1044
+#: main.ts:994
 #, x-machine
 msgid "Pixel shaders: on ({})"
 msgstr "픽셀 셰이더: 켬 ({})"
 
-#: main.ts:1117
+#: main.ts:1067
 #, x-machine
 msgid "Many frames dropped with field output, try frame output; many dropped with frame doubling, consider turning it off"
 msgstr "필드 단위 출력에서 드롭된 프레임이 많으니 프레임 단위 출력을 사용해 보세요. 프레임 2배에서도 드롭이 많으니 끄는 것을 고려하세요"
 
-#: main.ts:1117
+#: main.ts:1067
 #, x-machine
 msgid "Many frames dropped with field output, try frame output"
 msgstr "필드 단위 출력에서 드롭된 프레임이 많습니다. 프레임 단위 출력을 사용해 보세요"
 
-#: main.ts:1117
+#: main.ts:1067
 #, x-machine
 msgid "Many frames dropped with frame doubling, consider turning it off"
 msgstr "프레임 2배에서 드롭된 프레임이 많습니다. 끄는 것을 고려하세요"
 
-#: main.ts:1151 main.ts:1167
+#: main.ts:1101 main.ts:1117
 #, x-machine
 msgid "At most {} shaders"
 msgstr "셰이더는 최대 {}개까지"
 
-#: main.ts:1162
+#: main.ts:1112
 #, x-machine
 msgid "Add Shader (.glsl)"
 msgstr "셰이더 추가 (.glsl)"
 
-#: main.ts:1165
+#: main.ts:1115
 #, x-machine
 msgid "Only .glsl or .hook shader files can be added"
 msgstr ".glsl 또는 .hook 셰이더 파일만 추가할 수 있습니다"
 
-#: main.ts:1172
+#: main.ts:1122
 #, x-machine
 msgid "Could not copy the shader: {}"
 msgstr "셰이더를 복사할 수 없습니다: {}"
 
-#: main.ts:1181
+#: main.ts:1131
 #, x-machine
 msgid "Could not open the shader folder: {}"
 msgstr "셰이더 폴더를 열 수 없습니다: {}"
 
 #. {} is a list of file names.
-#: main.ts:1190
+#: main.ts:1140
 #, x-machine
 msgid "Removed missing shaders: {}"
 msgstr "없는 셰이더를 제거했습니다: {}"
 
 #. {} is a list of file names.
-#: main.ts:1191
+#: main.ts:1141
 #, x-machine
 msgid "Shaders reloaded ({})"
 msgstr "셰이더를 다시 불러왔습니다 ({})"
 
-#: main.ts:1246
+#: main.ts:1196
 #, x-machine
 msgid "Pixel Shaders"
 msgstr "픽셀 셰이더"
 
-#: main.ts:1247
+#: main.ts:1197
 #, x-machine
 msgid "HDR Tone Mapping"
 msgstr "HDR 톤 매핑"
 
-#: main.ts:1248 picture.slint:1859
+#: main.ts:1198 picture.slint:1859
 #, x-machine
 msgid "Deinterlace"
 msgstr "디인터레이스"
 
-#: main.ts:1249 picture.slint:1772
+#: main.ts:1199 picture.slint:1772
 #, x-machine
 msgid "Aspect"
 msgstr "화면비"
 
-#: main.ts:1250
+#: main.ts:1200
 #, x-machine
 msgid "Crop/Stretch"
 msgstr "자르기/늘이기"
 
-#: main.ts:1251 main.ts:1524
+#: main.ts:1201 main.ts:1474
 #, x-machine
 msgid "Framing"
 msgstr "화면 크기/위치"
 
-#: main.ts:1252
+#: main.ts:1202
 #, x-machine
 msgid "Image Processing"
 msgstr "이미지 처리"
 
-#: main.ts:1253
+#: main.ts:1203
 #, x-machine
 msgid "Rotation"
 msgstr "회전"
 
-#: main.ts:1254
+#: main.ts:1204
 #, x-machine
 msgid "Reset"
 msgstr "재설정"
 
-#: main.ts:1266
+#: main.ts:1216
 #, x-machine
 msgid "Use Shaders"
 msgstr "셰이더 사용"
 
-#: main.ts:1273 main.ts:1279 main.ts:1290 main.ts:1301 main.ts:1312 main.ts:1576 main.ts:1984 ui/shaders.slint:131
+#: main.ts:1223 main.ts:1229 main.ts:1240 main.ts:1251 main.ts:1262 main.ts:1526 main.ts:1934 ui/shaders.slint:131
 #, x-machine
 msgid "Needs GPU rendering (currently software rendering)"
 msgstr "GPU 렌더링이 필요합니다 (현재 소프트웨어 렌더링)"
 
-#: main.ts:1277
+#: main.ts:1227
 #, x-machine
 msgid "Shader List…"
 msgstr "셰이더 목록…"
 
-#: main.ts:1278
+#: main.ts:1228
 #, x-machine
 msgid "Open Shader Folder"
 msgstr "셰이더 폴더 열기"
 
-#: main.ts:1279
+#: main.ts:1229
 #, x-machine
 msgid "Reload Shaders"
 msgstr "셰이더 다시 불러오기"
 
-#: main.ts:1283 main.ts:1333 picture.slint:1274 picture.slint:1275
+#: main.ts:1233 main.ts:1283 picture.slint:1274 picture.slint:1275
 #, x-machine
 msgid "Auto"
 msgstr "자동"
 
-#: main.ts:1283 picture.slint:1275 picture.slint:1743
+#: main.ts:1233 picture.slint:1275 picture.slint:1743
 #, x-machine
 msgid "Off"
 msgstr "끔"
 
-#: main.ts:1283
+#: main.ts:1233
 #, x-machine
 msgid "BT.2390"
 msgstr "BT.2390"
 
-#: main.ts:1283
+#: main.ts:1233
 #, x-machine
 msgid "Hable"
 msgstr "Hable"
 
-#: main.ts:1283
+#: main.ts:1233
 #, x-machine
 msgid "Mobius"
 msgstr "Mobius"
 
-#: main.ts:1283
+#: main.ts:1233
 #, x-machine
 msgid "Reinhard"
 msgstr "Reinhard"
 
-#: main.ts:1283 picture.slint:1275
+#: main.ts:1233 picture.slint:1275
 #, x-machine
 msgid "Clip"
 msgstr "클립"
 
-#: main.ts:1295 picture.slint:1941
+#: main.ts:1245 picture.slint:1941
 #, x-machine
 msgid "Dynamic Peak Detection"
 msgstr "동적 피크 감지"
 
-#: main.ts:1307
+#: main.ts:1257
 #, x-machine
 msgid "HDR Settings…"
 msgstr "HDR 설정…"
 
-#: main.ts:1319 main.ts:1582
+#: main.ts:1269 main.ts:1532
 #, x-machine
 msgid "Cycle"
 msgstr "순환"
 
-#: main.ts:1333 picture.slint:1274
+#: main.ts:1283 picture.slint:1274
 #, x-machine
 msgid "Always"
 msgstr "항상"
 
-#: main.ts:1333 picture.slint:1274
+#: main.ts:1283 picture.slint:1274
 #, x-machine
 msgid "Never"
 msgstr "사용 안 함"
 
-#: main.ts:1345
+#: main.ts:1295
 #, x-machine
 msgid "By Frame"
 msgstr "프레임 단위"
 
-#: main.ts:1345 picture.slint:1877
+#: main.ts:1295 picture.slint:1877
 #, x-machine
 msgid "By Field (Double Rate)"
 msgstr "필드 단위 (2배 프레임 속도)"
 
-#: main.ts:1352 picture.slint:1876
+#: main.ts:1302 picture.slint:1876
 #, x-machine
 msgid "Auto outputs by field (double rate); this setting applies to Always"
 msgstr "자동은 필드 단위(2배 프레임 속도)로 출력합니다. 이 설정은 '항상'에 적용됩니다"
 
-#: main.ts:1360
+#: main.ts:1310
 #, x-machine
 msgid "Fill Window (Crop Excess)"
 msgstr "창 채우기 (넘치는 부분 자르기)"
 
-#: main.ts:1371
+#: main.ts:1321
 #, x-machine
 msgid "Cycle Aspect Ratio"
 msgstr "화면비 순환"
 
-#: main.ts:1381 picture.slint:1266 picture.slint:1267
+#: main.ts:1331 picture.slint:1266 picture.slint:1267
 #, x-machine
 msgid "Default (Source)"
 msgstr "기본값 (소스)"
 
-#: main.ts:1428 picture.slint:1267
+#: main.ts:1378 picture.slint:1267
 #, x-machine
 msgid "Custom ({})"
 msgstr "사용자 지정 ({})"
 
-#: main.ts:1429
+#: main.ts:1379
 #, x-machine
 msgid "Custom (x:y)"
 msgstr "사용자 지정 (x:y)"
 
-#: main.ts:1429
+#: main.ts:1379
 #, x-machine
 msgid "Enter one with Custom Aspect Ratio… first"
 msgstr "먼저 ‘사용자 지정 화면비…’에서 입력하세요"
 
-#: main.ts:1432 picture.slint:1789
+#: main.ts:1382 picture.slint:1789
 #, x-machine
 msgid "Custom Aspect Ratio…"
 msgstr "사용자 지정 화면비…"
 
-#: main.ts:1444
+#: main.ts:1394
 #, x-machine
 msgid "None"
 msgstr "없음"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Stretch to 4:3"
 msgstr "4:3으로 늘이기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Stretch to 16:9"
 msgstr "16:9로 늘이기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Stretch to 16:10"
 msgstr "16:10으로 늘이기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Stretch to 1.85:1"
 msgstr "1.85:1로 늘이기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Stretch to 2.35:1"
 msgstr "2.35:1로 늘이기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Crop to 4:3"
 msgstr "4:3으로 자르기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Crop to 16:9"
 msgstr "16:9로 자르기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Crop to 16:10"
 msgstr "16:10으로 자르기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Crop to 1.85:1"
 msgstr "1.85:1로 자르기"
 
-#: main.ts:1457
+#: main.ts:1407
 #, x-machine
 msgid "Crop to 2.35:1"
 msgstr "2.35:1로 자르기"
 
-#: main.ts:1477
+#: main.ts:1427
 #, x-machine
 msgid "Move Left"
 msgstr "왼쪽으로 이동"
 
-#: main.ts:1477
+#: main.ts:1427
 #, x-machine
 msgid "Move Right"
 msgstr "오른쪽으로 이동"
 
-#: main.ts:1477 ui/shaders.slint:91 ui/shaders.slint:114
+#: main.ts:1427 ui/shaders.slint:91 ui/shaders.slint:114
 #, x-machine
 msgid "Move Up"
 msgstr "위로 이동"
 
-#: main.ts:1477 ui/shaders.slint:91 ui/shaders.slint:115
+#: main.ts:1427 ui/shaders.slint:91 ui/shaders.slint:115
 #, x-machine
 msgid "Move Down"
 msgstr "아래로 이동"
 
-#: main.ts:1489
+#: main.ts:1439
 #, x-machine
 msgid "Crop Position"
 msgstr "자르기 위치"
 
-#: main.ts:1512
+#: main.ts:1462
 #, x-machine
 msgid "Zoom In"
 msgstr "확대"
 
-#: main.ts:1512
+#: main.ts:1462
 #, x-machine
 msgid "Zoom Out"
 msgstr "축소"
 
-#: main.ts:1512
+#: main.ts:1462
 #, x-machine
 msgid "Pan →"
 msgstr "이동 →"
 
-#: main.ts:1512
+#: main.ts:1462
 #, x-machine
 msgid "Pan ←"
 msgstr "이동 ←"
 
-#: main.ts:1512
+#: main.ts:1462
 #, x-machine
 msgid "Pan ↑"
 msgstr "이동 ↑"
 
-#: main.ts:1512
+#: main.ts:1462
 #, x-machine
 msgid "Pan ↓"
 msgstr "이동 ↓"
 
-#: main.ts:1512 picture.slint:1705
+#: main.ts:1462 picture.slint:1705
 #, x-machine
 msgid "Center Frame"
 msgstr "화면 가운데로"
 
-#: main.ts:1537 picture.slint:1681
+#: main.ts:1487 picture.slint:1681
 #, x-machine
 msgid "Flip Vertically"
 msgstr "상하 반전"
 
-#: main.ts:1548 picture.slint:1688
+#: main.ts:1498 picture.slint:1688
 #, x-machine
 msgid "Flip Horizontally"
 msgstr "좌우 반전"
 
-#: main.ts:1560
+#: main.ts:1510
 #, x-machine
 msgid "Frame Doubling"
 msgstr "프레임 2배"
 
-#: main.ts:1570
+#: main.ts:1520
 #, x-machine
 msgid "Motion Interpolation"
 msgstr "모션 보간"
 
-#: main.ts:1593
+#: main.ts:1543
 #, x-machine
 msgid "No Rotation"
 msgstr "회전 안 함"
 
-#: main.ts:1593
+#: main.ts:1543
 #, x-machine
 msgid "90°"
 msgstr "90°"
 
-#: main.ts:1593
+#: main.ts:1543
 #, x-machine
 msgid "180°"
 msgstr "180°"
 
-#: main.ts:1593
+#: main.ts:1543
 #, x-machine
 msgid "270°"
 msgstr "270°"
 
-#: main.ts:1607
+#: main.ts:1557
 #, x-machine
 msgid "Picture…"
 msgstr "화면…"
 
-#: main.ts:1629
+#: main.ts:1579
 #, x-machine
 msgid "Picture Panel"
 msgstr "화면 패널"
 
-#: main.ts:1642
+#: main.ts:1592
 #, x-machine
 msgid "Brightness -1%"
 msgstr "밝기 -1%"
 
-#: main.ts:1642
+#: main.ts:1592
 #, x-machine
 msgid "Contrast -1%"
 msgstr "대비 -1%"
 
-#: main.ts:1642
+#: main.ts:1592
 #, x-machine
 msgid "Saturation -1%"
 msgstr "채도 -1%"
 
-#: main.ts:1642
+#: main.ts:1592
 #, x-machine
 msgid "Hue -1%"
 msgstr "색조 -1%"
 
-#: main.ts:1653
+#: main.ts:1603
 #, x-machine
 msgid "Brightness +1%"
 msgstr "밝기 +1%"
 
-#: main.ts:1653
+#: main.ts:1603
 #, x-machine
 msgid "Contrast +1%"
 msgstr "대비 +1%"
 
-#: main.ts:1653
+#: main.ts:1603
 #, x-machine
 msgid "Saturation +1%"
 msgstr "채도 +1%"
 
-#: main.ts:1653
+#: main.ts:1603
 #, x-machine
 msgid "Hue +1%"
 msgstr "색조 +1%"
 
 #. {} is the player's own message, already in the interface language.
-#: main.ts:1682
+#: main.ts:1632
 #, x-machine
 msgid "{}"
 msgstr "{}"
 
-#: main.ts:1695
+#: main.ts:1645
 #, x-machine
 msgid "GPU Rendering (Restart to Apply)"
 msgstr "GPU 렌더링(다시 시작하면 적용)"
 
-#: main.ts:1695 picture.slint:1388
+#: main.ts:1645 picture.slint:1388
 #, x-machine
 msgid "GPU Rendering"
 msgstr "GPU 렌더링"
 
-#: main.ts:1705 main.ts:1984 picture.slint:1282 picture.slint:1292 picture.slint:1380
+#: main.ts:1655 main.ts:1934 picture.slint:1282 picture.slint:1292 picture.slint:1380
 #, x-machine
 msgid "Switching…"
 msgstr "전환 중…"
 
-#: main.ts:1714
+#: main.ts:1664
 #, x-machine
 msgid "Restart Player to Apply"
 msgstr "플레이어를 다시 시작해 적용"
 
-#: main.ts:1773
+#: main.ts:1723
 #, x-machine
 msgid "GPU rendering unavailable: {}"
 msgstr "GPU 렌더링을 사용할 수 없습니다: {}"
 
-#: main.ts:1774
+#: main.ts:1724
 #, x-machine
 msgid "Could not save the rendering choice: {}"
 msgstr "렌더링 방식을 저장할 수 없습니다: {}"
 
-#: main.ts:1783
+#: main.ts:1733
 #, x-machine
 msgid "GPU rendering chosen; the next start still uses software rendering: {}"
 msgstr "GPU 렌더링을 선택했지만 다음 시작 시에도 소프트웨어 렌더링을 사용합니다: {}"
 
-#: main.ts:1784
+#: main.ts:1734
 #, x-machine
 msgid "GPU rendering: on"
 msgstr "GPU 렌더링: 켬"
 
-#: main.ts:1784
+#: main.ts:1734
 #, x-machine
 msgid "GPU rendering: off"
 msgstr "GPU 렌더링: 끔"
 
-#: main.ts:1795
+#: main.ts:1745
 #, x-machine
 msgid "Restart Vestra Player now to apply?"
 msgstr "지금 Vestra Player를 다시 시작해 적용할까요?"
 
-#: main.ts:1796
+#: main.ts:1746
 #, x-machine
 msgid "Vestra Player will draw on the GPU from the restart on. A local file continues where it is. If you choose Later, GPU rendering starts the next time you open Vestra Player."
 msgstr "다시 시작하면 Vestra Player가 GPU로 화면을 그립니다. 로컬 파일은 현재 위치에서 이어집니다. 나중에를 선택하면 다음에 Vestra Player를 열 때부터 GPU 렌더링을 사용합니다."
 
-#: main.ts:1796
+#: main.ts:1746
 #, x-machine
 msgid "Vestra Player will use software rendering from the restart on. A local file continues where it is. If you choose Later, software rendering starts the next time you open Vestra Player."
 msgstr "다시 시작하면 Vestra Player가 소프트웨어 렌더링을 사용합니다. 로컬 파일은 현재 위치에서 이어집니다. 나중에를 선택하면 다음에 Vestra Player를 열 때부터 소프트웨어 렌더링을 사용합니다."
 
-#: main.ts:1799
+#: main.ts:1749
 #, x-machine
 msgid "Restart Now"
 msgstr "지금 다시 시작"
 
-#: main.ts:1800
+#: main.ts:1750
 #, x-machine
 msgid "Later"
 msgstr "나중에"
 
-#: main.ts:1805
+#: main.ts:1755
 #, x-machine
 msgid "GPU rendering: on (applies at the next start)"
 msgstr "GPU 렌더링: 켬(다음 시작 시 적용)"
 
-#: main.ts:1805
+#: main.ts:1755
 #, x-machine
 msgid "GPU rendering: off (applies at the next start)"
 msgstr "GPU 렌더링: 끔(다음 시작 시 적용)"
 
-#: main.ts:1818
+#: main.ts:1768
 #, x-machine
 msgid "Could not restart the player: {}"
 msgstr "플레이어를 다시 시작할 수 없습니다: {}"
 
-#: main.ts:1871
+#: main.ts:1821
 #, x-machine
 msgid "Waiting · turn off {}'s effects"
 msgstr "대기 중 · {}의 효과 끄기"
 
-#: main.ts:1872
+#: main.ts:1822
 #, x-machine
 msgid "{} keeps the frames in memory for its effects, but upscaling needs them on the GPU. Turn its effects off to upscale."
 msgstr "{}이(가) 효과를 위해 프레임을 메모리에 두고 있지만, 업스케일링에는 프레임이 GPU에 있어야 합니다. 해당 효과를 끄면 업스케일됩니다."
 
-#: main.ts:1876
+#: main.ts:1826
 #, x-machine
 msgid "Waiting · turn off the effects of {}"
 msgstr "대기 중 · {}의 효과 끄기"
 
-#: main.ts:1877
+#: main.ts:1827
 #, x-machine
 msgid "{} keep the frames in memory for their effects, but upscaling needs them on the GPU. Turn their effects off to upscale."
 msgstr "{}이(가) 효과를 위해 프레임을 메모리에 두고 있지만, 업스케일링에는 프레임이 GPU에 있어야 합니다. 해당 효과들을 끄면 업스케일됩니다."
 
-#: main.ts:1912
+#: main.ts:1862
 #, x-machine
 msgid "Not available on this GPU: {}"
 msgstr "이 GPU에서는 사용할 수 없음: {}"
 
-#: main.ts:1953
+#: main.ts:1903
 #, x-machine
 msgid "AI upscaling unavailable: {}"
 msgstr "AI 업스케일링을 사용할 수 없음: {}"
 
-#: main.ts:1959
+#: main.ts:1909
 #, x-machine
 msgid "AI upscaling: on (Super Resolution must also be on in the NVIDIA app)"
 msgstr "AI 업스케일링: 켬 (NVIDIA 앱에서 Super Resolution도 켜야 합니다)"
 
-#: main.ts:1964
+#: main.ts:1914
 #, x-machine
 msgid "AI upscaling: off"
 msgstr "AI 업스케일링: 끔"
 
-#: main.ts:1977 picture.slint:1424
+#: main.ts:1927 picture.slint:1424
 #, x-machine
 msgid "AI Upscaling"
 msgstr "AI 업스케일링"
 
-#: main.ts:1984 picture.slint:1314
+#: main.ts:1934 picture.slint:1314
 #, x-machine
 msgid "Not available on this system (Windows with an NVIDIA RTX GPU)"
 msgstr "이 시스템에서는 사용할 수 없음 (Windows와 NVIDIA RTX GPU 필요)"
