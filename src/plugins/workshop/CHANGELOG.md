@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.55
+
+- Security: bundled cross-spawn upgraded to 7.1.2 (was 7.0.6; npm `overrides` in `package.json`, pi stays 1.4.0, `npm run vendor:pi`). Fixes GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning `.bat`/`.cmd` files). Not reachable in this plugin: pi calls cross-spawn only from its package manager, self-update and MCP stdio transport, none of which the worker loads (no extensions, `noTools: "builtin"`), and the worker runs under Node's permission model without child processes. Who must change: nobody.
+
 ## 2.2.54
 
 - The vendored SDK is 1.11.7 (`npm run vendor:sdk`): `BUILTIN_COMMANDS` no longer lists the eight video commands the player removed (Video 1.1.17), so the AI's tools no longer offer them; a TestHost comment changed. No API change. Who must change: nobody.
