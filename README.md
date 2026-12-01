@@ -41,7 +41,7 @@ mpv, IINA and VLC are excellent players, and Vestra uses mpv underneath. What it
     <td><a href=".github/readme/ai-workshop.webp"><img src=".github/readme/ai-workshop.webp" alt="Vestra Player AI window, a new chat, over a playing video"></a><br><b>Vestra Player AI</b> (experimental): describe a plugin and it writes, checks and tests it.</td>
   </tr>
   <tr>
-    <td><a href=".github/readme/clip-export.webp"><img src=".github/readme/clip-export.webp" alt="The Clip Export tab in the sidebar beside Sintel playing: three parts collected, the transition picker open with Crossfade chosen, and Export Merged below"></a><br><b>Clip Export</b>: join the best moments into one clip, with a crossfade between them.</td>
+    <td><a href=".github/readme/clip-export.webp"><img src=".github/readme/clip-export.webp" alt="The Clip Export tab in the sidebar beside Sintel playing: three parts collected, the transition picker open with Crossfade chosen among Cut, two fades, Wipe and Slide, and Export Merged below"></a><br><b>Clip Export</b>: join the best moments into one clip, with a fade, wipe or slide between them.</td>
     <td><a href=".github/readme/vestranes.webp"><img src=".github/readme/vestranes.webp" alt="An NES game running in the player with the VestraNES window"></a><br><b>VestraNES</b>: a plugin can be a whole NES emulator, running inside the player.</td>
   </tr>
 </table>
