@@ -4,8 +4,9 @@
 // disclosure row, closed by default, with a summary of its values). Every row is a layout and every
 // text one line (elided, the full text in a tooltip), so nothing overlaps when a row changes; rows
 // that come and go are persistent elements shown with `visible` (only the Advanced fold is an `if`,
-// opened by a click). Effects are on/off chips (Frames' Doubling and Interpolate); Geometry is the
-// editor (`Editor`: a still picture placed by the real settings).
+// opened by a click). Effects are on/off chips (the GPU effects, then Frames' Doubling and
+// Interpolate) with a strength row per GPU effect that is on; Geometry is the editor (`Editor`: a
+// still picture placed by the real settings).
 // Lists are written out (no `for` in the scrolling column: the host's slint_lists test).
 // Key caps come from `plugin.commands.keys` (`Keys`): the user's current keys, "" for none.
 // The file keeps its name and the names `Picture` / `PictureBridge`, which the host's measurement
@@ -65,8 +66,8 @@ export struct Gpu {
 // AI Upscaling (`plugin.video.upscaling`, RTX Video Super Resolution). `checked`: the saved choice.
 // `kind` says what the status line words: "off"; "on" (on, not read yet); "upscaling" (`from`p to
 // `to`p on `gpu`; 0 / "" when not known); "idle" (on, the video is not shown larger than its size);
-// "effects" (waits: this panel's Colour, Effects or Geometry need the frames in memory; Reset All
-// clears them); "deinterlace" (waits: Deinterlace Always does; Auto does not); "effects-off"
+// "effects" (waits: this panel's Frame Doubling or Geometry need the frames in memory; Reset All
+// clears them; upscaling needs GPU rendering, where the colours and the GPU effects are no filter); "deinterlace" (waits: Deinterlace Always does; Auto does not); "effects-off"
 // (waits: both do; the master switch clears both); "plugins" (waits: other
 // plugins' filters need the frames in memory); "copy-back" (waits: decoded with copy-back, no
 // plugin named); "hwdec-off" (waits: hardware decoding is off); "software" (waits: this video is
@@ -95,7 +96,21 @@ export global PictureBridge {
     in-out property <float> saturation: 0;
     in-out property <float> hue: 0;
     in-out property <float> gamma: 0;
-    // Effects. Frames: 0 off, 1 frame doubling, 2 motion interpolation (they exclude each other).
+    // Effects. The GPU effects (Sharpen, Edges, Blur, Deband, Denoise): greyed with the reason
+    // unless they run on the GPU (`effects-ready`); each a switch and a strength (Denoise: Light or Strong).
+    in property <bool> effects-ready: true;
+    in property <bool> sharpen-enabled;
+    in-out property <float> sharpen-strength: 50;
+    in property <bool> edges-enabled;
+    in-out property <float> edges-strength: 50;
+    in property <bool> blur-enabled;
+    in-out property <float> blur-strength: 30;
+    in property <bool> deband-enabled;
+    in-out property <float> deband-strength: 40;
+    in property <bool> denoise-enabled;
+    // 0 Light, 1 Strong.
+    in property <int> denoise-index: 0;
+    // Frames: 0 off, 1 frame doubling, 2 motion interpolation (they exclude each other).
     in property <int> frames-index: 0;
     // The source is smooth enough: frame doubling adds nothing.
     in property <bool> blend-enough;
@@ -142,7 +157,11 @@ export global PictureBridge {
     // Bottom
     in property <bool> effect-enabled: true;
     in property <bool> failed;
-    // What failed: "no-picture", "filter", "view", "shader", "render-conflict", "render" ("" = nothing).
+    // What failed: "no-picture", "filter", "view", "shader", "render-conflict", "render",
+    // "effects-shader" (an Effects shader did not compile), "effects-crash" (the player keeps plugin
+    // shaders off after an abnormal end), "effects-limit" (too many shaders across the plugins),
+    // "effects" (the player refused the Effects shaders otherwise, or a level file could not be
+    // written) ("" = nothing).
     in property <string> status;
     // The player's message; with `conflict`, another plugin owns the display or the render options.
     in property <string> detail;
@@ -607,10 +626,22 @@ component ColourRow {
     }
 }
 
+// A strength value as shown beside its slider.
+component Amount inherits Text {
+    in property <float> value;
+    width: 26px;
+    text: round(root.value);
+    color: Theme.text-list;
+    font-size: Theme.font-body;
+    horizontal-alignment: right;
+    vertical-alignment: center;
+}
+
 // An effect chip of the Effects grid: a dot (filled while on), the name, and the key cap when
 // the command has a key. A click, or Space while focused (Tab), asks for the other state; the
-// plugin sets `checked`. A disabled chip (Interpolate without GPU rendering) is dimmed and its
-// tip gives the reason.
+// plugin sets `checked`. A disabled chip (the GPU effects and Interpolate without GPU rendering)
+// is dimmed and drawn off (no accent border or dot), whatever its saved state; its tip gives the
+// reason.
 component Chip {
     in property <string> text;
     in property <string> tip;
@@ -620,6 +651,8 @@ component Chip {
     in property <bool> checked;
     in property <bool> enabled: true;
     callback toggled(bool);
+    // Shown as on: checked and usable (a saved choice that cannot act now is drawn off).
+    private property <bool> lit: root.checked && root.enabled;
     height: 24px;
     min-width: 40px;
     horizontal-stretch: 1;
@@ -633,9 +666,9 @@ component Chip {
             width: 100%;
             height: 100%;
             border-radius: Theme.radius-control;
-            background: !root.enabled ? Theme.bg-bar : touch.pressed ? Theme.press-bg : touch.has-hover ? Theme.hover-bg : root.checked ? Theme.selected-bg : Theme.bg-bar;
+            background: !root.enabled ? Theme.bg-bar : touch.pressed ? Theme.press-bg : touch.has-hover ? Theme.hover-bg : root.lit ? Theme.selected-bg : Theme.bg-bar;
             border-width: 1px;
-            border-color: root.checked ? Theme.accent : transparent;
+            border-color: root.lit ? Theme.accent : transparent;
             HorizontalLayout {
                 padding-left: 8px;
                 padding-right: 5px;
@@ -646,15 +679,15 @@ component Chip {
                         width: 7px;
                         height: 7px;
                         border-radius: 3.5px;
-                        background: root.checked ? Theme.accent : transparent;
-                        border-width: root.checked ? 0px : 1px;
+                        background: root.lit ? Theme.accent : transparent;
+                        border-width: root.lit ? 0px : 1px;
                         border-color: Theme.text-dim;
                     }
                 }
                 Text {
                     horizontal-stretch: 1;
                     text: root.text;
-                    color: !root.enabled ? Theme.text-dim : root.checked ? Theme.text : Theme.text-list;
+                    color: !root.enabled ? Theme.text-dim : root.lit ? Theme.text : Theme.text-list;
                     font-size: Theme.font-body;
                     vertical-alignment: center;
                     overflow: elide;
@@ -690,6 +723,41 @@ component Chip {
                 return accept;
             }
             reject
+        }
+    }
+}
+
+// One effect's strength under the chips, there only while the effect is on (the value is kept
+// while it is off): label, slider, value. A double-click on the slider returns the default.
+component StrengthRow {
+    in property <string> label;
+    in property <string> tip;
+    in property <bool> shown;
+    in-out property <float> value;
+    callback edited(float);
+    callback committed(float);
+    callback reset();
+    height: root.shown ? Layout.row : 0px;
+    visible: root.shown;
+    ToolTipArea {
+        width: 100%;
+        height: 100%;
+        text: root.tip;
+        detail: @tr("· double-click: Default");
+        HorizontalLayout {
+            width: 100%;
+            height: 100%;
+            padding-top: 2px;
+            padding-bottom: 2px;
+            spacing: 6px;
+            Name { text: root.label; }
+            Fader {
+                value <=> root.value;
+                edited(v) => { root.edited(v); }
+                committed(v) => { root.committed(v); }
+                reset => { root.reset(); }
+            }
+            Amount { value: root.value; }
         }
     }
 }
@@ -1193,6 +1261,10 @@ export component Picture inherits Rectangle {
         : PictureBridge.status == "shader" ? @tr("Shader failed to load")
         : PictureBridge.status == "render-conflict" ? @tr("Render options unavailable")
         : PictureBridge.status == "render" ? @tr("Render settings failed")
+        : PictureBridge.status == "effects-shader" ? @tr("Shader failed to load")
+        : PictureBridge.status == "effects-crash" ? @tr("Effects paused after the last crash")
+        : PictureBridge.status == "effects-limit" ? @tr("Too many shaders in use")
+        : PictureBridge.status == "effects" ? @tr("Picture effects unavailable")
         : "";
     private property <string> detail-text: !PictureBridge.conflict ? PictureBridge.detail
         : PictureBridge.status == "view" ? @tr("Another plugin controls the display")
@@ -1252,9 +1324,9 @@ export component Picture inherits Rectangle {
         : @tr("Off · sharpens video shown larger than its size");
     // Its tooltip: why it waits, where the line only says what to do; else the line itself.
     private property <string> up-tip: PictureBridge.upscaling.busy ? root.up-status
-        : root.up-kind == "effects" ? @tr("Colour, Effects or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale.")
+        : root.up-kind == "effects" ? @tr("Frame Doubling or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale.")
         : root.up-kind == "deinterlace" ? @tr("Deinterlace Always filters every frame in memory, but upscaling needs the frames on the GPU. Auto still deinterlaces interlaced video and lets it upscale.")
-        : root.up-kind == "effects-off" ? @tr("Deinterlace Always and Colour, Effects or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale.")
+        : root.up-kind == "effects-off" ? @tr("Deinterlace Always and Frame Doubling or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale.")
         : root.up-kind == "plugins" ? PictureBridge.upscaling.tip
         : root.up-kind == "copy-back" ? @tr("The video is decoded on the GPU, but its frames are copied to memory, and upscaling needs them on the GPU.")
         : root.up-kind == "hwdec-off" ? @tr("Hardware decoding is off, and upscaling needs the video decoded on the GPU.")
@@ -1434,14 +1506,66 @@ export component Picture inherits Rectangle {
                 }
 
                 // ---------------------------------------------------------------- Effects
-                // Two chips (click: on or off): Frames' Doubling and Interpolate (they exclude each
-                // other; Interpolate needs GPU rendering).
+                // Seven chips (click: on or off): the GPU effects Sharpen, Edges, Blur, Deband and
+                // Denoise (greyed with the reason under software rendering), then Frames' Doubling
+                // and Interpolate (they exclude each other; Interpolate needs GPU rendering); under
+                // them a strength row for each GPU effect that is on, and Denoise's Light / Strong.
                 effects-head := Head { text: @tr("Effects"); }
                 GridLayout {
                     spacing: 3px;
                     Chip {
                         row: 0;
                         col: 0;
+                        text: @tr("Sharpen");
+                        tip: PictureBridge.effects-ready ? @tr("Sharpen") : root.render-reason;
+                        key: "";
+                        enabled: PictureBridge.effects-ready;
+                        checked: PictureBridge.sharpen-enabled;
+                        toggled(on) => { PictureBridge.toggle("sharpen", on); }
+                    }
+                    Chip {
+                        row: 0;
+                        col: 1;
+                        text: @tr("Edges");
+                        tip: PictureBridge.effects-ready ? @tr("Sharpens edges by their local contrast (AMD FidelityFX CAS)") : root.render-reason;
+                        key: "";
+                        enabled: PictureBridge.effects-ready;
+                        checked: PictureBridge.edges-enabled;
+                        toggled(on) => { PictureBridge.toggle("edges", on); }
+                    }
+                    Chip {
+                        row: 1;
+                        col: 0;
+                        text: @tr("Blur");
+                        tip: PictureBridge.effects-ready ? @tr("Gaussian Blur") : root.render-reason;
+                        key: "";
+                        enabled: PictureBridge.effects-ready;
+                        checked: PictureBridge.blur-enabled;
+                        toggled(on) => { PictureBridge.toggle("blur", on); }
+                    }
+                    Chip {
+                        row: 1;
+                        col: 1;
+                        text: @tr("Deband");
+                        tip: PictureBridge.effects-ready ? @tr("Deband") : root.render-reason;
+                        key: "";
+                        enabled: PictureBridge.effects-ready;
+                        checked: PictureBridge.deband-enabled;
+                        toggled(on) => { PictureBridge.toggle("deband", on); }
+                    }
+                    Chip {
+                        row: 2;
+                        col: 0;
+                        text: @tr("Denoise");
+                        tip: PictureBridge.effects-ready ? @tr("Denoise") : root.render-reason;
+                        key: "";
+                        enabled: PictureBridge.effects-ready;
+                        checked: PictureBridge.denoise-enabled;
+                        toggled(on) => { PictureBridge.toggle("denoise", on); }
+                    }
+                    Chip {
+                        row: 2;
+                        col: 1;
                         text: @tr("Doubling");
                         tip: PictureBridge.blend-enough ? @tr("Rate already high enough")
                             : @tr("Doubles the frame rate (up to 60), blending each in-between frame from its neighbours");
@@ -1450,14 +1574,85 @@ export component Picture inherits Rectangle {
                         toggled(on) => { PictureBridge.choose("frames", on ? 1 : 0); }
                     }
                     Chip {
-                        row: 0;
-                        col: 1;
+                        row: 3;
+                        col: 0;
                         text: @tr("Interpolate");
                         tip: PictureBridge.render-ready ? @tr("GPU interpolation to the display refresh rate; excludes frame doubling") : root.render-reason;
                         key: root.keys.interpolation;
                         enabled: PictureBridge.render-ready;
                         checked: PictureBridge.frames-index == 2;
                         toggled(on) => { PictureBridge.choose("frames", on ? 2 : 0); }
+                    }
+                }
+                // The strengths of the GPU effects that are on: one layout without spacing, each row
+                // 0 px high while off (or greyed: software rendering), so nothing shows for it.
+                VerticalLayout {
+                    spacing: 0px;
+                    StrengthRow {
+                        label: @tr("Sharpen");
+                        tip: @tr("Sharpen");
+                        shown: PictureBridge.effects-ready && PictureBridge.sharpen-enabled;
+                        value <=> PictureBridge.sharpen-strength;
+                        edited(v) => { PictureBridge.adjust("sharpen", v); }
+                        committed(v) => { PictureBridge.commit("sharpen", v); }
+                        reset => { PictureBridge.reset-field("sharpen"); }
+                    }
+                    StrengthRow {
+                        label: @tr("Edges");
+                        tip: @tr("Sharpens edges by their local contrast (AMD FidelityFX CAS)");
+                        shown: PictureBridge.effects-ready && PictureBridge.edges-enabled;
+                        value <=> PictureBridge.edges-strength;
+                        edited(v) => { PictureBridge.adjust("edges", v); }
+                        committed(v) => { PictureBridge.commit("edges", v); }
+                        reset => { PictureBridge.reset-field("edges"); }
+                    }
+                    StrengthRow {
+                        label: @tr("Blur");
+                        tip: @tr("Gaussian Blur");
+                        shown: PictureBridge.effects-ready && PictureBridge.blur-enabled;
+                        value <=> PictureBridge.blur-strength;
+                        edited(v) => { PictureBridge.adjust("blur", v); }
+                        committed(v) => { PictureBridge.commit("blur", v); }
+                        reset => { PictureBridge.reset-field("blur"); }
+                    }
+                    StrengthRow {
+                        label: @tr("Deband");
+                        tip: @tr("Deband");
+                        shown: PictureBridge.effects-ready && PictureBridge.deband-enabled;
+                        value <=> PictureBridge.deband-strength;
+                        edited(v) => { PictureBridge.adjust("deband", v); }
+                        committed(v) => { PictureBridge.commit("deband", v); }
+                        reset => { PictureBridge.reset-field("deband"); }
+                    }
+                    // Denoise: Light or Strong (two shader files, no strength slider).
+                    Rectangle {
+                        height: PictureBridge.effects-ready && PictureBridge.denoise-enabled ? Layout.row : 0px;
+                        visible: PictureBridge.effects-ready && PictureBridge.denoise-enabled;
+                        ToolTipArea {
+                            width: 100%;
+                            height: 100%;
+                            text: @tr("Denoise");
+                            HorizontalLayout {
+                                width: 100%;
+                                height: 100%;
+                                padding-top: 1px;
+                                padding-bottom: 1px;
+                                spacing: 6px;
+                                Name { text: @tr("Denoise"); }
+                                SegmentBar {
+                                    Segment {
+                                        text: @tr("Light");
+                                        selected: PictureBridge.denoise-index == 0;
+                                        clicked => { PictureBridge.choose("denoise", 0); }
+                                    }
+                                    Segment {
+                                        text: @tr("Strong");
+                                        selected: PictureBridge.denoise-index == 1;
+                                        clicked => { PictureBridge.choose("denoise", 1); }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
