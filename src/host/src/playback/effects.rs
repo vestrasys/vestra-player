@@ -1006,9 +1006,11 @@ impl PictureKind {
 
 /// mpv's `sharpen` for a `sharpen` (`small`) node's `amount`: mpv's
 /// unsharp kernel differs from FFmpeg's `unsharp` 3x3, so no factor matches
-/// both; this one is the calibration (issue #506), to be fixed by the GPU
-/// acceptance.
-pub const SHARPEN_FACTOR: f64 = 0.7;
+/// both everywhere. Calibrated in the GPU acceptance (issue #506, RTX 4070,
+/// 4K HEVC): the Laplacian variance of the GPU picture over FFmpeg's
+/// matches at 0.87 for the plugin's strengths 25 and 50; at 100 about
+/// 0.92 would, so the strongest setting is a little softer on the GPU.
+pub const SHARPEN_FACTOR: f64 = 0.87;
 
 /// One mpv option value (`PictureOptions::changes`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1200,6 +1202,10 @@ pub struct PlayerPlan {
     /// Why the tail ends where it does, for the log (`None`: it takes the
     /// whole chain).
     pub stop: Option<String>,
+    /// Nodes neither the player runs nor the graph has yet: eq and hue
+    /// (and the tail before them) while the source's colour matrix is
+    /// unknown (`ColourMatrix::Unknown`). Kinds and plugins, chain order.
+    pub held: Vec<(PictureKind, String)>,
 }
 
 impl PlayerPlan {
@@ -1210,6 +1216,7 @@ impl PlayerPlan {
             graph: Vec::new(),
             run: Vec::new(),
             stop: None,
+            held: Vec::new(),
         }
     }
     /// The picture kinds that act in the `vf` graph.
@@ -1224,6 +1231,31 @@ impl PlayerPlan {
         kinds.sort();
         kinds.dedup();
         kinds
+    }
+}
+
+/// What the player knows of the source's colour matrix, for eq and hue
+/// (`player_plan`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColourMatrix {
+    /// No source has decoded yet in this run of the player: eq and hue
+    /// (and the tail before them) wait for the first video reconfig.
+    #[default]
+    Unknown,
+    /// mpv's colour matrix adjusts hue and saturation (`adjusts_colour`).
+    Adjusted,
+    /// It leaves them out: eq and hue stay in the graph.
+    Fixed,
+}
+
+impl ColourMatrix {
+    /// From mpv's `video-params/colormatrix`.
+    pub fn of(matrix: &str) -> Self {
+        if adjusts_colour(matrix) {
+            Self::Adjusted
+        } else {
+            Self::Fixed
+        }
     }
 }
 
@@ -1265,17 +1297,43 @@ pub fn adjusts_colour(matrix: &str) -> bool {
 /// before. eq and hue need a source whose colour matrix mpv adjusts
 /// (`colour`, `adjusts_colour`): for other sources mpv leaves hue and
 /// saturation out, so there an eq or hue node ends the tail and stays in
-/// the graph.
+/// the graph. While the matrix is unknown (`ColourMatrix::Unknown`) the
+/// nodes the two answers disagree on are held: the player runs what it
+/// would run either way and the graph has what it would have either way,
+/// so the first reconfig only adds options (adjusted) or graph nodes
+/// (fixed), never moves one from one to the other.
 pub fn player_plan(
     resources: &[Resource<VideoNode>],
     gpu: bool,
-    colour: bool,
+    colour: ColourMatrix,
 ) -> Result<PlayerPlan> {
+    match colour {
+        ColourMatrix::Adjusted => tail_plan(resources, gpu, true),
+        ColourMatrix::Fixed => tail_plan(resources, gpu, false),
+        ColourMatrix::Unknown => {
+            let adjusted = tail_plan(resources, gpu, true)?;
+            let mut fixed = tail_plan(resources, gpu, false)?;
+            // The fixed tail stops at the first colour node from the end:
+            // its run is the end of the adjusted run.
+            let held = adjusted.run.len() - fixed.run.len();
+            fixed.held = adjusted.run[..held].to_vec();
+            fixed.graph = adjusted.graph;
+            if !fixed.held.is_empty() {
+                fixed.stop = Some("the source's colour matrix is not known yet".into());
+            }
+            Ok(fixed)
+        }
+    }
+}
+
+/// `player_plan` with a known colour matrix (`colour`: mpv adjusts it).
+fn tail_plan(resources: &[Resource<VideoNode>], gpu: bool, colour: bool) -> Result<PlayerPlan> {
     let mut plan = PlayerPlan {
         options: PictureOptions::NEUTRAL,
         graph: resources.to_vec(),
         run: Vec::new(),
         stop: None,
+        held: Vec::new(),
     };
     if !gpu {
         plan.stop = Some("software rendering".into());
@@ -3263,7 +3321,7 @@ mod tests {
     }
     /// The kinds the player runs and the nodes left for the graph, by name.
     fn split(resources: &[Resource<VideoNode>], gpu: bool) -> (Vec<&'static str>, Vec<String>) {
-        let plan = player_plan(resources, gpu, true).unwrap();
+        let plan = player_plan(resources, gpu, ColourMatrix::Adjusted).unwrap();
         let run = plan.run.iter().map(|(kind, _)| kind.name()).collect();
         let graph = plan
             .graph
@@ -3303,7 +3361,7 @@ mod tests {
         // Hue: FFmpeg turns counter-clockwise, mpv clockwise, 100 = 180°.
         assert_eq!(options(hue(90.0)).hue, -500);
         assert_eq!(options(hue(-180.0)).hue, 1000);
-        assert_eq!(options(small(1.0)).sharpen, 700);
+        assert_eq!(options(small(1.0)).sharpen, 870);
         let o = options(deband(0.02, 16.0));
         assert!(o.deband);
         assert_eq!(
@@ -3352,7 +3410,7 @@ mod tests {
         assert_eq!(run, ["deband", "eq", "hue", "sharpen"]);
         assert_eq!(graph, ["a:reframe"]);
         // Software rendering: every node in the graph, byte for byte.
-        let plan = player_plan(&builtin, false, true).unwrap();
+        let plan = player_plan(&builtin, false, ColourMatrix::Adjusted).unwrap();
         assert_eq!(plan.graph, builtin);
         assert_eq!(plan.options, PictureOptions::NEUTRAL);
         assert!(plan.run.is_empty());
@@ -3381,7 +3439,7 @@ mod tests {
         assert_eq!(run, ["eq"]);
         assert_eq!(graph, ["a:gblur"]);
         let only_neutral = chain(vec![tone(0.0), small(0.0)]);
-        let plan = player_plan(&only_neutral, true, true).unwrap();
+        let plan = player_plan(&only_neutral, true, ColourMatrix::Adjusted).unwrap();
         assert!(plan.graph.is_empty() && plan.run.is_empty());
         assert_eq!(plan.options, PictureOptions::NEUTRAL);
         // frameBlend goes after every chain and is passed over: it stays in
@@ -3417,7 +3475,7 @@ mod tests {
             resource("b", "r", vec![blur(2.0), small(1.0)]),
             resource("a", "r", vec![tone(0.1)]),
         ];
-        let plan = player_plan(&resources, true, true).unwrap();
+        let plan = player_plan(&resources, true, ColourMatrix::Adjusted).unwrap();
         assert_eq!(plan.run, [(PictureKind::Sharpen, "b".into())]);
         assert_eq!(plan.graph.len(), 2);
         assert_eq!(plan.stop.as_deref(), Some("gblur follows (b)"));
@@ -3427,7 +3485,7 @@ mod tests {
             resource("b", "r", vec![small(1.0)]),
             resource("a", "r", vec![tone(0.1), hue(5.0)]),
         ];
-        let plan = player_plan(&resources, true, true).unwrap();
+        let plan = player_plan(&resources, true, ColourMatrix::Adjusted).unwrap();
         assert_eq!(
             plan.run,
             [
@@ -3445,12 +3503,12 @@ mod tests {
             resource("a", "r", vec![tone(0.1)]),
             resource("b", "r", vec![tone(-0.1)]),
         ];
-        let plan = player_plan(&resources, true, true).unwrap();
+        let plan = player_plan(&resources, true, ColourMatrix::Adjusted).unwrap();
         assert_eq!(plan.run, [(PictureKind::Eq, "b".into())]);
         assert_eq!(plan.graph, vec![resource("a", "r", vec![tone(0.1)])]);
         assert_eq!(plan.graph_kinds(), [PictureKind::Eq]);
         // Invalid chains are refused as by the graph.
-        assert!(player_plan(&[resource("a", "r", vec![])], true, true).is_err());
+        assert!(player_plan(&[resource("a", "r", vec![])], true, ColourMatrix::Adjusted).is_err());
     }
 
     #[test]
@@ -3473,7 +3531,7 @@ mod tests {
             assert!(!adjusts_colour(matrix), "{matrix}");
         }
         let builtin = chain(vec![deband(0.02, 16.0), tone(0.1), hue(30.0), small(1.0)]);
-        let plan = player_plan(&builtin, true, false).unwrap();
+        let plan = player_plan(&builtin, true, ColourMatrix::Fixed).unwrap();
         assert_eq!(plan.run, [(PictureKind::Sharpen, "a".into())]);
         assert_eq!(plan.options.brightness, 0);
         assert_eq!(plan.options.hue, 0);
@@ -3485,10 +3543,82 @@ mod tests {
         let graph: Vec<_> = plan.graph[0].nodes.iter().map(|n| n.name()).collect();
         assert_eq!(graph, ["deband", "eq", "hue"]);
         // Deband and sharpen alone do not need the colour matrix.
-        let plan = player_plan(&chain(vec![deband(0.02, 16.0), small(1.0)]), true, false).unwrap();
+        let plan = player_plan(
+            &chain(vec![deband(0.02, 16.0), small(1.0)]),
+            true,
+            ColourMatrix::Fixed,
+        )
+        .unwrap();
         assert!(plan.graph.is_empty());
         // A neutral eq is passed over either way.
-        let plan = player_plan(&chain(vec![tone(0.0), small(1.0)]), true, false).unwrap();
+        let plan = player_plan(
+            &chain(vec![tone(0.0), small(1.0)]),
+            true,
+            ColourMatrix::Fixed,
+        )
+        .unwrap();
         assert!(plan.graph.is_empty());
+    }
+
+    #[test]
+    fn an_unknown_colour_matrix_holds_what_the_two_answers_disagree_on() {
+        let builtin = chain(vec![
+            VideoNode::Reframe {
+                mode: ReframeMode::Crop,
+                aspect: 2.0,
+                x: 0.0,
+                y: 0.0,
+            },
+            deband(0.02, 16.0),
+            tone(0.1),
+            hue(30.0),
+            small(1.0),
+        ]);
+        let plan = player_plan(&builtin, true, ColourMatrix::Unknown).unwrap();
+        // The player runs what it runs either way: sharpen.
+        assert_eq!(plan.run, [(PictureKind::Sharpen, "a".into())]);
+        assert_eq!(
+            plan.options,
+            PictureOptions {
+                sharpen: 870,
+                ..PictureOptions::NEUTRAL
+            }
+        );
+        // The graph has what it has either way: reframe.
+        let graph: Vec<_> = plan.graph[0].nodes.iter().map(|n| n.name()).collect();
+        assert_eq!(graph, ["reframe"]);
+        // deband, eq and hue wait.
+        assert_eq!(
+            plan.held,
+            [
+                (PictureKind::Deband, "a".into()),
+                (PictureKind::Eq, "a".into()),
+                (PictureKind::Hue, "a".into())
+            ]
+        );
+        assert!(plan.graph_kinds().is_empty());
+        // Either answer only adds: the adjusted run is the held nodes plus
+        // this run; the fixed graph is this graph plus the held nodes.
+        let adjusted = player_plan(&builtin, true, ColourMatrix::Adjusted).unwrap();
+        assert_eq!(adjusted.graph, plan.graph);
+        assert_eq!(adjusted.run[..3], plan.held[..]);
+        let fixed = player_plan(&builtin, true, ColourMatrix::Fixed).unwrap();
+        assert_eq!(fixed.run, plan.run);
+        assert_eq!(fixed.options, plan.options);
+        // Without colour nodes in the tail nothing is held.
+        let plan = player_plan(
+            &chain(vec![deband(0.02, 16.0), small(1.0)]),
+            true,
+            ColourMatrix::Unknown,
+        )
+        .unwrap();
+        assert!(plan.held.is_empty() && plan.graph.is_empty());
+        assert_eq!(plan.run.len(), 2);
+        // Software rendering: nothing held, everything in the graph.
+        let plan = player_plan(&builtin, false, ColourMatrix::Unknown).unwrap();
+        assert!(plan.held.is_empty());
+        assert_eq!(plan.graph, builtin);
+        assert_eq!(ColourMatrix::of("rgb"), ColourMatrix::Fixed);
+        assert_eq!(ColourMatrix::of("bt.709"), ColourMatrix::Adjusted);
     }
 }

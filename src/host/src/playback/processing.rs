@@ -98,11 +98,12 @@ pub struct Processing {
     /// the player then runs the tail of the picture nodes itself, as mpv
     /// render options (`effects::player_plan`). Software until told.
     gpu: bool,
-    /// The source's colour matrix is one mpv's colour matrix leaves hue and
-    /// saturation out for (`effects::adjusts_colour`, `video_reconfig`):
-    /// eq and hue then stay in the graph. Adjusted until a source decodes;
-    /// then the last decoded source's until the next one's reconfig.
-    fixed_colour: bool,
+    /// Whether mpv's colour matrix adjusts hue and saturation for the
+    /// source (`effects::ColourMatrix`, `video_reconfig`): eq and hue are
+    /// the player's or stay in the graph. Unknown until a source decodes
+    /// (they wait meanwhile); then the last decoded source's until the next
+    /// one's reconfig.
+    colour: effects::ColourMatrix,
     /// Those render options: wanted, written, when (`Picture`).
     picture: Picture,
     /// Retries made, for the hardware tests.
@@ -878,17 +879,17 @@ impl Processing {
         let Some(matrix) = colour_matrix(mpv) else {
             return;
         };
-        let fixed = !effects::adjusts_colour(&matrix);
-        if fixed != self.fixed_colour {
+        let colour = effects::ColourMatrix::of(&matrix);
+        if colour != self.colour {
             logged!(
                 "processing: the source's colour matrix is {matrix}: eq and hue {}",
-                if fixed {
+                if colour == effects::ColourMatrix::Fixed {
                     "stay in the graph"
                 } else {
                     "may be the player's"
                 }
             );
-            self.replan(mpv, |this| this.fixed_colour = fixed);
+            self.replan(mpv, |this| this.colour = colour);
         }
     }
     /// What the player runs changes with `change` (the renderer, the
@@ -910,7 +911,7 @@ impl Processing {
     }
     /// The plan for `resources` under the current renderer and source.
     fn plan(&self, resources: &[Resource<VideoNode>]) -> Result<PlayerPlan, RpcError> {
-        effects::player_plan(resources, self.gpu, !self.fixed_colour)
+        effects::player_plan(resources, self.gpu, self.colour)
             .map_err(|e| RpcError::invalid(e.to_string()))
     }
     /// The plan for the held chains. They were valid together; were they
@@ -1849,7 +1850,7 @@ struct Picture {
 /// The player-run picture nodes of `plan` for the log: kinds and plugins,
 /// and why the tail ends there; "none" without a picture node that acts.
 fn run_summary(plan: &PlayerPlan) -> String {
-    if plan.run.is_empty() && plan.graph_kinds().is_empty() {
+    if plan.run.is_empty() && plan.held.is_empty() && plan.graph_kinds().is_empty() {
         return "none".into();
     }
     let run = if plan.run.is_empty() {
@@ -1861,10 +1862,22 @@ fn run_summary(plan: &PlayerPlan) -> String {
             .collect::<Vec<_>>()
             .join(", ")
     };
-    match &plan.stop {
+    let run = match &plan.stop {
         Some(stop) => format!("{run}; the graph keeps the rest ({stop})"),
         None => run,
+    };
+    if plan.held.is_empty() {
+        return run;
     }
+    let held: Vec<_> = plan
+        .held
+        .iter()
+        .map(|(kind, owner)| format!("{} ({owner})", kind.name()))
+        .collect();
+    format!(
+        "{run}; held until the source's colour matrix is known: {}",
+        held.join(", ")
+    )
 }
 /// The runtime commands of a live change to the owned video graph, in
 /// order; the first failure ends them.
@@ -3048,6 +3061,8 @@ mod tests {
     /// A processing book under GPU rendering (`set_renderer`).
     fn gpu(mpv: &Mpv) -> Processing {
         let mut processing = ready();
+        // As after a YUV source's reconfig (`video_reconfig`).
+        processing.colour = effects::ColourMatrix::Adjusted;
         processing.set_renderer(mpv, true);
         processing
     }
@@ -3089,7 +3104,7 @@ mod tests {
         assert_eq!(number(&mpv, "saturation"), 25.);
         assert!((number(&mpv, "gamma") - 33.3).abs() < 1e-4);
         assert_eq!(number(&mpv, "hue"), -50.);
-        assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
+        assert!((number(&mpv, "sharpen") - 0.87).abs() < 1e-4);
         assert_eq!(option(&mpv, "deband"), "yes");
         assert_eq!(number(&mpv, "deband-iterations"), 1.);
         assert_eq!(number(&mpv, "deband-threshold"), 328.);
@@ -3116,7 +3131,12 @@ mod tests {
             assert!(offline.contains(filter), "{offline}");
         }
         // Software rendering would have put all four in the graph.
-        let software = effects::player_plan(&processing.video_resources(), false, true).unwrap();
+        let software = effects::player_plan(
+            &processing.video_resources(),
+            false,
+            effects::ColourMatrix::Adjusted,
+        )
+        .unwrap();
         assert_eq!(software.graph, processing.video_resources());
     }
 
@@ -3142,7 +3162,7 @@ mod tests {
             "{graph}"
         );
         assert!(!graph.contains("unsharp"), "{graph}");
-        assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
+        assert!((number(&mpv, "sharpen") - 0.87).abs() < 1e-4);
         assert_eq!(number(&mpv, "brightness"), 0.);
         assert_eq!(hwdec(&mpv), "auto-copy-safe");
         let names: Vec<_> = processing
@@ -3418,28 +3438,28 @@ mod tests {
             .replace(&mpv, OWNER, 1, Source::Decoded, &video(1, nodes))
             .unwrap();
         journal(&mut processing);
-        processing.replan(&mpv, |this| this.fixed_colour = true);
+        processing.replan(&mpv, |this| this.colour = effects::ColourMatrix::Fixed);
         assert_eq!(
             journal(&mut processing),
             ["option brightness=0", "graph eq@n0"]
         );
-        assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
+        assert!((number(&mpv, "sharpen") - 0.87).abs() < 1e-4);
         assert!(vf(&mpv).contains("eq@n0=brightness=0.1"), "{}", vf(&mpv));
         // The next file: replayed, still in the graph, no option written.
         processing.note_source(2, Phase::Loading);
         processing.note_source(2, Phase::Ready);
         processing.replay_ready(&mpv, 2, ticket(2)).unwrap();
-        assert!(processing.fixed_colour);
+        assert_eq!(processing.colour, effects::ColourMatrix::Fixed);
         assert_eq!(journal(&mut processing), ["graph eq@n0"]);
-        assert!((number(&mpv, "sharpen") - 0.7).abs() < 1e-4);
+        assert!((number(&mpv, "sharpen") - 0.87).abs() < 1e-4);
         assert_eq!(number(&mpv, "brightness"), 0.);
         // A reconfig without video parameters (nothing decodes here)
         // keeps it too.
         processing.video_reconfig(&mpv);
-        assert!(processing.fixed_colour);
+        assert_eq!(processing.colour, effects::ColourMatrix::Fixed);
         assert!(journal(&mut processing).is_empty());
         // A source mpv adjusts: back to the player, graph first.
-        processing.replan(&mpv, |this| this.fixed_colour = false);
+        processing.replan(&mpv, |this| this.colour = effects::ColourMatrix::Adjusted);
         assert_eq!(
             journal(&mut processing),
             ["graph null", "option brightness=10"]
@@ -3476,6 +3496,52 @@ mod tests {
         assert_eq!(journal(&mut processing), ["graph null"]);
         assert_eq!(number(&mpv, "brightness"), 10.);
         assert_eq!(hwdec(&mpv), "auto-safe");
+    }
+
+    /// The first file of a run: the colour matrix is not known until the
+    /// first video reconfig. eq and hue (and deband before them) wait: the
+    /// reconfig then only adds options (a matrix mpv adjusts) or graph
+    /// nodes (one it does not), so no picture starts in the wrong place.
+    #[test]
+    fn before_the_first_reconfig_eq_and_hue_wait_for_the_colour_matrix() {
+        let _one = one_mpv_at_a_time();
+        let all = json!([
+            {"kind":"deband","threshold":0.02,"range":16},
+            {"kind":"eq","brightness":0.1,"contrast":1.0,"saturation":1.0,"gamma":1.0},
+            {"kind":"hue","degrees":90},
+            {"kind":"sharpen","amount":1.0,"size":"small"}
+        ]);
+        for (colour, expected) in [
+            (
+                effects::ColourMatrix::Adjusted,
+                vec![
+                    "option deband=yes",
+                    // Range 16 is mpv's default: not written.
+                    "option deband-threshold=328",
+                    "option brightness=10",
+                    "option hue=-50",
+                ],
+            ),
+            (effects::ColourMatrix::Fixed, vec!["graph deband@n0"]),
+        ] {
+            let mpv = mpv("auto-safe");
+            let mut processing = ready();
+            processing.set_renderer(&mpv, true);
+            assert_eq!(processing.colour, effects::ColourMatrix::Unknown);
+            processing
+                .replace(&mpv, OWNER, 1, Source::Decoded, &video(1, all.clone()))
+                .unwrap();
+            assert_eq!(journal(&mut processing), ["option sharpen=0.87"]);
+            assert!(!vf(&mpv).contains("vestra-owned"), "{}", vf(&mpv));
+            assert_eq!(hwdec(&mpv), "auto-safe");
+            // A reconfig without video parameters tells nothing.
+            processing.video_reconfig(&mpv);
+            assert_eq!(processing.colour, effects::ColourMatrix::Unknown);
+            assert!(journal(&mut processing).is_empty());
+            // The first reconfig with a matrix.
+            processing.replan(&mpv, |this| this.colour = colour);
+            assert_eq!(journal(&mut processing), expected, "{colour:?}");
+        }
     }
 
     /// GPU to software rendering: the options go back to mpv's defaults,
