@@ -56,7 +56,7 @@ The `vestra-host` crate. Its workspace also holds the crates in `unsafe/` and no
 - `process/`: plugin processes. Spawning, the reader and writer threads, back-pressure (`unanswered.rs`) and the shared runner (`shared_runner.rs`). The reaper (`reaper.rs`) waits for each stopped process to exit and kills it after a grace period.
 - `playback/`: everything around libmpv.
   - The playback worker (`backend.rs`), rendering, subtitles, upscaling and motion smoothing.
-  - The processing chain (`processing.rs`): the video and audio filters that plugins ask for, applied through libmpv.
+  - The processing chain (`processing.rs`): the video and audio filters that plugins ask for, applied through libmpv. Under GPU rendering the player runs the tail of the combined video chain itself when it is made of picture nodes (deband, then eq and hue, then small sharpen) as mpv render options during playback, as it runs a `deinterlace` `auto` node as mpv's own deinterlacer, so those nodes need no copy-back decoding; software rendering, the nodes before the tail, and processed snapshots and exports stay FFmpeg filters (`effects::player_plan`).
   - The position model (`position_model.rs`): it predicts when playback will reach a time a trigger waits for, so the core needs no polling.
   - FFmpeg jobs for capture and export.
 - `ui/`: the Slint side.
