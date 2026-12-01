@@ -8,7 +8,7 @@ msgstr ""
 msgid "Picture"
 msgstr ""
 
-#: main.ts:237 main.ts:463 picture.slint:1256 picture.slint:1259
+#: main.ts:237 main.ts:463 picture.slint:1261 picture.slint:1264
 msgid "Shader failed to load"
 msgstr ""
 
@@ -40,15 +40,15 @@ msgstr ""
 msgid "Aspect ratio: Custom - {}"
 msgstr ""
 
-#: main.ts:792 main.ts:1310 picture.slint:1796
+#: main.ts:792 main.ts:1310 picture.slint:1803
 msgid "Keep Aspect Ratio"
 msgstr ""
 
-#: main.ts:792 main.ts:1310 picture.slint:1796
+#: main.ts:792 main.ts:1310 picture.slint:1803
 msgid "Ignore Aspect Ratio"
 msgstr ""
 
-#: main.ts:792 picture.slint:1796
+#: main.ts:792 picture.slint:1803
 msgid "Fill Window"
 msgstr ""
 
@@ -374,11 +374,11 @@ msgstr ""
 msgid "HDR Tone Mapping"
 msgstr ""
 
-#: main.ts:1198 picture.slint:1859
+#: main.ts:1198 picture.slint:1866
 msgid "Deinterlace"
 msgstr ""
 
-#: main.ts:1199 picture.slint:1772
+#: main.ts:1199 picture.slint:1779
 msgid "Aspect"
 msgstr ""
 
@@ -422,11 +422,11 @@ msgstr ""
 msgid "Reload Shaders"
 msgstr ""
 
-#: main.ts:1233 main.ts:1283 picture.slint:1274 picture.slint:1275
+#: main.ts:1233 main.ts:1283 picture.slint:1281 picture.slint:1282
 msgid "Auto"
 msgstr ""
 
-#: main.ts:1233 picture.slint:1275 picture.slint:1743
+#: main.ts:1233 picture.slint:1282 picture.slint:1750
 msgid "Off"
 msgstr ""
 
@@ -446,11 +446,11 @@ msgstr ""
 msgid "Reinhard"
 msgstr ""
 
-#: main.ts:1233 picture.slint:1275
+#: main.ts:1233 picture.slint:1282
 msgid "Clip"
 msgstr ""
 
-#: main.ts:1245 picture.slint:1941
+#: main.ts:1245 picture.slint:1948
 msgid "Dynamic Peak Detection"
 msgstr ""
 
@@ -462,11 +462,11 @@ msgstr ""
 msgid "Cycle"
 msgstr ""
 
-#: main.ts:1283 picture.slint:1274
+#: main.ts:1283 picture.slint:1281
 msgid "Always"
 msgstr ""
 
-#: main.ts:1283 picture.slint:1274
+#: main.ts:1283 picture.slint:1281
 msgid "Never"
 msgstr ""
 
@@ -474,11 +474,11 @@ msgstr ""
 msgid "By Frame"
 msgstr ""
 
-#: main.ts:1295 picture.slint:1877
+#: main.ts:1295 picture.slint:1884
 msgid "By Field (Double Rate)"
 msgstr ""
 
-#: main.ts:1302 picture.slint:1876
+#: main.ts:1302 picture.slint:1883
 msgid "Auto outputs by field (double rate); this setting applies to Always"
 msgstr ""
 
@@ -490,11 +490,11 @@ msgstr ""
 msgid "Cycle Aspect Ratio"
 msgstr ""
 
-#: main.ts:1331 picture.slint:1266 picture.slint:1267
+#: main.ts:1331 picture.slint:1273 picture.slint:1274
 msgid "Default (Source)"
 msgstr ""
 
-#: main.ts:1378 picture.slint:1267
+#: main.ts:1378 picture.slint:1274
 msgid "Custom ({})"
 msgstr ""
 
@@ -506,7 +506,7 @@ msgstr ""
 msgid "Enter one with Custom Aspect Ratio… first"
 msgstr ""
 
-#: main.ts:1382 picture.slint:1789
+#: main.ts:1382 picture.slint:1796
 msgid "Custom Aspect Ratio…"
 msgstr ""
 
@@ -598,15 +598,15 @@ msgstr ""
 msgid "Pan ↓"
 msgstr ""
 
-#: main.ts:1462 picture.slint:1705
+#: main.ts:1462 picture.slint:1712
 msgid "Center Frame"
 msgstr ""
 
-#: main.ts:1487 picture.slint:1681
+#: main.ts:1487 picture.slint:1688
 msgid "Flip Vertically"
 msgstr ""
 
-#: main.ts:1498 picture.slint:1688
+#: main.ts:1498 picture.slint:1695
 msgid "Flip Horizontally"
 msgstr ""
 
@@ -683,11 +683,11 @@ msgstr ""
 msgid "GPU Rendering (Restart to Apply)"
 msgstr ""
 
-#: main.ts:1645 picture.slint:1388
+#: main.ts:1645 picture.slint:1395
 msgid "GPU Rendering"
 msgstr ""
 
-#: main.ts:1655 main.ts:1934 picture.slint:1282 picture.slint:1292 picture.slint:1380
+#: main.ts:1655 main.ts:1934 picture.slint:1289 picture.slint:1299 picture.slint:1387
 msgid "Switching…"
 msgstr ""
 
@@ -779,11 +779,11 @@ msgstr ""
 msgid "AI upscaling: off"
 msgstr ""
 
-#: main.ts:1927 picture.slint:1424
+#: main.ts:1927 picture.slint:1431
 msgid "AI Upscaling"
 msgstr ""
 
-#: main.ts:1934 picture.slint:1314
+#: main.ts:1934 picture.slint:1321
 msgid "Not available on this system (Windows with an NVIDIA RTX GPU)"
 msgstr ""
 
@@ -818,445 +818,453 @@ msgstr ""
 msgid "filters"
 msgstr ""
 
-#: picture.slint:595 picture.slint:741 picture.slint:1911
+#: picture.slint:597 picture.slint:746 picture.slint:1918
 msgid "· double-click: Default"
 msgstr ""
 
-#: picture.slint:659
+#: picture.slint:664
 msgid "· click: on or off"
 msgstr ""
 
-#: picture.slint:1148
+#: picture.slint:1153
 msgid "Pick a ratio below"
 msgstr ""
 
-#: picture.slint:1148
+#: picture.slint:1153
 msgid "Screen"
 msgstr ""
 
-#: picture.slint:1252
+#: picture.slint:1257
 msgid "Needs GPU rendering: turn it on under Rendering, then restart"
 msgstr ""
 
-#: picture.slint:1253
+#: picture.slint:1258
 msgid "No picture in the current source"
 msgstr ""
 
-#: picture.slint:1254
+#: picture.slint:1259
 msgid "Picture processing failed"
 msgstr ""
 
-#: picture.slint:1255
+#: picture.slint:1260
 msgid "Display unavailable"
 msgstr ""
 
-#: picture.slint:1257
+#: picture.slint:1262
 msgid "Render options unavailable"
 msgstr ""
 
-#: picture.slint:1258
+#: picture.slint:1263
 msgid "Render settings failed"
 msgstr ""
 
-#: picture.slint:1260
+#: picture.slint:1265
+msgid "Effects paused after the last crash"
+msgstr ""
+
+#: picture.slint:1266
+msgid "Too many shaders in use"
+msgstr ""
+
+#: picture.slint:1267
 msgid "Picture effects unavailable"
 msgstr ""
 
-#: picture.slint:1263
+#: picture.slint:1270
 msgid "Another plugin controls the display"
 msgstr ""
 
-#: picture.slint:1264
+#: picture.slint:1271
 msgid "Another plugin controls the render options"
 msgstr ""
 
-#: picture.slint:1272
+#: picture.slint:1279
 msgid "{} with bars"
 msgstr ""
 
-#: picture.slint:1276
+#: picture.slint:1283
 msgid "Advanced"
 msgstr ""
 
-#: picture.slint:1277
+#: picture.slint:1284
 msgid "{n} shader"
 msgid_plural "{n} shaders"
 msgstr[0] ""
 msgstr[1] ""
 
 #. the closed Advanced row's summary: {0} the deinterlace mode, {1} the HDR tone mapping, {2} "3 shaders".
-#: picture.slint:1279
+#: picture.slint:1286
 msgid "Deinterlace {0} · HDR {1} · {2}"
 msgstr ""
 
-#: picture.slint:1283
+#: picture.slint:1290
 msgid "Restart to apply · GPU from the next start"
 msgstr ""
 
-#: picture.slint:1284
+#: picture.slint:1291
 msgid "Restart to apply · software rendering from the next start"
 msgstr ""
 
-#: picture.slint:1285
+#: picture.slint:1292
 msgid "On the GPU · {}"
 msgstr ""
 
-#: picture.slint:1285
+#: picture.slint:1292
 msgid "On the GPU"
 msgstr ""
 
-#: picture.slint:1286
+#: picture.slint:1293
 msgid "Software rendering · {}"
 msgstr ""
 
-#: picture.slint:1287
+#: picture.slint:1294
 msgid "Software rendering · turn on, then restart"
 msgstr ""
 
 #. {0} and {1} are the video's height and the shown height in pixels (1080, 2160), {2} the GPU's name.
-#: picture.slint:1296
+#: picture.slint:1303
 msgid "Upscaling {0}p → {1}p on {2}"
 msgstr ""
 
-#: picture.slint:1297
+#: picture.slint:1304
 msgid "Upscaling {0}p → {1}p"
 msgstr ""
 
-#: picture.slint:1298
+#: picture.slint:1305
 msgid "Upscaling on the GPU"
 msgstr ""
 
-#: picture.slint:1299
+#: picture.slint:1306
 msgid "On · upscales video shown larger than its size"
 msgstr ""
 
-#: picture.slint:1300
+#: picture.slint:1307
 msgid "On · this video is not shown larger than its size"
 msgstr ""
 
-#: picture.slint:1304
+#: picture.slint:1311
 msgid "Waiting · reset picture adjustments"
 msgstr ""
 
-#: picture.slint:1305
+#: picture.slint:1312
 msgid "Waiting · set Deinterlace to Auto"
 msgstr ""
 
-#: picture.slint:1306
+#: picture.slint:1313
 msgid "Waiting · turn off picture effects"
 msgstr ""
 
-#: picture.slint:1308
+#: picture.slint:1315
 msgid "Waiting · frames copied to memory"
 msgstr ""
 
-#: picture.slint:1309
+#: picture.slint:1316
 msgid "Waiting · hardware decoding is off"
 msgstr ""
 
-#: picture.slint:1310
+#: picture.slint:1317
 msgid "Waiting · video decoded in software"
 msgstr ""
 
-#: picture.slint:1311
+#: picture.slint:1318
 msgid "Waiting · another hardware decoder"
 msgstr ""
 
-#: picture.slint:1312
+#: picture.slint:1319
 msgid "Waiting · {}"
 msgstr ""
 
-#: picture.slint:1313
+#: picture.slint:1320
 msgid "Needs GPU rendering (software rendering now)"
 msgstr ""
 
-#: picture.slint:1315
+#: picture.slint:1322
 msgid "Not available on this GPU · {}"
 msgstr ""
 
-#: picture.slint:1317
+#: picture.slint:1324
 msgid "Off · sharpens video shown larger than its size"
 msgstr ""
 
-#: picture.slint:1320
+#: picture.slint:1327
 msgid "Frame Doubling or Geometry (flip, rotation, crop/stretch) away from their defaults need the frames in memory, but upscaling needs them on the GPU. Reset them (Reset All) to upscale."
 msgstr ""
 
-#: picture.slint:1321
+#: picture.slint:1328
 msgid "Deinterlace Always filters every frame in memory, but upscaling needs the frames on the GPU. Auto still deinterlaces interlaced video and lets it upscale."
 msgstr ""
 
-#: picture.slint:1322
+#: picture.slint:1329
 msgid "Deinterlace Always and Frame Doubling or Geometry away from their defaults need the frames in memory, but upscaling needs them on the GPU. Turn off picture effects (or Reset All and set Deinterlace to Auto) to upscale."
 msgstr ""
 
-#: picture.slint:1324
+#: picture.slint:1331
 msgid "The video is decoded on the GPU, but its frames are copied to memory, and upscaling needs them on the GPU."
 msgstr ""
 
-#: picture.slint:1325
+#: picture.slint:1332
 msgid "Hardware decoding is off, and upscaling needs the video decoded on the GPU."
 msgstr ""
 
-#: picture.slint:1326
+#: picture.slint:1333
 msgid "This video is decoded in software (for example a format the GPU does not decode), but upscaling needs it decoded on the GPU. Videos the GPU decodes are upscaled."
 msgstr ""
 
-#: picture.slint:1327
+#: picture.slint:1334
 msgid "This video is decoded with another hardware decoder, and upscaling needs it decoded on the GPU that renders it."
 msgstr ""
 
-#: picture.slint:1367
+#: picture.slint:1374
 msgid "Rendering"
 msgstr ""
 
-#: picture.slint:1382
+#: picture.slint:1389
 msgid "Restart Vestra Player to apply"
 msgstr ""
 
-#: picture.slint:1383
+#: picture.slint:1390
 msgid "Draw the video on the GPU from the next start"
 msgstr ""
 
-#: picture.slint:1400
+#: picture.slint:1407
 msgid "Restart"
 msgstr ""
 
-#: picture.slint:1420
+#: picture.slint:1427
 msgid "NVIDIA RTX Video Super Resolution: sharpens video shown larger than its size. Needs GPU rendering on an NVIDIA RTX GPU, and Super Resolution turned on in the NVIDIA app (System ▸ Video ▸ RTX Video Enhancement)."
 msgstr ""
 
-#: picture.slint:1433
+#: picture.slint:1440
 msgid "NVIDIA RTX Video Super Resolution"
 msgstr ""
 
-#: picture.slint:1444
+#: picture.slint:1451
 msgid "Colour"
 msgstr ""
 
-#: picture.slint:1448
+#: picture.slint:1455
 msgid "Original"
 msgstr ""
 
-#: picture.slint:1449
+#: picture.slint:1456
 msgid "Vivid"
 msgstr ""
 
-#: picture.slint:1450
+#: picture.slint:1457
 msgid "Cinema"
 msgstr ""
 
-#: picture.slint:1451
+#: picture.slint:1458
 msgid "Soft"
 msgstr ""
 
-#: picture.slint:1457
+#: picture.slint:1464
 msgid "Brightness"
 msgstr ""
 
-#: picture.slint:1466
+#: picture.slint:1473
 msgid "Contrast"
 msgstr ""
 
-#: picture.slint:1475
+#: picture.slint:1482
 msgid "Saturation"
 msgstr ""
 
-#: picture.slint:1484
+#: picture.slint:1491
 msgid "Hue"
 msgstr ""
 
-#: picture.slint:1493
+#: picture.slint:1500
 msgid "Gamma"
 msgstr ""
 
-#: picture.slint:1506
+#: picture.slint:1513
 msgid "Effects"
 msgstr ""
 
-#: picture.slint:1512 picture.slint:1513 picture.slint:1585 picture.slint:1586
+#: picture.slint:1519 picture.slint:1520 picture.slint:1592 picture.slint:1593
 msgid "Sharpen"
 msgstr ""
 
-#: picture.slint:1522 picture.slint:1594
+#: picture.slint:1529 picture.slint:1601
 msgid "Edges"
 msgstr ""
 
-#: picture.slint:1523 picture.slint:1595
+#: picture.slint:1530 picture.slint:1602
 msgid "Sharpens edges by their local contrast (AMD FidelityFX CAS)"
 msgstr ""
 
-#: picture.slint:1532 picture.slint:1603
+#: picture.slint:1539 picture.slint:1610
 msgid "Blur"
 msgstr ""
 
-#: picture.slint:1533 picture.slint:1604
+#: picture.slint:1540 picture.slint:1611
 msgid "Gaussian Blur"
 msgstr ""
 
-#: picture.slint:1542 picture.slint:1543 picture.slint:1612 picture.slint:1613
+#: picture.slint:1549 picture.slint:1550 picture.slint:1619 picture.slint:1620
 msgid "Deband"
 msgstr ""
 
-#: picture.slint:1552 picture.slint:1553 picture.slint:1627 picture.slint:1634
+#: picture.slint:1559 picture.slint:1560 picture.slint:1634 picture.slint:1641
 msgid "Denoise"
 msgstr ""
 
-#: picture.slint:1562
+#: picture.slint:1569
 msgid "Doubling"
 msgstr ""
 
-#: picture.slint:1563
+#: picture.slint:1570
 msgid "Rate already high enough"
 msgstr ""
 
-#: picture.slint:1564
+#: picture.slint:1571
 msgid "Doubles the frame rate (up to 60), blending each in-between frame from its neighbours"
 msgstr ""
 
-#: picture.slint:1572
+#: picture.slint:1579
 msgid "Interpolate"
 msgstr ""
 
-#: picture.slint:1573
+#: picture.slint:1580
 msgid "GPU interpolation to the display refresh rate; excludes frame doubling"
 msgstr ""
 
-#: picture.slint:1637
+#: picture.slint:1644
 msgid "Light"
 msgstr ""
 
-#: picture.slint:1642
+#: picture.slint:1649
 msgid "Strong"
 msgstr ""
 
-#: picture.slint:1655
+#: picture.slint:1662
 msgid "Geometry"
 msgstr ""
 
-#: picture.slint:1661
+#: picture.slint:1668
 msgid "Rotate Left"
 msgstr ""
 
-#: picture.slint:1666
+#: picture.slint:1673
 msgid "Rotate Right"
 msgstr ""
 
-#: picture.slint:1696
+#: picture.slint:1703
 msgid "Leave Crop Mode"
 msgstr ""
 
-#: picture.slint:1696
+#: picture.slint:1703
 msgid "Crop: pick a ratio, then drag the box"
 msgstr ""
 
-#: picture.slint:1706
+#: picture.slint:1713
 msgid "Reset Framing"
 msgstr ""
 
-#: picture.slint:1714
+#: picture.slint:1721
 msgid "Zoom {}%"
 msgstr ""
 
 #. {0} and {1} are the picture's offset in percent, across and down (+3, -2).
-#: picture.slint:1719
+#: picture.slint:1726
 msgid "Offset {0}, {1}"
 msgstr ""
 
-#: picture.slint:1721
+#: picture.slint:1728
 msgid "Crop {}"
 msgstr ""
 
 #. the crop box's position in percent, across and down (50 = centred).
-#: picture.slint:1726
+#: picture.slint:1733
 msgid "at {0}%, {1}%"
 msgstr ""
 
-#: picture.slint:1737
+#: picture.slint:1744
 msgid "Crop to a ratio; drag the box in the editor to choose the part kept"
 msgstr ""
 
-#: picture.slint:1755
+#: picture.slint:1762
 msgid "Stretch to the ratio: add bars instead of cutting the picture"
 msgstr ""
 
-#: picture.slint:1759
+#: picture.slint:1766
 msgid "Add bars instead of cutting"
 msgstr ""
 
-#: picture.slint:1773
+#: picture.slint:1780
 msgid "Aspect ratio"
 msgstr ""
 
-#: picture.slint:1795
+#: picture.slint:1802
 msgid "Fit"
 msgstr ""
 
-#: picture.slint:1800
+#: picture.slint:1807
 msgid "Keep"
 msgstr ""
 
-#: picture.slint:1801
+#: picture.slint:1808
 msgid "Stretch"
 msgstr ""
 
-#: picture.slint:1802
+#: picture.slint:1809
 msgid "Fill"
 msgstr ""
 
-#: picture.slint:1881
+#: picture.slint:1888
 msgid "Double rate"
 msgstr ""
 
-#: picture.slint:1889
+#: picture.slint:1896
 msgid "HDR"
 msgstr ""
 
-#: picture.slint:1891
+#: picture.slint:1898
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays · Not an HDR source"
 msgstr ""
 
-#: picture.slint:1892
+#: picture.slint:1899
 msgid "Tone mapping of HDR sources (PQ / HLG) on SDR displays"
 msgstr ""
 
-#: picture.slint:1910
+#: picture.slint:1917
 msgid "Target brightness"
 msgstr ""
 
-#: picture.slint:1927
+#: picture.slint:1934
 msgid "{} nits"
 msgstr ""
 
-#: picture.slint:1945
+#: picture.slint:1952
 msgid "Peak detection"
 msgstr ""
 
-#: picture.slint:1954
+#: picture.slint:1961
 msgid "Shaders"
 msgstr ""
 
-#: picture.slint:1955
+#: picture.slint:1962
 msgid "mpv user shaders (.glsl), run in list order"
 msgstr ""
 
-#: picture.slint:1966
+#: picture.slint:1973
 msgid "List…"
 msgstr ""
 
-#: picture.slint:1996
+#: picture.slint:2003
 msgid "Retry"
 msgstr ""
 
-#: picture.slint:2012 picture.slint:2016
+#: picture.slint:2019 picture.slint:2023
 msgid "Enable picture effects"
 msgstr ""
 
-#: picture.slint:2025
+#: picture.slint:2032
 msgid "Colour, effects and geometry back to their defaults; the Advanced settings stay"
 msgstr ""
 
-#: picture.slint:2030
+#: picture.slint:2037
 msgid "Reset All"
 msgstr ""
 

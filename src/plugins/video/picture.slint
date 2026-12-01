@@ -158,8 +158,10 @@ export global PictureBridge {
     in property <bool> effect-enabled: true;
     in property <bool> failed;
     // What failed: "no-picture", "filter", "view", "shader", "render-conflict", "render",
-    // "effects-shader" (an Effects shader did not compile), "effects" (the player refused the
-    // Effects shaders, or a level file could not be written) ("" = nothing).
+    // "effects-shader" (an Effects shader did not compile), "effects-crash" (the player keeps plugin
+    // shaders off after an abnormal end), "effects-limit" (too many shaders across the plugins),
+    // "effects" (the player refused the Effects shaders otherwise, or a level file could not be
+    // written) ("" = nothing).
     in property <string> status;
     // The player's message; with `conflict`, another plugin owns the display or the render options.
     in property <string> detail;
@@ -637,8 +639,9 @@ component Amount inherits Text {
 
 // An effect chip of the Effects grid: a dot (filled while on), the name, and the key cap when
 // the command has a key. A click, or Space while focused (Tab), asks for the other state; the
-// plugin sets `checked`. A disabled chip (Interpolate without GPU rendering) is dimmed and its
-// tip gives the reason.
+// plugin sets `checked`. A disabled chip (the GPU effects and Interpolate without GPU rendering)
+// is dimmed and drawn off (no accent border or dot), whatever its saved state; its tip gives the
+// reason.
 component Chip {
     in property <string> text;
     in property <string> tip;
@@ -648,6 +651,8 @@ component Chip {
     in property <bool> checked;
     in property <bool> enabled: true;
     callback toggled(bool);
+    // Shown as on: checked and usable (a saved choice that cannot act now is drawn off).
+    private property <bool> lit: root.checked && root.enabled;
     height: 24px;
     min-width: 40px;
     horizontal-stretch: 1;
@@ -661,9 +666,9 @@ component Chip {
             width: 100%;
             height: 100%;
             border-radius: Theme.radius-control;
-            background: !root.enabled ? Theme.bg-bar : touch.pressed ? Theme.press-bg : touch.has-hover ? Theme.hover-bg : root.checked ? Theme.selected-bg : Theme.bg-bar;
+            background: !root.enabled ? Theme.bg-bar : touch.pressed ? Theme.press-bg : touch.has-hover ? Theme.hover-bg : root.lit ? Theme.selected-bg : Theme.bg-bar;
             border-width: 1px;
-            border-color: root.checked ? Theme.accent : transparent;
+            border-color: root.lit ? Theme.accent : transparent;
             HorizontalLayout {
                 padding-left: 8px;
                 padding-right: 5px;
@@ -674,15 +679,15 @@ component Chip {
                         width: 7px;
                         height: 7px;
                         border-radius: 3.5px;
-                        background: root.checked ? Theme.accent : transparent;
-                        border-width: root.checked ? 0px : 1px;
+                        background: root.lit ? Theme.accent : transparent;
+                        border-width: root.lit ? 0px : 1px;
                         border-color: Theme.text-dim;
                     }
                 }
                 Text {
                     horizontal-stretch: 1;
                     text: root.text;
-                    color: !root.enabled ? Theme.text-dim : root.checked ? Theme.text : Theme.text-list;
+                    color: !root.enabled ? Theme.text-dim : root.lit ? Theme.text : Theme.text-list;
                     font-size: Theme.font-body;
                     vertical-alignment: center;
                     overflow: elide;
@@ -1257,6 +1262,8 @@ export component Picture inherits Rectangle {
         : PictureBridge.status == "render-conflict" ? @tr("Render options unavailable")
         : PictureBridge.status == "render" ? @tr("Render settings failed")
         : PictureBridge.status == "effects-shader" ? @tr("Shader failed to load")
+        : PictureBridge.status == "effects-crash" ? @tr("Effects paused after the last crash")
+        : PictureBridge.status == "effects-limit" ? @tr("Too many shaders in use")
         : PictureBridge.status == "effects" ? @tr("Picture effects unavailable")
         : "";
     private property <string> detail-text: !PictureBridge.conflict ? PictureBridge.detail

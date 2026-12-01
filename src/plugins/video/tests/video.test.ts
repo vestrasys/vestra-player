@@ -3039,7 +3039,7 @@ test("GPU effects: a refused list (limit) shows in the status line with the play
   host.videoShaders.others = 16; // other plugins hold every slot
   window.emit("toggle", "edges", true);
   await host.settle();
-  assert.equal(window.props.status, "effects");
+  assert.equal(window.props.status, "effects-limit", "Too many shaders in use");
   assert.equal(window.props.failed, true);
   assert.match(window.props.detail as string, /at most 16 shaders/);
   assert.deepEqual(host.osd, [], "the status line says it, not the screen");
@@ -3047,7 +3047,7 @@ test("GPU effects: a refused list (limit) shows in the status line with the play
   window.emit("retry");
   await host.settle();
   assert.equal(host.sent("video.shaders.set").length, sent + 1, "Retry sends it again");
-  assert.equal(window.props.status, "effects", "still refused");
+  assert.equal(window.props.status, "effects-limit", "still refused");
   host.videoShaders.others = 0;
   window.emit("commit", "edges", 100);
   await host.settle();
@@ -3066,7 +3066,7 @@ test("GPU effects: after an abnormal end (previous-crash) the refusal shows in t
   await host.settle();
   window.emit("toggle", "denoise", true);
   await host.settle();
-  assert.equal(window.props.status, "effects");
+  assert.equal(window.props.status, "effects-crash", "Effects paused after the last crash");
   assert.equal(window.props.detail, "plugin shaders are off for this start");
   assert.deepEqual(host.osd, []);
   const sent = host.sent("video.shaders.set").length;
@@ -3098,4 +3098,12 @@ test("GPU effects: a level file that cannot be written shows in the status line 
     assert.equal(window.props.failed, false);
     await stop();
   });
+});
+
+test("panel: a GPU effect that cannot act (software rendering) is drawn off, whatever its saved state", () => {
+  const slint = readFileSync(new URL("../picture.slint", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const at = slint.indexOf("\ncomponent Chip {");
+  const chip = slint.slice(at, slint.indexOf("\n}\n", at));
+  assert.match(chip, /private property <bool> lit: root\.checked && root\.enabled;/);
+  assert.doesNotMatch(chip, /root\.checked \?/, "the border, the dot and the text follow `lit`, not `checked`");
 });

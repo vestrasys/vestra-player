@@ -1993,7 +1993,19 @@ function statusLine(filter: FilterStatus, view: FilterStatus, render: FilterStat
   // refused the list (`limit`, `missing`, `invalid`, `previous-crash`: "effects"), with the
   // player's message in the tooltip; `unsupported` is software rendering (the effects are greyed).
   if (effects.state === "failed" && effects.error.code !== "unsupported")
-    return { failed: true, status: effects.error.code === "failed" ? "effects-shader" : "effects", detail: effects.error.message, conflict: false };
+    return {
+      failed: true,
+      status:
+        effects.error.code === "failed"
+          ? "effects-shader"
+          : effects.error.code === "previous-crash"
+            ? "effects-crash"
+            : effects.error.code === "limit"
+              ? "effects-limit"
+              : "effects",
+      detail: effects.error.message,
+      conflict: false,
+    };
   // A level's file could not be written into the data directory.
   if (effectsFile !== null) return { failed: true, status: "effects", detail: effectsFile, conflict: false };
   return { failed: false, status: "", detail: "", conflict: false };
