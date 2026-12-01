@@ -107,7 +107,7 @@ export const debandLevel = (t: Toggle) => Math.round(strengthOf(t) / 25);
 /**
  * Sharpen: the `sharpen` node, `small` (the 3×3 matrix), amount = strength / 100 · 1.5 (0–1.5,
  * the scale of the CPU Sharpen before 1.1.17). Under GPU rendering the player runs it as mpv's
- * `sharpen` at 0.7 · amount (0–1.05; the host's calibration, #506).
+ * `sharpen` at 0.87 · amount (0–1.305; the host's calibration, #506).
  */
 export const sharpenAmount = (t: Toggle) => Math.round((strengthOf(t) / 100) * 1.5 * 10000) / 10000;
 
