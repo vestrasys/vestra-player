@@ -2017,9 +2017,10 @@ impl CoreActions {
     }
     fn submit(&mut self, context: &mut SourceContext, intent: Value) -> Result<(), RpcError> {
         self.operation += 1;
+        let owner = context.sources.host_requester(&intent);
         context
             .call(
-                crate::bindings::HOST,
+                owner,
                 "source.submit",
                 &json!({"operationId":self.operation,"intent":intent}),
             )

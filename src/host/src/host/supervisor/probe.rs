@@ -23,7 +23,8 @@
 //!   parked plugin is woken (as a shown settings page wakes it: nothing is
 //!   held for its ready).
 //! - `VESTRA_TEST_EXECUTE=<manifest id>/<command id>@<ms>[,...]`: run a
-//!   plugin command that long after start, as a menu click would, or
+//!   plugin command that long after start, as a menu click would (`host/`
+//!   for the player's own, e.g. `host/play-pause`), or
 //!   `@park+<ms>` that long after the plugin's next park. Headless tests
 //!   have no other way in without input.
 //!   An entry `lead:<query>@<ms>` activates the command palette's first
@@ -213,7 +214,8 @@ impl Core {
                 .iter()
                 .find(|(_, p)| p.manifest.id == test.manifest)
                 .map(|(owner, _)| *owner)
-                .or_else(|| self.parked_id(&test.manifest));
+                .or_else(|| self.parked_id(&test.manifest))
+                .or((test.manifest == "host").then_some(crate::bindings::HOST));
             let Some(owner) = owner else {
                 diag!("lazy: VESTRA_TEST_EXECUTE: {} is not loaded", test.manifest);
                 continue;
