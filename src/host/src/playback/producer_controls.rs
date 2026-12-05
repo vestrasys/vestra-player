@@ -48,21 +48,18 @@ fn positive(value: u64) -> bool {
 }
 
 impl Controls {
-    // The explicit argument list is the finite adapter interface, not a generic
-    // transaction/options builder. All request fields are checked before store.
-    #[allow(clippy::too_many_arguments)]
-    pub fn begin(
-        &mut self,
+    /// The request checks of `begin` without storing anything (same rules),
+    /// so the adapter can refuse a request before it prepares the provider
+    /// (pause, input revoke) and the refusal fails only that request.
+    pub fn admit(
+        &self,
         requester: u64,
         operation_id: u64,
         provider_owner: u64,
         producer_id: u64,
         ticket: IntentTicket,
-        epoch: u64,
-        base_sample: u64,
-        paused: bool,
         now_ms: u64,
-    ) -> Result<Notice, Error> {
+    ) -> Result<u64, Error> {
         if self.pending.is_some() {
             return Err(Error::Busy);
         }
@@ -79,13 +76,40 @@ impl Controls {
             ticket.stamp.generation,
             ticket.stamp.intent_version,
             ticket.cycle,
-            epoch,
         ]
         .into_iter()
         .all(positive)
             || ticket.owner != requester
-            || base_sample > MAX_SAFE
         {
+            return Err(Error::Invalid);
+        }
+        Ok(deadline_ms)
+    }
+
+    // The explicit argument list is the finite adapter interface, not a generic
+    // transaction/options builder. All request fields are checked before store.
+    #[allow(clippy::too_many_arguments)]
+    pub fn begin(
+        &mut self,
+        requester: u64,
+        operation_id: u64,
+        provider_owner: u64,
+        producer_id: u64,
+        ticket: IntentTicket,
+        epoch: u64,
+        base_sample: u64,
+        paused: bool,
+        now_ms: u64,
+    ) -> Result<Notice, Error> {
+        let deadline_ms = self.admit(
+            requester,
+            operation_id,
+            provider_owner,
+            producer_id,
+            ticket,
+            now_ms,
+        )?;
+        if !positive(epoch) || base_sample > MAX_SAFE {
             return Err(Error::Invalid);
         }
         let notice = Notice {
@@ -303,6 +327,43 @@ mod tests {
             )
             .unwrap();
         assert_eq!(controls.expire(MAX_SAFE).unwrap().deadline_ms, MAX_SAFE);
+    }
+
+    /// `admit` refuses exactly what `begin` refuses (without the provider's
+    /// epoch and clock, which only exist once it is prepared) and never stores
+    /// a request, so the adapter can refuse before any side effect.
+    #[test]
+    fn admit_refuses_what_begin_refuses_and_stores_nothing() {
+        let mut controls = Controls::default();
+        assert_eq!(controls.admit(11, 17, 29, 31, ticket(), 0), Ok(TIMEOUT_MS));
+        assert!(controls.cancel().is_none(), "admit stores nothing");
+        // The host's own requester (`bindings::HOST`) stays refused here.
+        let host = IntentTicket {
+            owner: crate::bindings::HOST,
+            ..ticket()
+        };
+        for (requester, t) in [(crate::bindings::HOST, host), (11, host), (12, ticket())] {
+            assert_eq!(
+                controls.admit(requester, 17, 29, 31, t, 0),
+                Err(Error::Invalid)
+            );
+            assert_eq!(
+                controls.begin(requester, 17, 29, 31, t, 4, 0, true, 0),
+                Err(Error::Invalid)
+            );
+        }
+        assert_eq!(
+            controls.admit(11, 17, 29, 31, ticket(), MAX_SAFE),
+            Err(Error::Invalid)
+        );
+        assert!(controls.cancel().is_none());
+        // While one request is outstanding the next is only refused.
+        let first = begin(&mut controls, 0);
+        assert_eq!(
+            controls.admit(11, 18, 29, 31, ticket(), 1),
+            Err(Error::Busy)
+        );
+        assert_eq!(controls.notice_for(29), Some(first));
     }
 
     #[test]

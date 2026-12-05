@@ -10,6 +10,11 @@ use rsmpv::{EndFileReason, Event as MpvEvent, Mpv, Node};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs::File, path::Path, sync::Arc};
 
+/// The requester of the host's own controls of a generated stream
+/// (`Sources::host_requester`): the largest safe integer, an owner
+/// generation no plugin run reaches (`alloc_pid` counts up from 1).
+pub const HOST_PROVIDER_CONTROL: u64 = (1 << 53) - 1;
+
 /// A local file played under a lease that snapshot/clip workers read, with
 /// libmpv reading a second handle verified to be the leased object
 /// (`Lease::matches_file`). Unix: libmpv reads that handle as `fd://`.
@@ -474,6 +479,19 @@ impl Sources {
         }
         Ok(())
     }
+    /// The owner generation the host's own source requests (the bar's
+    /// play/pause button, the menu, the command palette) submit as:
+    /// `bindings::HOST`, except a control of a generated stream, which goes
+    /// to its provider and needs a positive requester (`producer_controls`):
+    /// `HOST_PROVIDER_CONTROL` there. Its own operation book, ids from the
+    /// same counter.
+    pub fn host_requester(&self, intent: &Value) -> u64 {
+        if intent["kind"] == "control" && self.producer() {
+            HOST_PROVIDER_CONTROL
+        } else {
+            crate::bindings::HOST
+        }
+    }
     fn producer(&self) -> bool {
         #[cfg(feature = "producer-audio")]
         return self.provider_ticket.is_some();
@@ -785,6 +803,16 @@ impl Sources {
     ) {
         if let Some(book) = self.books.get_mut(&pending.requester) {
             let _ = book.finish(pending.operation_id, result);
+        }
+    }
+    #[cfg(feature = "producer-audio")]
+    fn admission_code(error: crate::playback::producer_controls::Error) -> &'static str {
+        use crate::playback::producer_controls::Error;
+        match error {
+            Error::Invalid => "invalid",
+            Error::Busy => "busy",
+            Error::Stale => "stale",
+            Error::Unavailable => "unavailable",
         }
     }
     #[cfg(feature = "producer-audio")]
@@ -1855,6 +1883,19 @@ impl Sources {
                     let Control::Pause { paused } = control else {
                         unreachable!("provider capability preflight");
                     };
+                    // A refused request is refused before the provider is
+                    // prepared and fails only itself, never the source.
+                    let now = self.now_ms();
+                    if let Ok((producer, provider, ..)) = self.producers.control_target()
+                        && let Err(error) = self
+                            .controls
+                            .admit(owner, id, provider, producer, ticket, now)
+                    {
+                        let message = format!("provider control admission: {error:?}");
+                        let book = self.books.get_mut(&owner).unwrap();
+                        let _ = book.finish(id, Err(message.clone()));
+                        return Err(RpcError::new(Self::admission_code(error), message));
+                    }
                     let preparation = (|| {
                         if *paused {
                             if let Some(input) = &mut self.input {
@@ -1886,11 +1927,12 @@ impl Sources {
                             return Err(error);
                         }
                     };
-                    let now = self.now_ms();
+                    // Admitted above; only the provider's own epoch or clock
+                    // can fail here, after it was prepared: the source fails.
                     if let Err(error) = self.controls.begin(
                         owner, id, provider, producer, ticket, epoch, base, *paused, now,
                     ) {
-                        let message = format!("provider control admission: {error:?}");
+                        let message = format!("provider control target: {error:?}");
                         let book = self.books.get_mut(&owner).unwrap();
                         let _ = book.finish(id, Err(message.clone()));
                         self.pending_error = Some((ticket, message.clone()));
@@ -3760,5 +3802,266 @@ mod sdk_playback {
         assert_eq!(bad.code, "invalid");
         drop(mpv);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Control requests on a live producer stream, with a real producer fed
+/// over its frame connection the way the SDK's stream does: the host's own
+/// explicit play/pause (the bar's button, the menu) pauses and resumes it as
+/// `HOST_PROVIDER_CONTROL`; a refused request (owner `bindings::HOST` is
+/// refused as `Invalid`, a second toggle while one is outstanding as busy)
+/// fails only itself and the source keeps playing.
+#[cfg(all(test, feature = "producer-audio"))]
+mod provider_control_tests {
+    use super::*;
+    use crate::playback::producer_binary::{Header, Kind, Spec, encode_header};
+    use crate::playback::session::OperationStatus;
+    use std::io::Write;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const HOST: u64 = crate::bindings::HOST;
+    const PLUGIN: u64 = 7;
+    const SPEC: Spec = Spec {
+        width: 16,
+        height: 16,
+    };
+
+    fn connect(prepared: &Value) -> Box<dyn Write + Send> {
+        let socket = prepared["socket"].as_str().unwrap();
+        #[cfg(windows)]
+        {
+            let address = socket.strip_prefix("tcp://").unwrap();
+            let mut stream = std::net::TcpStream::connect(address).unwrap();
+            let hex = prepared["token"].as_str().unwrap();
+            let token: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            stream.write_all(&token).unwrap();
+            Box::new(stream)
+        }
+        #[cfg(unix)]
+        {
+            Box::new(std::os::unix::net::UnixStream::connect(socket).unwrap())
+        }
+    }
+
+    /// Silent audio and a video frame every 480 samples at the shared
+    /// `(epoch, sample)`, which the test moves on a control the way the SDK
+    /// does before its `producer.ack`: three chunks of first buffers, the
+    /// rest once `live` (a little faster than real time; the host's buffer
+    /// holds the writer back). Ends when the host drops the connection.
+    fn feed(mut out: Box<dyn Write + Send>, clock: Arc<Mutex<(u64, u64)>>, live: Arc<AtomicBool>) {
+        let mut sequence = 0_u32;
+        let audio = vec![0_u8; 480 * 2 * 4];
+        let video = vec![0_u8; 16 * 16 * 4];
+        let mut chunks = 0;
+        loop {
+            if chunks >= 3 {
+                let live = live.load(Ordering::Acquire);
+                std::thread::sleep(Duration::from_millis(if live { 8 } else { 5 }));
+                if !live {
+                    continue;
+                }
+            }
+            chunks += 1;
+            let (epoch, sample) = *clock.lock().unwrap();
+            for (kind, payload) in [(Kind::Video, &video), (Kind::Audio, &audio)] {
+                let header = Header {
+                    kind,
+                    epoch,
+                    sample_time: sample,
+                    sequence,
+                    payload_bytes: payload.len() as u32,
+                };
+                sequence += 1;
+                let bytes = encode_header(header, SPEC).unwrap();
+                if out.write_all(&bytes).is_err() || out.write_all(payload).is_err() {
+                    return;
+                }
+            }
+            let mut clock = clock.lock().unwrap();
+            if clock.0 == epoch {
+                clock.1 = sample + 480;
+            }
+        }
+    }
+
+    fn until(what: &str, mut done: impl FnMut() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !done() {
+            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn pause_intent(paused: bool) -> Value {
+        json!({"kind":"control","control":{"kind":"pause","paused":paused}})
+    }
+
+    fn pause(
+        sources: &mut Sources,
+        mpv: &Mpv,
+        owner: u64,
+        id: u64,
+        paused: bool,
+    ) -> Result<Option<Value>, RpcError> {
+        sources.dispatch(
+            mpv,
+            owner,
+            "source.submit",
+            &json!({"operationId":id,"intent":pause_intent(paused)}),
+        )
+    }
+
+    /// What the SDK's stream does with a pending control: follow its epoch
+    /// and base sample, then echo it.
+    fn plugin_acks(sources: &mut Sources, mpv: &Mpv, producer: u64, clock: &Mutex<(u64, u64)>) {
+        let mut notice = Value::Null;
+        until("the pending control", || {
+            let state = sources
+                .dispatch(
+                    mpv,
+                    PLUGIN,
+                    "producer.state",
+                    &json!({"producerId":producer}),
+                )
+                .unwrap()
+                .unwrap();
+            notice = state["pendingControl"].clone();
+            !notice.is_null()
+        });
+        // A new epoch starts at the base sample; within the same one (a
+        // resume) this feeder, running ahead, goes on from where it is.
+        let (epoch, base) = (
+            notice["epoch"].as_u64().unwrap(),
+            notice["baseSample"].as_u64().unwrap(),
+        );
+        let mut at = clock.lock().unwrap();
+        *at = (epoch, if at.0 == epoch { at.1.max(base) } else { base });
+        drop(at);
+        sources
+            .dispatch(mpv, PLUGIN, "producer.ack", &json!({"control":notice}))
+            .unwrap();
+    }
+
+    fn completed(sources: &mut Sources, owner: u64, id: u64) -> bool {
+        assert_eq!(sources.producer_failure(), None, "the source never fails");
+        match sources.books[&owner].query(id).unwrap() {
+            OperationStatus::Completed { .. } => true,
+            OperationStatus::Pending { .. } => false,
+            failed => panic!("control {id} of {owner}: {failed:?}"),
+        }
+    }
+
+    fn playing(sources: &Sources) -> Option<bool> {
+        sources.producers.active_facts().map(|(paused, _)| !paused)
+    }
+
+    /// A refused request: an error to its caller, and the source still the
+    /// active, healthy producer in the same pause state.
+    fn refused(sources: &mut Sources, mpv: &Mpv, owner: u64, id: u64, paused: bool, code: &str) {
+        let before = playing(sources);
+        let error = pause(sources, mpv, owner, id, paused).unwrap_err();
+        assert_eq!(error.code, code, "{error:?}");
+        for _ in 0..20 {
+            assert_eq!(
+                sources.producer_failure(),
+                None,
+                "{error:?} failed the source"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(sources.provider_active());
+        // Unchanged (none while another control is still settling).
+        if before.is_some() {
+            assert_eq!(playing(sources), before);
+        }
+    }
+
+    /// `owner` pauses (`paused`) and toggles back at once: the second is
+    /// refused as busy; the first completes once the provider answered.
+    #[allow(clippy::too_many_arguments)]
+    fn toggle(
+        sources: &mut Sources,
+        mpv: &Mpv,
+        owner: u64,
+        id: u64,
+        paused: bool,
+        producer: u64,
+        clock: &Mutex<(u64, u64)>,
+    ) {
+        assert!(pause(sources, mpv, owner, id, paused).is_ok());
+        refused(sources, mpv, owner, id + 1, !paused, "busy");
+        plugin_acks(sources, mpv, producer, clock);
+        until("the control", || completed(sources, owner, id));
+        until("its effect", || playing(sources) == Some(!paused));
+    }
+
+    #[test]
+    #[ignore = "needs an audio output device"]
+    fn host_and_plugin_pause_a_producer_and_refused_controls_fail_only_themselves() {
+        let mpv = Mpv::builder()
+            .unwrap()
+            .set_property("vo", "null")
+            .unwrap()
+            .set_property("ao", "null")
+            .unwrap()
+            .build()
+            .unwrap();
+        let mut sources = Sources::default();
+        assert_eq!(sources.host_requester(&pause_intent(true)), HOST, "mpv");
+        let prepared = sources
+            .dispatch(
+                &mpv,
+                PLUGIN,
+                "producer.prepare",
+                &json!({"width":16,"height":16}),
+            )
+            .unwrap()
+            .unwrap();
+        sources.producer_output(0., true);
+        let producer = prepared["producerId"].as_u64().unwrap();
+        let clock = Arc::new(Mutex::new((prepared["epoch"].as_u64().unwrap(), 0)));
+        let live = Arc::new(AtomicBool::new(false));
+        let out = connect(&prepared);
+        let feeding = {
+            let (clock, live) = (clock.clone(), live.clone());
+            std::thread::spawn(move || feed(out, clock, live))
+        };
+        until("the first buffers", || {
+            sources.producers.ready(producer, PLUGIN).is_ok()
+        });
+        sources
+            .dispatch(
+                &mpv,
+                PLUGIN,
+                "source.submit",
+                &json!({"operationId":1,"intent":{"kind":"openProvider","producerId":producer,"startPaused":false}}),
+            )
+            .unwrap();
+        live.store(true, Ordering::Release);
+        until("playback", || playing(&sources) == Some(true));
+
+        // The host's explicit controls go as `HOST_PROVIDER_CONTROL`;
+        // its other requests stay `HOST`.
+        let host = sources.host_requester(&pause_intent(true));
+        assert_eq!(host, HOST_PROVIDER_CONTROL);
+        assert_eq!(sources.host_requester(&json!({"kind":"close"})), HOST);
+        // Owner 0 has no provider control: refused, only itself.
+        refused(&mut sources, &mpv, HOST, 1, true, "invalid");
+        // The bar's button: pause, then play.
+        toggle(&mut sources, &mpv, host, 1, true, producer, &clock);
+        refused(&mut sources, &mpv, HOST, 2, false, "invalid");
+        toggle(&mut sources, &mpv, host, 3, false, producer, &clock);
+        // A plugin's pause and play, as before.
+        toggle(&mut sources, &mpv, PLUGIN, 2, true, producer, &clock);
+        toggle(&mut sources, &mpv, PLUGIN, 4, false, producer, &clock);
+        assert_eq!(sources.producer_failure(), None);
+        // The host drops the frame connection; the feeder ends.
+        drop(sources);
+        feeding.join().unwrap();
     }
 }

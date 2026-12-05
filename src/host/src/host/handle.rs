@@ -682,6 +682,12 @@ impl Core {
                 id,
                 origin,
             } => match self.commands.resolve_execution(owner, &id) {
+                // A generated stream (a game) owns the keys and the clicks on
+                // its picture: the play-pause binding (Space, a click) does
+                // nothing there. The bar's button and the menu still pause it.
+                _ if owner == bindings::HOST
+                    && id == "play-pause"
+                    && self.last_source["kind"] == "producer" => {}
                 // A key never fails silently: the command's reason shows.
                 Err(commands::CommandError::Disabled {
                     reason: Some(reason),

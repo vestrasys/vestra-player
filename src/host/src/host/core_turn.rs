@@ -1064,3 +1064,53 @@ fn the_first_confirmed_layout_is_announced_once() {
     assert_eq!(off["sidebar"]["reason"], "userHidden");
     assert_eq!(settle(&mut core), None);
 }
+
+/// A generated stream (a game) owns the keys and the clicks on its picture:
+/// the play-pause binding (Space, `Mouse:LeftClick`) sends nothing to the
+/// playback worker and shows nothing. The bar's button, the menu and the
+/// palette still pause it; on a file the binding pauses as before.
+#[test]
+fn the_play_pause_binding_leaves_a_generated_stream_alone() {
+    use messages::{CommandFrom, UiInput, UiReport};
+    let root = tempfile::tempdir().unwrap();
+    let (mut core, _events, commands) = core(root.path());
+    core.register_host_commands().unwrap();
+    let state = |kind: &str| {
+        json!({"kind":kind,"phase":"ready","paused":false,"source":"a",
+            "capabilities":{"pause":true,"seek":false,"rate":false,"restart":false,"close":true}})
+    };
+    let press = |core: &mut Core, from: CommandFrom| {
+        core.actions_busy.clear();
+        core.core_action_states();
+        let _ = core.copies();
+        core.outbox.clear();
+        core.report(UiReport::Input(UiInput::Command {
+            from,
+            owner: bindings::HOST,
+            id: "play-pause".into(),
+            origin: None,
+        }));
+        let sent = commands.try_recv().ok();
+        if let Some(command) = &sent {
+            assert_eq!(command.method, "host.action");
+            assert_eq!(command.params["action"], "play-pause");
+        }
+        sent.is_some()
+    };
+    core.handle(Event::Broadcast("source.state".into(), state("producer")));
+    assert!(!press(&mut core, CommandFrom::Key), "a key or a click");
+    assert!(
+        core.outbox
+            .iter()
+            .all(|out| !matches!(out, Out::Ui(messages::UiCommand::Osd(_)))),
+        "and no message"
+    );
+    for from in [CommandFrom::Bar, CommandFrom::Menu, CommandFrom::Palette] {
+        assert!(press(&mut core, from), "{from:?}");
+    }
+    core.handle(Event::Broadcast("source.state".into(), state("media")));
+    assert!(
+        press(&mut core, CommandFrom::Key),
+        "a file: the binding pauses"
+    );
+}
