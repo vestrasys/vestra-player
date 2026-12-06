@@ -19,9 +19,20 @@
 //! - a pause longer than `HOLD`, the end of the file (keep-open's pause) and
 //!   no source release it: silence off, then `ao-reload` (mpv reads the
 //!   option only when it opens the audio output), and the device stops;
-//! - the next file's load (before it sounds) or playback after a long pause
-//!   arms it again, with the same reload when an output is open: the device
-//!   has to start again then anyway. Normal playback never reloads.
+//! - the next file's load or playback after a long pause or the end arms it
+//!   again, with the same reload when an output is open: the device has to
+//!   start again then anyway. Normal playback never reloads.
+//!
+//! The rearm is done by the command that starts the audio, before it is sent
+//! to mpv (`starting`: `loadfile`, unpausing, a seek from the end that plays
+//! on), never from the state push once audio is under way. A reload that
+//! lands after mpv opened the new file's output but before its audio started
+//! (output queue full, no data request pending) is never followed by a new
+//! output: `reload_audio_output` does not wake the audio filter chain, and
+//! `ao_process` asks for data only when woken. The file then stays on its
+//! first frame at 0 s with no audio output (libmpv 0.41.0, 2026-12-06: 1–7 of
+//! 8–10 opens with the reload in the state push's window, none with the
+//! reload before `loadfile`).
 //!
 //! Windows only; elsewhere mpv's default (no silence) stays untouched.
 #![forbid(unsafe_code)]
@@ -42,7 +53,7 @@ pub enum Source {
     Paused,
     /// At the end (keep-open's pause), closed, failed or never opened.
     Stopped,
-    /// Loading: no sound yet, so a release is undone here (`Rearm`).
+    /// Loading (rearmed before its `loadfile`, `AudioHold::starting`).
     Loading,
 }
 
@@ -56,6 +67,9 @@ pub enum Change {
 }
 
 /// The state machine (tested below); `enabled` only on Windows.
+///
+/// `observe` (the state push) only releases; `starting` (before mpv is
+/// told to load or play) only rearms.
 #[derive(Debug)]
 pub struct AudioHold {
     enabled: bool,
@@ -84,11 +98,11 @@ impl AudioHold {
             return None;
         }
         match state {
-            // Before the next file sounds: no reload while audio plays. Playing
-            // rearms too, for a load shorter than one state push.
+            // Never a reload here: the rearm came before the command
+            // (`starting`), and audio may be starting now.
             Source::Loading | Source::Playing => {
                 self.paused_since = None;
-                (!std::mem::replace(&mut self.held, true)).then_some(Change::Rearm)
+                None
             }
             Source::Paused => {
                 let since = *self.paused_since.get_or_insert(now);
@@ -100,8 +114,34 @@ impl AudioHold {
             }
         }
     }
+    /// mpv is about to be told to load a file or to play (unpause, a seek
+    /// from the end that plays on): call before sending the command, and
+    /// apply the change first, so the output it opens or starts already
+    /// has silence on and no reload follows while its audio starts.
+    pub fn starting(&mut self) -> Option<Change> {
+        if !self.enabled {
+            return None;
+        }
+        self.paused_since = None;
+        (!std::mem::replace(&mut self.held, true)).then_some(Change::Rearm)
+    }
     fn release_if(&mut self, due: bool) -> Option<Change> {
         (due && std::mem::replace(&mut self.held, false)).then_some(Change::Release)
+    }
+}
+
+impl Default for AudioHold {
+    fn default() -> Self {
+        Self::for_player()
+    }
+}
+
+/// Apply `change`, if any; a failure is logged (the player plays on).
+pub fn follow(mpv: &rsmpv::Mpv, change: Option<Change>) {
+    if let Some(change) = change
+        && let Err(error) = apply(mpv, change)
+    {
+        diag!("playback: audio device {change:?}: {error}");
     }
 }
 
@@ -145,10 +185,10 @@ mod tests {
             Some(Change::Release)
         );
         assert_eq!(hold.observe(Source::Paused, t + HOLD * 2), None, "once");
-        assert_eq!(
-            hold.observe(Source::Playing, t + HOLD * 3),
-            Some(Change::Rearm)
-        );
+        // The resume command rearms before it unpauses; the state push
+        // that then sees playback changes nothing.
+        assert_eq!(hold.starting(), Some(Change::Rearm));
+        assert_eq!(hold.observe(Source::Playing, t + HOLD * 3), None);
         // A new pause starts its own `HOLD`.
         assert_eq!(hold.observe(Source::Paused, t + HOLD * 4), None);
         assert_eq!(hold.observe(Source::Paused, t + HOLD * 5 - S), None);
@@ -165,12 +205,10 @@ mod tests {
         assert_eq!(hold.observe(Source::Playing, t), None);
         assert_eq!(hold.observe(Source::Stopped, t + S), Some(Change::Release));
         assert_eq!(hold.observe(Source::Stopped, t + S * 2), None);
-        // The next file rearms while it loads, before it sounds; playing
-        // then changes nothing (no reload while audio plays).
-        assert_eq!(
-            hold.observe(Source::Loading, t + S * 3),
-            Some(Change::Rearm)
-        );
+        // The next file rearms before its `loadfile`; loading and playing
+        // then change nothing (no reload while its audio starts).
+        assert_eq!(hold.starting(), Some(Change::Rearm));
+        assert_eq!(hold.observe(Source::Loading, t + S * 3), None);
         assert_eq!(hold.observe(Source::Playing, t + S * 4), None);
     }
 
@@ -180,17 +218,45 @@ mod tests {
         let mut hold = AudioHold::new(true);
         // Nothing open yet.
         assert_eq!(hold.observe(Source::Stopped, t), Some(Change::Release));
-        assert_eq!(hold.observe(Source::Loading, t + S), Some(Change::Rearm));
+        assert_eq!(hold.starting(), Some(Change::Rearm));
+        assert_eq!(hold.observe(Source::Loading, t + S), None);
         assert_eq!(hold.observe(Source::Loading, t + S * 2), None);
         assert_eq!(hold.observe(Source::Playing, t + S * 3), None);
     }
 
+    /// The freeze at the start of a file (2026-12-06): a reload from the
+    /// state push while the new file's audio starts. The state push never
+    /// rearms, however the load or the playback is seen.
     #[test]
-    fn a_load_shorter_than_a_state_push_rearms_when_it_plays() {
+    fn the_state_push_never_rearms() {
         let t = Instant::now();
         let mut hold = AudioHold::new(true);
         assert_eq!(hold.observe(Source::Stopped, t), Some(Change::Release));
-        assert_eq!(hold.observe(Source::Playing, t + S), Some(Change::Rearm));
+        for (i, state) in [Source::Loading, Source::Playing, Source::Loading]
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(hold.observe(state, t + S * (i as u32 + 1)), None);
+        }
+        // Still released: the next command that starts audio rearms.
+        assert_eq!(hold.starting(), Some(Change::Rearm));
+        assert_eq!(hold.starting(), None, "once");
+    }
+
+    #[test]
+    fn starting_while_held_changes_nothing_and_restarts_the_pause() {
+        let t = Instant::now();
+        let mut hold = AudioHold::new(true);
+        assert_eq!(hold.starting(), None);
+        assert_eq!(hold.observe(Source::Paused, t), None);
+        // A file opened paused during a pause: its pause starts now.
+        assert_eq!(hold.starting(), None);
+        assert_eq!(hold.observe(Source::Paused, t + HOLD - S), None);
+        assert_eq!(hold.observe(Source::Paused, t + HOLD * 2 - S * 2), None);
+        assert_eq!(
+            hold.observe(Source::Paused, t + HOLD * 2 - S),
+            Some(Change::Release)
+        );
     }
 
     /// On a real mpv (`ao=null`): each change sets the option, without an
@@ -249,6 +315,7 @@ mod tests {
             Source::Playing,
         ] {
             assert_eq!(hold.observe(state, t + HOLD * 2), None);
+            assert_eq!(hold.starting(), None);
         }
         assert_eq!(hold.observe(Source::Paused, t + HOLD * 4), None);
     }

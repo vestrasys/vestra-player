@@ -190,6 +190,10 @@ pub struct Sources {
     devices_changed: Option<Value>,
     /// The `Control::Seek` mpv is still running (`SeekFlight`).
     seek_flight: SeekFlight,
+    /// Windows: the audio device kept running through short pauses
+    /// (`audio_hold`). Released by the backend's state push, rearmed here
+    /// before a command that starts audio (`audio_starts`).
+    audio_hold: crate::playback::audio_hold::AudioHold,
     /// Repeats of a running seek not sent (tests read it).
     #[cfg(test)]
     seek_repeats_skipped: usize,
@@ -445,6 +449,16 @@ impl Sources {
     }
     pub fn phase(&self) -> Phase {
         self.session.state().phase
+    }
+    /// The audio hold, for the backend's state push (`audio_hold`).
+    pub fn audio_hold(&mut self) -> &mut crate::playback::audio_hold::AudioHold {
+        &mut self.audio_hold
+    }
+    /// Before a command that starts audio (`loadfile`, unpausing, a seek
+    /// from the end that plays on): rearm the audio hold now, so that no
+    /// reload reaches mpv while that audio starts (`audio_hold`).
+    fn audio_starts(&mut self, mpv: &Mpv) {
+        crate::playback::audio_hold::follow(mpv, self.audio_hold.starting());
     }
     /// The current source when it is a local regular file the player
     /// opened (`media.sources.remember`): not a URL or stream, not a
@@ -1255,6 +1269,7 @@ impl Sources {
                             .map_err(|_| "invalid resolved media descriptor")?;
                     let (source, options) = media.playback(&r.source)?;
                     let options = format!("{options}{}", start_option(r.start));
+                    self.audio_starts(mpv);
                     let entry = load_with_options(mpv, &source, r.paused, &options)?;
                     self.current_local = None;
                     self.entries.clear();
@@ -1943,12 +1958,18 @@ impl Sources {
                     )));
                 }
                 match control {
-                    Control::Pause { paused } => mpv.set_property("pause", *paused).inspect(|()| {
-                        self.pause_request = Some(*paused);
-                        crate::input_trace::mark(&format!(
-                            "playback worker: libmpv pause={paused} set"
-                        ));
-                    }),
+                    Control::Pause { paused } => {
+                        // Play at the end stays at the end (keep-open).
+                        if !*paused && self.phase() != Phase::Ended {
+                            self.audio_starts(mpv);
+                        }
+                        mpv.set_property("pause", *paused).inspect(|()| {
+                            self.pause_request = Some(*paused);
+                            crate::input_trace::mark(&format!(
+                                "playback worker: libmpv pause={paused} set"
+                            ));
+                        })
+                    }
                     Control::Seek { .. } if stays_at_end => Ok(()),
                     Control::Seek { seconds, keyframes } => {
                         let entry = self.active.map(|(entry, _)| entry);
@@ -1961,6 +1982,12 @@ impl Sources {
                             }
                             Ok(())
                         } else {
+                            // A seek from the end plays on (below): rearm
+                            // before it, not after the unpause.
+                            if self.phase() == Phase::Ended && !hold_pause && !self.end_keeps_pause
+                            {
+                                self.audio_starts(mpv);
+                            }
                             let command = seek_command(*seconds, *keyframes);
                             let sent = mpv.command(&command);
                             match sent {
@@ -2248,6 +2275,7 @@ impl Sources {
         start: Option<f64>,
     ) -> Result<i64, String> {
         self.late_covers = None;
+        self.audio_starts(mpv);
         let start = start_option(start);
         let Some((path, remote)) = leased else {
             return load_options(mpv, source, paused, &start, false);
@@ -4063,5 +4091,228 @@ mod provider_control_tests {
         // The host drops the frame connection; the feeder ends.
         drop(sources);
         feeding.join().unwrap();
+    }
+}
+
+/// The audio hold's rearm reaches mpv before the command that starts audio,
+/// and no reload follows while that audio starts (`audio_hold`: a reload in
+/// that window froze new files at 0 s, 2026-12-06). On a real mpv
+/// (`ao=null`), mpv's own command log is read for `ao-reload`.
+#[cfg(test)]
+mod audio_hold_tests {
+    use super::*;
+    use crate::playback::audio_hold::{AudioHold, Change, HOLD, Source, follow};
+    use std::time::{Duration, Instant};
+
+    struct Player {
+        mpv: Mpv,
+        sources: Sources,
+        /// mpv's commands and property writes (`set <name>`), in the
+        /// order it ran them.
+        commands: Vec<String>,
+    }
+
+    impl Player {
+        fn new() -> Self {
+            let mpv = Mpv::builder()
+                .unwrap()
+                .set_property("vo", "null")
+                .unwrap()
+                .set_property("ao", "null")
+                .unwrap()
+                .set_property("keep-open", true)
+                .unwrap()
+                .set_property("audio-stream-silence", true)
+                .unwrap()
+                .build()
+                .unwrap();
+            mpv.request_log_messages("debug").unwrap();
+            // As on Windows, whatever the test machine.
+            let sources = Sources {
+                audio_hold: AudioHold::new(true),
+                ..Default::default()
+            };
+            Self {
+                mpv,
+                sources,
+                commands: Vec::new(),
+            }
+        }
+        fn silence(&self) -> bool {
+            self.mpv
+                .get_property::<bool>("audio-stream-silence")
+                .unwrap()
+        }
+        fn submit(&mut self, id: u64, intent: Value) {
+            self.sources
+                .dispatch(
+                    &self.mpv,
+                    1,
+                    "source.submit",
+                    &json!({"operationId":id,"intent":intent}),
+                )
+                .unwrap();
+        }
+        /// One backend turn at `now`: mpv's events, then the state push
+        /// and what the audio hold changed there.
+        fn turn(&mut self, now: Instant) -> Option<Change> {
+            while let Some(event) = self.mpv.poll_event() {
+                if let rsmpv::Event::LogMessage(message) = &event {
+                    if let Some(command) = message.text.strip_prefix("Run command: ") {
+                        let name = command.split(',').next().unwrap_or_default();
+                        self.commands.push(name.trim().to_owned());
+                    } else if let Some(set) = message.text.strip_prefix("Set property: ") {
+                        let name = set.split(['=', ' ']).next().unwrap_or_default();
+                        self.commands.push(format!("set {name}"));
+                    }
+                    continue;
+                }
+                self.sources.event(&event);
+            }
+            let snapshot = self.sources.snapshot(&self.mpv);
+            let paused = snapshot["paused"].as_bool() == Some(true);
+            let state = match self.sources.phase() {
+                Phase::Ready if paused => Source::Paused,
+                Phase::Ready => Source::Playing,
+                Phase::Loading => Source::Loading,
+                Phase::Empty | Phase::Ended | Phase::Error => Source::Stopped,
+            };
+            let change = self.sources.audio_hold().observe(state, now);
+            follow(&self.mpv, change);
+            change
+        }
+        /// Turns every 10 ms until `done`, 20 s at most; every change the
+        /// state push made on the way.
+        fn until(&mut self, done: impl Fn(&Self) -> bool) -> Vec<Change> {
+            let end = Instant::now() + Duration::from_secs(20);
+            let mut changes = Vec::new();
+            loop {
+                changes.extend(self.turn(Instant::now()));
+                if done(self) {
+                    return changes;
+                }
+                assert!(
+                    Instant::now() < end,
+                    "timed out at {:?} {} ao {:?} pause {:?} core-idle {:?}; mpv ran {:?}",
+                    self.sources.phase(),
+                    self.position(),
+                    self.mpv.get_property::<String>("current-ao").ok(),
+                    self.mpv.get_property::<bool>("pause").ok(),
+                    self.mpv.get_property::<bool>("core-idle").ok(),
+                    self.commands
+                );
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        fn position(&self) -> f64 {
+            self.mpv.get_property::<f64>("time-pos").unwrap_or(-1.)
+        }
+        /// `start` sends a command that starts audio while the hold is
+        /// released: silence is on when it returns, the reload (if any) ran
+        /// before the command mpv ran for it (`sent`), and none ran from then
+        /// until the audio played for 0.3 s; the state push changed nothing.
+        /// Whether a reload ran.
+        fn starts(&mut self, sent: &str, start: impl FnOnce(&mut Self)) -> bool {
+            assert!(!self.silence(), "released before");
+            self.turn(Instant::now());
+            let before = self.commands.len();
+            start(self);
+            assert!(self.silence(), "rearmed before the command returned");
+            let from = self.position().max(0.);
+            let changes = self.until(|player| {
+                player.mpv.get_property::<String>("current-ao").is_ok()
+                    && player.position() >= from + 0.3
+                    && player.sources.phase() == Phase::Ready
+            });
+            assert_eq!(changes, [], "the state push changed nothing");
+            let ran = &self.commands[before..];
+            let reload = ran.iter().rposition(|name| name == "ao-reload");
+            let at = ran.iter().position(|name| name == sent);
+            assert!(at.is_some(), "{sent} not run: {ran:?}");
+            assert!(reload < at, "a reload after {sent}: {ran:?}");
+            reload.is_some()
+        }
+    }
+
+    /// A seekable 6 s tone (a generated `av://lavfi` stream cannot be
+    /// sought from its end): 16-bit mono PCM at 8 kHz.
+    fn tone() -> std::path::PathBuf {
+        let path =
+            std::env::temp_dir().join(format!("vestra-audio-hold-{}.wav", std::process::id()));
+        let rate = 8000u32;
+        let samples: Vec<i16> = (0..rate * 6)
+            .map(|n| ((n as f64 * 440. * std::f64::consts::TAU / rate as f64).sin() * 8000.) as i16)
+            .collect();
+        let data = (samples.len() * 2) as u32;
+        let mut wav = Vec::new();
+        wav.extend(b"RIFF");
+        wav.extend((36 + data).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(rate.to_le_bytes());
+        wav.extend((rate * 2).to_le_bytes());
+        wav.extend(2u16.to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend(data.to_le_bytes());
+        for sample in samples {
+            wav.extend(sample.to_le_bytes());
+        }
+        std::fs::write(&path, wav).unwrap();
+        path
+    }
+
+    #[test]
+    fn the_hold_is_rearmed_before_audio_starts_never_while_it_starts() {
+        let tone = tone();
+        let tone = tone.to_str().unwrap();
+        let mut player = Player::new();
+        // Start-up: nothing open, released.
+        assert_eq!(player.turn(Instant::now()), Some(Change::Release));
+        // A file opened while released.
+        player.starts("loadfile", |player| {
+            player.submit(
+                1,
+                json!({"kind":"open","source":tone,"startPaused":false,"start":5.0}),
+            );
+        });
+        // Its end releases the hold (keep-open's pause).
+        let changes = player.until(|player| player.sources.phase() == Phase::Ended);
+        assert!(player.turn(Instant::now()).is_none());
+        assert_eq!(changes, [Change::Release]);
+        // A seek from the end plays on.
+        player.starts("seek", |player| {
+            player.submit(
+                2,
+                json!({"kind":"control","control":{"kind":"seek","seconds":0.0}}),
+            );
+        });
+        // A long pause releases it, with the output open; the resume
+        // rearms before it unpauses (the reload while still paused).
+        player.submit(
+            3,
+            json!({"kind":"control","control":{"kind":"pause","paused":true}}),
+        );
+        let paused = Instant::now();
+        assert_eq!(player.turn(paused), None);
+        assert_eq!(player.turn(paused + HOLD), Some(Change::Release));
+        let reloaded = player.starts("set pause", |player| {
+            player.submit(
+                4,
+                json!({"kind":"control","control":{"kind":"pause","paused":false}}),
+            );
+        });
+        assert!(reloaded, "the resume reloads the open output");
+        // Stop, then open: released by the stop, rearmed before the load.
+        player.submit(5, json!({"kind":"close"}));
+        let changes = player.until(|player| player.sources.phase() == Phase::Empty);
+        assert_eq!(changes, [Change::Release]);
+        player.starts("loadfile", |player| {
+            player.submit(6, json!({"kind":"open","source":tone,"startPaused":false}));
+        });
+        drop(player);
+        let _ = std::fs::remove_file(tone);
     }
 }

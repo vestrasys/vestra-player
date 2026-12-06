@@ -424,7 +424,6 @@ impl Backend {
                     crate::playback::media_join::clean_scratch(&root);
                 }
                 let mut push = StatePush::new();
-                let mut audio_hold = crate::playback::audio_hold::AudioHold::for_player();
                 let mut gpu_warm = crate::playback::gpu_warm::GpuWarm::for_player();
                 let mut actions = CoreActions::default();
                 let mut upscaling = crate::playback::upscaling::Upscaling::default();
@@ -1131,9 +1130,10 @@ impl Backend {
                                 && !processing.stepping()
                             {
                                 push.paused(*paused);
-                                // At once on resume: the device starts now anyway.
+                                // The pause timer starts or ends at once (the
+                                // resume's rearm came before the unpause).
                                 let state = audio_state(sources.phase(), *paused);
-                                hold_audio(&mpv, &mut audio_hold, state);
+                                hold_audio(&mpv, sources.audio_hold(), state);
                                 // Stop only: keep-open's pause at the end comes while
                                 // the phase still reads Ready, so a pause starts the
                                 // GPU warm from the state push (`push.paused` makes it
@@ -1331,7 +1331,7 @@ impl Backend {
                         // The pause timer and the end (`audio_hold`, `gpu_warm`).
                         let paused = source_snapshot["paused"].as_bool() == Some(true);
                         let state = audio_state(sources.phase(), paused);
-                        hold_audio(&mpv, &mut audio_hold, state);
+                        hold_audio(&mpv, sources.audio_hold(), state);
                         warm_gpu(&mpv, &out_render, &mut gpu_warm, state);
                         let _ =
                             events.send(Event::Broadcast("source.state".into(), source_snapshot));
@@ -2550,17 +2550,15 @@ fn audio_state(
     }
 }
 
-/// Apply what the audio hold decided (`audio_hold::apply`).
+/// Apply what the audio hold decided (`audio_hold::apply`): only a release
+/// here; the rearm comes before the command that starts audio
+/// (`Sources::audio_starts`).
 fn hold_audio(
     mpv: &Mpv,
     hold: &mut crate::playback::audio_hold::AudioHold,
     state: crate::playback::audio_hold::Source,
 ) {
-    if let Some(change) = hold.observe(state, Instant::now())
-        && let Err(error) = crate::playback::audio_hold::apply(mpv, change)
-    {
-        diag!("playback: audio device {change:?}: {error}");
-    }
+    crate::playback::audio_hold::follow(mpv, hold.observe(state, Instant::now()));
 }
 
 /// Apply what the GPU warm decided (`gpu_warm`): GPU rendering only, and
