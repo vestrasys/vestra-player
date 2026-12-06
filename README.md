@@ -25,7 +25,7 @@ Vestra Player is an open-source video player for macOS and Windows; Linux is not
 
 mpv, IINA and VLC are excellent players, and Vestra uses mpv underneath. What it does differently:
 
-- **Every feature is a plugin.** The playback bar, playlist, subtitles and settings panels are TypeScript plugins on the same public API that anyone can use. Plugins run in Node, outside the player process, so a plugin that hangs or crashes does not stop playback.
+- **Fine control in a modern, friendly interface.** The built-in plugins cover picture, audio, subtitles and playback in detail, in clean panels with sliders where every change shows instantly, not dozens of nested menus.
 - **A Plugin Store inside the player.** Install a plugin and it works right away, without a restart. The store has Clip Export, motion smoothing for AMD, NVIDIA and Apple, Shader Upscale, a loudness meter, a YouTube sidebar and a whole NES emulator.
 - **Upscaling and motion smoothing on the GPU you already have.** RTX Video Super Resolution, Anime4K and FSR shaders, and frame interpolation from AMD's AMF, NVIDIA's optical flow or Apple's VideoToolbox.
 - **Vestra Player AI writes plugins for you.** Describe a plugin and it writes, type-checks and tests it, then installs it with one click. It is experimental and uses your own API key (Anthropic, OpenAI, Google, OpenRouter, DeepSeek or a local model through Ollama).
