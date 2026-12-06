@@ -174,6 +174,18 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 - 11-30: the PR is not merged when done.
 - 12-01: approved the host change: colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback (like deinterlace=auto) and as lavfi offline (snapshots, exports). This also returns the values when the plugin stops. Fable designs (careful host review) and reviews; Opus implements. Palette commands (SDK data patch) not decided.
 
+### Side lane: playback stuck at start (12-06, loop)
+
+Bug: rarely, a local file shows Playing but the picture stays at the first frames. Live evidence from the owner's stuck 0.11.15 process (dump C:estradumpsestra-host-20508-paused.dmp, probes through the shared runner's inspector): mpv pause=false, core-idle=false, time-pos stuck at 0.05, video-sync=audio, audio-pts ~0, AO open (wasapi 48k), audio-stream-silence=yes, af = treble + dynaudnorm (vestra-owned). Audio decoder stays ~0.68 s ahead of audio-pts. ao-reload or a device switch moves playback ~0.7 s, then it stops again; Space pause/play does not help; adding/removing an own af does not help. Video follows audio (frame 3 → 129). All mpv threads idle; no deadlock.
+
+Owner rulings (12-06 night):
+- A fix at the device/driver/hardware-support level may be made and merged without the owner, if it touches neither core algorithms nor the SDK.
+- A fix that changes the core's multi-process mechanisms or the mpv state-sync algorithms, or the SDK, waits for the owner's decision.
+- Host fixes are merged, not released, unless the owner says so (11-28 cadence).
+
+Log (newest first):
+- 12-06 night: maintainer agent investigating the root cause (host start-up sequence vs mpv audio start, headless repro, no fix yet).
+
 ### Open items
 
 - Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage. Proposed logging waits for the owner.
