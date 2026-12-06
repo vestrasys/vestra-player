@@ -184,6 +184,7 @@ Owner rulings (12-06 night):
 - Host fixes are merged, not released, unless the owner says so (11-28 cadence).
 
 Log (newest first):
+- 12-07 00:3x: root cause of the owner's stall (A): the Realtek speakers' shared-mode audio engine stopped consuming for every client (a bare WASAPI test writing silence: clock 0.000 s, 0 events; the Steam endpoint advances normally); mpv reproduces it 13/13 on that endpoint with or without af, silence or OpenAL. Not a player bug; recovery is the owner's (restart the Windows Audio service or the device). A host stall watchdog (reload, then fall back to video without sound) would be a new host duty and possibly new UI: waits for the owner. Second bug found (B): audio_hold's Rearm `ao-reload` from the state push can land between the new file's AO open and its audio start; mpv's reload_audio_output does not wake ao_filter, so the file stays at 0 (harness 6-7/10 when forced into the window). B is a fix inside the hardware workaround (audio_hold): Opus implements (rearm before loadfile / at resume), Fable reviews, merge without release.
 - 12-06 night: maintainer agent investigating the root cause (host start-up sequence vs mpv audio start, headless repro, no fix yet).
 
 ### Open items
