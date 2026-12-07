@@ -78,6 +78,7 @@ This file is the project's round record: how the project got here, the decisions
 - **Ask Vestra runs commands only**, with approval sheets; no picture effects or shaders yet (user, 11-11/12).
 - **Audio hold rearms before audio starts, never while it starts** (12-07, #525): the `ao-reload` runs before loadfile, before resume from a pause, and before a seek-from-end that resumes; play at the end stays at the end. Fixes "Playing but stuck at the first frames" (0.11.15: 16 of 18 starts in a realistic harness).
 - **Audio hold 30 min, like PotPlayer** (owner, 12-07, #526): the Windows audio hold keeps the device running for 30 min in a pause and at the natural end, then releases; Stop/failed/no source release at once; GPU warm keeps its own 180 s. Verified: Vestra-specific output opens per session 3.14 → 0.75 in 10 000 simulated sessions (PotPlayer model 0); measures exposure, not the driver fault.
+- **Audio stall detector** (owner, 12-07, #528): while playback should advance, 4 s without forward progress reopens our output once, then falls back to ao=null (picture plays on); restored before each load and on a device change; logged to host.log, no UI. A notice is the owner's decision (open).
 - **A stalled Windows shared audio engine is a driver/APO fault, not ours to repair**: no exclusive-mode reset as a product feature (it kicks other apps' shared clients; effect seen once). Restarting the audio service is not a user remedy (owner, 12-07).
 
 ### Rendering
@@ -192,6 +193,7 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 
 ### Log (newest first)
 
+- 12-07: audio stall detector merged (#528, cd36c135), not released. Fable two rounds: no false trigger in any normal-playback scenario; simulated stall 12/12 reopen → silent → restored. Page hero v3 live (front window: playlist + seek preview; page PR #8).
 - 12-07: side lane "audio hold 30 min" done: #526 merged (063366fd), not released. Fable verify: merge; 1787 tests; 52 real-mpv scenarios per build; Vestra-specific output opens −76 %.
 - 12-07 09:xx: side lane "playback stuck at start" done (loop, 12-06 night–12-07). Bug B fixed and merged (#525, not released). Bug A: the Realtek/THX shared audio engine stalled for every client; four research rounds with a critic, ~1 280 owner-free checks in round 4, never reproduced the 27 h state; report C:estraesearchaudio-engine-stall.md. Lasting points folded into §2–§4; mitigation and release wait on the owner.
 - 12-01 midday: GPU acceptance (combined local build, RTX 4070): every effect 60 fps at 4K, no copy-back for the tail, colour parity close (MAD ≤ 7 vs 4.2 floor), sharpen factor calibrated to 0.87. Follow-ups done and re-reviewed (merge): host 058b7fb9 (sharpen 0.87; first file holds eq/hue/deband until its colour matrix is known), plugin a0b943c0 (unavailable chips drawn off; status says why). PRs #512/#513 stay drafts; merge only together with the 0.11.15 bump.
