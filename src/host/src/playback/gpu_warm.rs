@@ -9,7 +9,7 @@
 //! device's restart (`audio_hold`; software rendering keeps the CPU busy
 //! enough and needed only that one).
 //!
-//! So for the first `audio_hold::HOLD` of a pause the render thread keeps
+//! So for the first `HOLD` (180 s) of a pause the render thread keeps
 //! rendering mpv's current (paused) frame at the video's frame rate and
 //! publishing it, as during playback: each one takes the normal path (the
 //! windows draw it at the next vertical blank and present it). It stops after
@@ -23,8 +23,13 @@
 //! `vestra_gpu_render::Handle::keep_warm`.
 #![forbid(unsafe_code)]
 
-use crate::playback::audio_hold::{HOLD, Source};
-use std::time::Instant;
+use crate::playback::audio_hold::Source;
+use std::time::{Duration, Instant};
+
+/// How long a pause keeps the GPU busy (user ruling 2026-11-11; 60 s
+/// before). Its own window: the audio hold's became 30 minutes on
+/// 2026-12-07 (`audio_hold::HOLD`), this one stayed (same ruling).
+pub const HOLD: Duration = Duration::from_secs(180);
 
 /// A change to apply to the GPU renderer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,7 +72,7 @@ impl GpuWarm {
                 let since = *self.paused_since.get_or_insert(now);
                 now.saturating_duration_since(since) < HOLD
             }
-            Source::Playing | Source::Loading | Source::Stopped => {
+            Source::Playing | Source::Loading | Source::Ended | Source::Stopped => {
                 self.paused_since = None;
                 false
             }
@@ -83,13 +88,30 @@ impl GpuWarm {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     const S: Duration = Duration::from_secs(1);
 
     #[test]
-    fn the_hold_is_180_seconds_for_both() {
+    fn the_hold_is_still_180_seconds_not_the_audio_hold() {
         assert_eq!(HOLD, Duration::from_secs(180));
+        assert_ne!(HOLD, crate::playback::audio_hold::HOLD);
+    }
+
+    /// The end of the file holds nothing here, though the audio hold now
+    /// keeps the device running there.
+    #[test]
+    fn the_end_holds_nothing() {
+        let t = Instant::now();
+        let mut warm = GpuWarm::new(true);
+        assert_eq!(warm.observe(Source::Playing, t), None);
+        // keep-open's pause, if seen first as a pause, then as
+        // the end: started, then stopped at once.
+        assert_eq!(warm.observe(Source::Paused, t + S), Some(Change::Start));
+        assert_eq!(warm.observe(Source::Ended, t + S * 2), Some(Change::Stop));
+        for later in [S * 3, HOLD, HOLD * 20] {
+            assert_eq!(warm.observe(Source::Ended, t + later), None);
+            assert!(!warm.warm);
+        }
     }
 
     #[test]
@@ -134,7 +156,7 @@ mod tests {
 
     #[test]
     fn the_end_no_source_and_a_load_stop_it() {
-        for state in [Source::Stopped, Source::Loading] {
+        for state in [Source::Ended, Source::Stopped, Source::Loading] {
             let t = Instant::now();
             let mut warm = GpuWarm::new(true);
             assert_eq!(warm.observe(Source::Paused, t), Some(Change::Start));
@@ -153,7 +175,12 @@ mod tests {
     fn the_end_or_no_source_never_starts_it() {
         let t = Instant::now();
         let mut warm = GpuWarm::new(true);
-        for state in [Source::Stopped, Source::Loading, Source::Playing] {
+        for state in [
+            Source::Ended,
+            Source::Stopped,
+            Source::Loading,
+            Source::Playing,
+        ] {
             assert_eq!(warm.observe(state, t), None);
             assert!(!warm.warm);
         }

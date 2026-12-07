@@ -450,6 +450,11 @@ impl Sources {
     pub fn phase(&self) -> Phase {
         self.session.state().phase
     }
+    /// Why the source ended, if it did (the audio hold holds only through
+    /// the natural end).
+    pub fn end_reason(&self) -> Option<&EndReason> {
+        self.session.state().terminal_reason.as_ref()
+    }
     /// The audio hold, for the backend's state push (`audio_hold`).
     pub fn audio_hold(&mut self) -> &mut crate::playback::audio_hold::AudioHold {
         &mut self.audio_hold
@@ -4101,7 +4106,7 @@ mod provider_control_tests {
 #[cfg(test)]
 mod audio_hold_tests {
     use super::*;
-    use crate::playback::audio_hold::{AudioHold, Change, HOLD, Source, follow};
+    use crate::playback::audio_hold::{AudioHold, Change, HOLD, follow};
     use std::time::{Duration, Instant};
 
     struct Player {
@@ -4171,12 +4176,12 @@ mod audio_hold_tests {
             }
             let snapshot = self.sources.snapshot(&self.mpv);
             let paused = snapshot["paused"].as_bool() == Some(true);
-            let state = match self.sources.phase() {
-                Phase::Ready if paused => Source::Paused,
-                Phase::Ready => Source::Playing,
-                Phase::Loading => Source::Loading,
-                Phase::Empty | Phase::Ended | Phase::Error => Source::Stopped,
-            };
+            // As the backend's state push sees it.
+            let state = crate::playback::backend::audio_state(
+                self.sources.phase(),
+                self.sources.end_reason(),
+                paused,
+            );
             let change = self.sources.audio_hold().observe(state, now);
             follow(&self.mpv, change);
             change
@@ -4233,13 +4238,51 @@ mod audio_hold_tests {
             assert!(reload < at, "a reload after {sent}: {ran:?}");
             reload.is_some()
         }
+        /// `start` sends a command that plays on while the hold is still
+        /// held: nothing rearms, sets the option or reloads from then until
+        /// the audio played 0.3 s past `from`, and the state push changed
+        /// nothing.
+        fn plays_on_held(&mut self, from: f64, sent: &str, start: impl FnOnce(&mut Self)) {
+            assert!(self.silence(), "held before");
+            self.turn(Instant::now());
+            let before = self.commands.len();
+            start(self);
+            let changes = self.until(|player| {
+                player.mpv.get_property::<String>("current-ao").is_ok()
+                    && player.position() >= from + 0.3
+                    && player.sources.phase() == Phase::Ready
+            });
+            assert_eq!(changes, [], "the state push changed nothing");
+            assert!(self.silence(), "still held");
+            let ran = &self.commands[before..];
+            assert!(
+                ran.iter().any(|name| name == sent),
+                "{sent} not run: {ran:?}"
+            );
+            assert!(
+                !ran.iter()
+                    .any(|name| name == "ao-reload" || name == "set audio-stream-silence"),
+                "the held output was touched: {ran:?}"
+            );
+        }
+        /// Plays to the end (keep-open's pause): the end holds the device,
+        /// the state push changed nothing. When the end was seen.
+        fn plays_to_the_end(&mut self) -> Instant {
+            let changes = self.until(|player| player.sources.phase() == Phase::Ended);
+            let ended = Instant::now();
+            assert_eq!(changes, [], "the end holds");
+            assert!(self.silence(), "held at the end");
+            ended
+        }
     }
 
     /// A seekable 6 s tone (a generated `av://lavfi` stream cannot be
-    /// sought from its end): 16-bit mono PCM at 8 kHz.
-    fn tone() -> std::path::PathBuf {
-        let path =
-            std::env::temp_dir().join(format!("vestra-audio-hold-{}.wav", std::process::id()));
+    /// sought from its end): 16-bit mono PCM at 8 kHz, one file per test.
+    fn tone(test: &str) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "vestra-audio-hold-{}-{test}.wav",
+            std::process::id()
+        ));
         let rate = 8000u32;
         let samples: Vec<i16> = (0..rate * 6)
             .map(|n| ((n as f64 * 440. * std::f64::consts::TAU / rate as f64).sin() * 8000.) as i16)
@@ -4267,7 +4310,7 @@ mod audio_hold_tests {
 
     #[test]
     fn the_hold_is_rearmed_before_audio_starts_never_while_it_starts() {
-        let tone = tone();
+        let tone = tone("rearm");
         let tone = tone.to_str().unwrap();
         let mut player = Player::new();
         // Start-up: nothing open, released.
@@ -4279,11 +4322,13 @@ mod audio_hold_tests {
                 json!({"kind":"open","source":tone,"startPaused":false,"start":5.0}),
             );
         });
-        // Its end releases the hold (keep-open's pause).
-        let changes = player.until(|player| player.sources.phase() == Phase::Ended);
+        // Its end (keep-open's pause) holds the device, and releases it
+        // after `HOLD` from reaching the end.
+        let ended = player.plays_to_the_end();
+        assert_eq!(player.turn(ended + HOLD - Duration::from_secs(1)), None);
+        assert_eq!(player.turn(ended + HOLD), Some(Change::Release));
         assert!(player.turn(Instant::now()).is_none());
-        assert_eq!(changes, [Change::Release]);
-        // A seek from the end plays on.
+        // A seek from the end after that plays on, rearmed before it.
         player.starts(0.0, "seek", |player| {
             player.submit(
                 2,
@@ -4314,6 +4359,42 @@ mod audio_hold_tests {
         player.starts(0.0, "loadfile", |player| {
             player.submit(6, json!({"kind":"open","source":tone,"startPaused":false}));
         });
+        drop(player);
+        let _ = std::fs::remove_file(tone);
+    }
+
+    /// The end holds the device like a pause (owner ruling 2026-12-07):
+    /// playing again from the end within `HOLD` neither rearms nor reloads,
+    /// and playback restarts; a stop at the end releases at once.
+    #[test]
+    fn the_end_holds_and_playing_again_within_the_window_does_not_reload() {
+        let tone = tone("end");
+        let tone = tone.to_str().unwrap();
+        let mut player = Player::new();
+        assert_eq!(player.turn(Instant::now()), Some(Change::Release));
+        player.starts(5.0, "loadfile", |player| {
+            player.submit(
+                1,
+                json!({"kind":"open","source":tone,"startPaused":false,"start":5.0}),
+            );
+        });
+        let ended = player.plays_to_the_end();
+        // Late in the window, still held.
+        assert_eq!(player.turn(ended + HOLD - Duration::from_secs(1)), None);
+        // A seek from the end plays on, on the held output.
+        player.plays_on_held(4.5, "seek", |player| {
+            player.submit(
+                2,
+                json!({"kind":"control","control":{"kind":"seek","seconds":4.5}}),
+            );
+        });
+        // The next end holds again, its own window.
+        player.plays_to_the_end();
+        // Stop at the end: released at once.
+        player.submit(3, json!({"kind":"close"}));
+        let changes = player.until(|player| player.sources.phase() == Phase::Empty);
+        assert_eq!(changes, [Change::Release]);
+        assert!(!player.silence());
         drop(player);
         let _ = std::fs::remove_file(tone);
     }
