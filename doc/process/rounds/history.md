@@ -181,6 +181,16 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 - 11-30: the PR is not merged when done.
 - 12-01: approved the host change: colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback (like deinterlace=auto) and as lavfi offline (snapshots, exports). This also returns the values when the plugin stops. Fable designs (careful host review) and reviews; Opus implements. Palette commands (SDK data patch) not decided.
 
+### Side lane: audio hold 30 min (12-07, loop)
+
+Owner ruling (12-07, "可以，就这么做"): the Windows audio hold keeps the device running for 30 min in a pause and at the end of a file (PotPlayer keeps it indefinitely in both; measured 12-07), then releases; Stop/no source releases at once; GPU warm keeps its own 180 s. Supersedes the 11-11 single 180 s window for audio and the immediate release at the end. Merge, no release (owner decides releases).
+
+Done when: implemented (Opus), reviewed and verified by Fable — normal playback unchanged (real mpv, muted: play, pause, resume, seek, end then replay, stop, file change, long pause) and statistics showing fewer stream opens/reloads under a realistic pattern, before vs after, with PotPlayer as reference; merged to main. The statistics measure exposure (stream restarts), not the driver fault itself.
+
+Log (newest first):
+
+- 12-07: implementation started (branch audio-hold-30min, worktree C:estrawt-audio-hold-30).
+
 ### Open items
 
 - Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage. Proposed logging waits for the owner.
