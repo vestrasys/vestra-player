@@ -796,3 +796,9 @@ msgstr "Los comandos de complementos volverán a preguntar"
 #, x-machine
 msgid "{} (Temporary Window)"
 msgstr "{} (Ventana temporal)"
+
+#. The OSD line when the sound device stopped taking audio (it hangs without an error) and the player went on playing the video without sound; the next file tries the device again.
+#: src/host/handle.rs
+#, x-machine
+msgid "Sound device not responding — playing without sound. Trying again with the next file."
+msgstr "El dispositivo de sonido no responde — reproduciendo sin sonido. Se volverá a intentar con el siguiente archivo."

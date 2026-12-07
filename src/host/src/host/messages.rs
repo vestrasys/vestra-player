@@ -1064,6 +1064,7 @@ fn from_ui(event: &Event) -> bool {
         | Event::OwnerResources(..)
         | Event::Position(..)
         | Event::SubtitleTrack(..)
+        | Event::AudioSilenced
         // Plan step S3a(3): the interface's reports, the core's to handle.
         | Event::Report(_)
         // Plan step S3a(4): the interface's quit, the core's to act on.
@@ -1953,6 +1954,7 @@ mod tests {
             Event::OpenFiles(vec![], true),
             Event::SettingsChecked(1, Ok(())),
             Event::SubtitleTrack(None),
+            Event::AudioSilenced,
         ];
         for event in core {
             let label = event.label();

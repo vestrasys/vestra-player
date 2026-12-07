@@ -1334,8 +1334,11 @@ impl Backend {
                         let state = audio_state(sources.phase(), sources.end_reason(), paused);
                         hold_audio(&mpv, sources.audio_hold(), state);
                         warm_gpu(&mpv, &out_render, &mut gpu_warm, state);
-                        // An audio engine that stopped (`audio_stall`).
-                        sources.watch_audio(&mpv, state);
+                        // An audio engine that stopped (`audio_stall`): the
+                        // fallback to no sound shows one OSD line.
+                        if sources.watch_audio(&mpv, state) {
+                            let _ = events.send(Event::AudioSilenced);
+                        }
                         let _ =
                             events.send(Event::Broadcast("source.state".into(), source_snapshot));
                         pushed_generation = Some(sources.generation());

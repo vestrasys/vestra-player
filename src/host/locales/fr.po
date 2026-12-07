@@ -798,3 +798,9 @@ msgstr "Les commandes des plugins redemanderont"
 #, x-machine
 msgid "{} (Temporary Window)"
 msgstr "{} (Fenêtre temporaire)"
+
+#. The OSD line when the sound device stopped taking audio (it hangs without an error) and the player went on playing the video without sound; the next file tries the device again.
+#: src/host/handle.rs
+#, x-machine
+msgid "Sound device not responding — playing without sound. Trying again with the next file."
+msgstr "Le périphérique audio ne répond pas — lecture sans son. Nouvel essai au prochain fichier."

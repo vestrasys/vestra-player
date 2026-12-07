@@ -796,3 +796,9 @@ msgstr "플러그인 명령이 다시 확인합니다"
 #, x-machine
 msgid "{} (Temporary Window)"
 msgstr "{} (임시 창)"
+
+#. The OSD line when the sound device stopped taking audio (it hangs without an error) and the player went on playing the video without sound; the next file tries the device again.
+#: src/host/handle.rs
+#, x-machine
+msgid "Sound device not responding — playing without sound. Trying again with the next file."
+msgstr "사운드 장치가 응답하지 않습니다 — 소리 없이 재생 중입니다. 다음 파일에서 다시 시도합니다."
