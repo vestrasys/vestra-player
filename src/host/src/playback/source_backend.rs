@@ -194,6 +194,10 @@ pub struct Sources {
     /// (`audio_hold`). Released by the backend's state push, rearmed here
     /// before a command that starts audio (`audio_starts`).
     audio_hold: crate::playback::audio_hold::AudioHold,
+    /// Windows: playing on without sound when the audio engine stops
+    /// (`audio_stall`). Watched by the backend's state push
+    /// (`watch_audio`), restored before a load and on a device change.
+    audio_stall: crate::playback::audio_stall::AudioStall,
     /// Repeats of a running seek not sent (tests read it).
     #[cfg(test)]
     seek_repeats_skipped: usize,
@@ -464,6 +468,31 @@ impl Sources {
     /// reload reaches mpv while that audio starts (`audio_hold`).
     fn audio_starts(&mut self, mpv: &Mpv) {
         crate::playback::audio_hold::follow(mpv, self.audio_hold.starting());
+        self.audio_stall.starting(std::time::Instant::now());
+    }
+    /// Before a `loadfile`: an output silenced by the stall detector comes
+    /// back first (`audio_stall`), then as any command that starts audio.
+    fn audio_loads(&mut self, mpv: &Mpv) {
+        let action = self.audio_stall.loading(std::time::Instant::now());
+        crate::playback::audio_stall::follow(mpv, &mut self.audio_stall, action);
+        self.audio_starts(mpv);
+    }
+    /// The backend's state push, after the audio hold: the stall detector
+    /// reads mpv while the source plays (`audio_stall`).
+    pub fn watch_audio(&mut self, mpv: &Mpv, state: crate::playback::audio_hold::Source) {
+        let playing = state == crate::playback::audio_hold::Source::Playing && !self.producer();
+        let reading = crate::playback::audio_stall::Reading::read(mpv, playing);
+        let action = self.audio_stall.observe(
+            &reading,
+            std::time::Instant::now(),
+            std::time::SystemTime::now(),
+        );
+        crate::playback::audio_stall::follow(mpv, &mut self.audio_stall, action);
+    }
+    /// What a notice of the stall detector would show (none is drawn yet).
+    #[allow(dead_code)]
+    pub fn audio_output(&self) -> crate::playback::audio_stall::Output {
+        self.audio_stall.output()
     }
     /// The current source when it is a local regular file the player
     /// opened (`media.sources.remember`): not a URL or stream, not a
@@ -670,14 +699,14 @@ impl Sources {
             .clone()
             .filter(|id| devices.iter().any(|(present, _)| present == id));
         let wanted = target.as_deref().unwrap_or("auto");
-        if mpv.get_property::<String>("audio-device").ok().as_deref() != Some(wanted)
-            && let Err(error) = mpv.set_property("audio-device", wanted)
-        {
+        let switched = mpv.get_property::<String>("audio-device").ok().as_deref() != Some(wanted);
+        if switched && let Err(error) = mpv.set_property("audio-device", wanted) {
             diag!("host.error audio-device {wanted}: {error}");
         }
         #[cfg(feature = "producer-audio")]
         self.producers.follow_device(target.as_deref());
         self.audio_active = target;
+        let mut changed = switched;
         if let Some(data) = devices_changed(
             &mut self.devices_sent,
             &devices,
@@ -685,6 +714,13 @@ impl Sources {
             self.audio_active.as_deref(),
         ) {
             self.devices_changed = Some(data);
+            changed = true;
+        }
+        // Another device, or the list changed (one plugged in or out): an
+        // output silenced by the stall detector tries again (`audio_stall`).
+        if changed {
+            let action = self.audio_stall.device_changed(std::time::Instant::now());
+            crate::playback::audio_stall::follow(mpv, &mut self.audio_stall, action);
         }
     }
     /// `audio.devices.changed`'s data noted since the last call (the newest).
@@ -1274,7 +1310,7 @@ impl Sources {
                             .map_err(|_| "invalid resolved media descriptor")?;
                     let (source, options) = media.playback(&r.source)?;
                     let options = format!("{options}{}", start_option(r.start));
-                    self.audio_starts(mpv);
+                    self.audio_loads(mpv);
                     let entry = load_with_options(mpv, &source, r.paused, &options)?;
                     self.current_local = None;
                     self.entries.clear();
@@ -2280,7 +2316,7 @@ impl Sources {
         start: Option<f64>,
     ) -> Result<i64, String> {
         self.late_covers = None;
-        self.audio_starts(mpv);
+        self.audio_loads(mpv);
         let start = start_option(start);
         let Some((path, remote)) = leased else {
             return load_options(mpv, source, paused, &start, false);
@@ -4278,7 +4314,7 @@ mod audio_hold_tests {
 
     /// A seekable 6 s tone (a generated `av://lavfi` stream cannot be
     /// sought from its end): 16-bit mono PCM at 8 kHz, one file per test.
-    fn tone(test: &str) -> std::path::PathBuf {
+    pub(super) fn tone(test: &str) -> std::path::PathBuf {
         let path = std::env::temp_dir().join(format!(
             "vestra-audio-hold-{}-{test}.wav",
             std::process::id()
@@ -4395,6 +4431,242 @@ mod audio_hold_tests {
         let changes = player.until(|player| player.sources.phase() == Phase::Empty);
         assert_eq!(changes, [Change::Release]);
         assert!(!player.silence());
+        drop(player);
+        let _ = std::fs::remove_file(tone);
+    }
+}
+
+/// The stall detector on a real mpv (`audio_stall`). An output that stops
+/// consuming is `ao=null` with `ao-null-speed=0` (mpv reads the speed when
+/// it opens the output): nothing is played, `time-pos` and `audio-pts`
+/// stand still with `pause=no` and `core-idle=no`, as on the stalled
+/// engine. Such a `null` output stands for a real one here
+/// (`with_null_as_real`). Silent by construction (no real output).
+#[cfg(test)]
+mod audio_stall_tests {
+    use super::*;
+    use crate::playback::audio_hold::AudioHold;
+    use crate::playback::audio_stall::{AudioStall, GRACE, Output, THRESHOLD};
+    use std::time::{Duration, Instant};
+
+    struct Player {
+        mpv: Mpv,
+        sources: Sources,
+        /// mpv's commands and property writes (`set <name>`), in order.
+        commands: Vec<String>,
+    }
+
+    impl Player {
+        fn new() -> Self {
+            let mpv = Mpv::builder()
+                .unwrap()
+                .set_property("vo", "null")
+                .unwrap()
+                .set_property("ao", "null")
+                .unwrap()
+                .set_property("ao-null-speed", 0.0)
+                .unwrap()
+                .set_property("keep-open", true)
+                .unwrap()
+                .set_property("audio-stream-silence", true)
+                .unwrap()
+                .build()
+                .unwrap();
+            mpv.request_log_messages("debug").unwrap();
+            let sources = Sources {
+                audio_hold: AudioHold::new(true),
+                audio_stall: AudioStall::new(true).with_null_as_real(),
+                ..Default::default()
+            };
+            Self {
+                mpv,
+                sources,
+                commands: Vec::new(),
+            }
+        }
+        fn open(&mut self, id: u64, tone: &str) {
+            self.sources
+                .dispatch(
+                    &self.mpv,
+                    1,
+                    "source.submit",
+                    &json!({"operationId":id,"intent":{"kind":"open","source":tone,"startPaused":false,"start":1.0}}),
+                )
+                .unwrap();
+            self.log();
+        }
+        fn log(&mut self) {
+            while let Some(event) = self.mpv.poll_event() {
+                if let rsmpv::Event::LogMessage(message) = &event {
+                    if let Some(command) = message.text.strip_prefix("Run command: ") {
+                        let name = command.split(',').next().unwrap_or_default();
+                        self.commands.push(name.trim().to_owned());
+                    } else if let Some(set) = message.text.strip_prefix("Set property: ") {
+                        let name = set.split(['=', ' ']).next().unwrap_or_default();
+                        self.commands.push(format!("set {name}"));
+                    }
+                    continue;
+                }
+                self.sources.event(&event);
+            }
+        }
+        /// One state push, as the backend runs it.
+        fn turn(&mut self) {
+            self.log();
+            let snapshot = self.sources.snapshot(&self.mpv);
+            let paused = snapshot["paused"].as_bool() == Some(true);
+            let state = crate::playback::backend::audio_state(
+                self.sources.phase(),
+                self.sources.end_reason(),
+                paused,
+            );
+            let change = self.sources.audio_hold().observe(state, Instant::now());
+            crate::playback::audio_hold::follow(&self.mpv, change);
+            self.sources.watch_audio(&self.mpv, state);
+        }
+        /// Pushes every 100 ms until `done`, `limit` at most.
+        fn until(&mut self, limit: Duration, what: &str, done: impl Fn(&Self) -> bool) {
+            let end = Instant::now() + limit;
+            loop {
+                self.turn();
+                if done(self) {
+                    return;
+                }
+                assert!(
+                    Instant::now() < end,
+                    "{what}: timed out at {:?} {:?} pos {:?} pts {:?} ao {:?} pause {:?} core-idle {:?} seeking {:?}; mpv ran {:?}",
+                    self.sources.phase(),
+                    self.sources.audio_output(),
+                    self.mpv.get_property::<f64>("time-pos").ok(),
+                    self.mpv.get_property::<f64>("audio-pts").ok(),
+                    self.mpv.get_property::<String>("current-ao").ok(),
+                    self.mpv.get_property::<bool>("pause").ok(),
+                    self.mpv.get_property::<bool>("core-idle").ok(),
+                    self.mpv.get_property::<bool>("seeking").ok(),
+                    self.commands
+                );
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+        fn flag(&self, name: &str) -> Option<bool> {
+            self.mpv.get_property::<bool>(name).ok()
+        }
+        fn position(&self) -> f64 {
+            self.mpv.get_property::<f64>("time-pos").unwrap_or(-1.)
+        }
+        /// `name` ran since `from` (mpv logs a command after running it).
+        fn ran_since(&mut self, from: usize, name: &str) -> bool {
+            std::thread::sleep(Duration::from_millis(200));
+            self.log();
+            self.commands[from..].iter().any(|ran| ran == name)
+        }
+    }
+
+    #[test]
+    fn a_stalled_output_is_reopened_then_silenced_and_the_next_file_restores_it() {
+        let tone = super::audio_hold_tests::tone("stall");
+        let tone = tone.to_str().unwrap();
+        let mut player = Player::new();
+        let configured = player.mpv.get_property::<String>("ao").unwrap();
+        let loaded = Instant::now();
+        player.open(1, tone);
+        // The stalled signature: playing, an output open, the position
+        // standing still.
+        player.until(Duration::from_secs(10), "playing", |player| {
+            player.sources.phase() == Phase::Ready
+                && player.mpv.get_property::<String>("current-ao").is_ok()
+        });
+        let stood = player.position();
+        let before = player.commands.len();
+        player.until(Duration::from_secs(15), "reopen", |player| {
+            player.sources.audio_output() == Output::Reopened
+        });
+        assert!(
+            loaded.elapsed() >= GRACE + THRESHOLD,
+            "not within the grace"
+        );
+        assert_eq!(player.flag("pause"), Some(false));
+        assert_eq!(player.flag("core-idle"), Some(false));
+        assert_eq!(player.flag("eof-reached"), Some(false));
+        assert!((player.position() - stood).abs() < 1e-6, "stood still");
+        assert!(
+            player.ran_since(before, "ao-reload"),
+            "{:?}",
+            player.commands
+        );
+        // The engine stays stopped for the reopened output; the next
+        // output mpv opens (the fallback's) runs on the system clock.
+        player.mpv.set_property("ao-null-speed", 1.0).unwrap();
+        let before = player.commands.len();
+        player.until(Duration::from_secs(15), "fallback", |player| {
+            player.sources.audio_output() == Output::Silent
+        });
+        // `null` here already: unchanged, so reloaded (a real output is set
+        // to `null`, which reloads by itself: `audio_stall` tests).
+        assert!(
+            player.ran_since(before, "ao-reload"),
+            "{:?}",
+            player.commands
+        );
+        assert_eq!(player.mpv.get_property::<String>("ao").unwrap(), "null");
+        // The picture plays on without sound: the position moves, with an
+        // output open, and the detector stays quiet.
+        let silenced = player.position();
+        player.until(Duration::from_secs(10), "plays on", |player| {
+            player.position() >= silenced + 1.0
+                && player.mpv.get_property::<String>("current-ao").as_deref() == Ok("null")
+        });
+        assert_eq!(player.sources.audio_output(), Output::Silent);
+        // The next file restores the output before its `loadfile`, and a
+        // stall is watched for again from the start (reopen first).
+        player.mpv.set_property("ao-null-speed", 0.0).unwrap();
+        let before = player.commands.len();
+        player.open(2, tone);
+        assert_eq!(player.sources.audio_output(), Output::Normal);
+        assert!(player.ran_since(before, "loadfile"));
+        let ran = &player.commands[before..];
+        // Here the restored `ao` is `null` again: unchanged, so reloaded.
+        let restored = ran
+            .iter()
+            .position(|name| name == "set ao" || name == "ao-reload");
+        let load = ran.iter().position(|name| name == "loadfile");
+        assert!(
+            restored.is_some() && load.is_some() && restored < load,
+            "{ran:?}"
+        );
+        assert_eq!(player.mpv.get_property::<String>("ao").unwrap(), configured);
+        player.until(Duration::from_secs(15), "reopen again", |player| {
+            player.sources.audio_output() == Output::Reopened
+        });
+        drop(player);
+        let _ = std::fs::remove_file(tone);
+    }
+
+    /// Playback on a working output, paused, sought and played again,
+    /// never touches it.
+    #[test]
+    fn a_working_output_is_never_touched() {
+        let tone = super::audio_hold_tests::tone("stall-working");
+        let tone = tone.to_str().unwrap();
+        let mut player = Player::new();
+        player.mpv.set_property("ao-null-speed", 1.0).unwrap();
+        player.open(1, tone);
+        let before = player.commands.len();
+        player.until(Duration::from_secs(20), "the end", |player| {
+            player.sources.phase() == Phase::Ended
+        });
+        // Sitting at the end (keep-open's pause) for longer than the
+        // threshold changes nothing either.
+        let end = Instant::now() + GRACE + THRESHOLD;
+        player.until(Duration::from_secs(20), "at the end", |_| {
+            Instant::now() >= end
+        });
+        assert_eq!(player.sources.audio_output(), Output::Normal);
+        assert!(
+            !player.ran_since(before, "ao-reload") && !player.ran_since(before, "set ao"),
+            "{:?}",
+            player.commands
+        );
         drop(player);
         let _ = std::fs::remove_file(tone);
     }

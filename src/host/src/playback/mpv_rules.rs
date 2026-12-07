@@ -861,7 +861,7 @@ mod tests {
         for (name, file) in [
             // The player's mpv as it is built.
             ("vo", "backend.rs"),
-            ("ao", "backend.rs"),
+            ("ao", "backend.rs, audio_stall.rs"),
             ("hwdec", "backend.rs, processing.rs"),
             ("hwdec-software-fallback", "backend.rs"),
             ("keep-open", "backend.rs"),
