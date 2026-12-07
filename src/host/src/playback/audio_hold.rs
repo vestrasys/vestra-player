@@ -12,16 +12,26 @@
 //! mpv's manual warns: "This modifies certain subtle player behavior, like
 //! A/V-sync and underrun handling. Enabling this option is strongly
 //! discouraged." It is used anyway for the measured resume, and only for
-//! `HOLD`: a running audio stream keeps Windows from sleeping, and a paused
-//! or finished player must never do that (user ruling 2026-11-11). So:
+//! `HOLD`, 30 minutes (owner ruling 2026-12-07; 180 s before, and released
+//! at once at the end). PotPlayer (measured 2026-12-07) keeps its WASAPI
+//! stream running with silence through pauses and at the end of a file, and
+//! closes it on Stop and on a file change; Vestra's extra reopens (after a
+//! long pause, at the end) were its only stream restarts of its own, and a
+//! stream start is the suspected trigger of a Realtek/THX shared-engine
+//! stall (research note `audio-engine-stall.md`, 2026-12). Not forever: a
+//! running audio stream keeps Windows from sleeping when idle, and a paused
+//! or finished player must not hold that off for long. So:
 //!
 //! - the player starts with silence on (`audio-stream-silence`);
-//! - a pause longer than `HOLD`, the end of the file (keep-open's pause) and
-//!   no source release it: silence off, then `ao-reload` (mpv reads the
-//!   option only when it opens the audio output), and the device stops;
-//! - the next file's load or playback after a long pause or the end arms it
-//!   again, with the same reload when an output is open: the device has to
-//!   start again then anyway. Normal playback never reloads.
+//! - a pause, and the end of the file (keep-open's pause), keep it for
+//!   `HOLD`, counted from the pause or from reaching the end, then release
+//!   it: silence off, then `ao-reload` (mpv reads the option only when it
+//!   opens the audio output), and the device stops;
+//! - a stop, no source, a closed or failed source release it at once;
+//! - the next file's load, or playback after a released pause or end, arms
+//!   it again, with the same reload when an output is open: the device has
+//!   to start again then anyway. Normal playback, and playing again from the
+//!   end while still held, never reload.
 //!
 //! The rearm is done by the command that starts the audio, before it is sent
 //! to mpv (`starting`: `loadfile`, unpausing, a seek from the end that plays
@@ -39,10 +49,10 @@
 
 use std::time::{Duration, Instant};
 
-/// How long a pause keeps the audio device running, and GPU rendering's
-/// GPU busy (`gpu_warm`): one window for both (user ruling 2026-11-11;
-/// 60 s before).
-pub const HOLD: Duration = Duration::from_secs(180);
+/// How long a pause or the end keeps the audio device running (owner
+/// ruling 2026-12-07; 180 s before, then shared with `gpu_warm`, which keeps
+/// its own `gpu_warm::HOLD`).
+pub const HOLD: Duration = Duration::from_secs(30 * 60);
 
 /// What the source is doing, as the state push sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,7 +61,9 @@ pub enum Source {
     Playing,
     /// Ready and paused (not at the end).
     Paused,
-    /// At the end (keep-open's pause), closed, failed or never opened.
+    /// At the end of the file (keep-open's pause).
+    Ended,
+    /// Stopped, closed, failed or never opened.
     Stopped,
     /// Loading (rearmed before its `loadfile`, `AudioHold::starting`).
     Loading,
@@ -75,8 +87,9 @@ pub struct AudioHold {
     enabled: bool,
     /// Silence is on (the device runs through a pause).
     held: bool,
-    /// The current pause began then.
-    paused_since: Option<Instant>,
+    /// The current pause or end (`Source::Paused`, `Source::Ended`) began
+    /// then.
+    idle_since: Option<(Source, Instant)>,
 }
 
 impl AudioHold {
@@ -85,7 +98,7 @@ impl AudioHold {
         Self {
             enabled,
             held: enabled,
-            paused_since: None,
+            idle_since: None,
         }
     }
     /// The player's mpv: Windows only.
@@ -101,15 +114,20 @@ impl AudioHold {
             // Never a reload here: the rearm came before the command
             // (`starting`), and audio may be starting now.
             Source::Loading | Source::Playing => {
-                self.paused_since = None;
+                self.idle_since = None;
                 None
             }
-            Source::Paused => {
-                let since = *self.paused_since.get_or_insert(now);
+            // Counted from the pause, or from reaching the end (a pause that
+            // runs into the end, or a pause after it, starts its own).
+            Source::Paused | Source::Ended => {
+                let since = match self.idle_since {
+                    Some((idle, since)) if idle == state => since,
+                    _ => self.idle_since.insert((state, now)).1,
+                };
                 self.release_if(now.saturating_duration_since(since) >= HOLD)
             }
             Source::Stopped => {
-                self.paused_since = None;
+                self.idle_since = None;
                 self.release_if(true)
             }
         }
@@ -122,7 +140,7 @@ impl AudioHold {
         if !self.enabled {
             return None;
         }
-        self.paused_since = None;
+        self.idle_since = None;
         (!std::mem::replace(&mut self.held, true)).then_some(Change::Rearm)
     }
     fn release_if(&mut self, due: bool) -> Option<Change> {
@@ -199,17 +217,82 @@ mod tests {
     }
 
     #[test]
-    fn the_end_of_the_file_releases_at_once_and_the_next_load_rearms() {
+    fn the_hold_is_30_minutes() {
+        assert_eq!(HOLD, Duration::from_secs(30 * 60));
+    }
+
+    #[test]
+    fn the_end_holds_like_a_pause_counted_from_reaching_it() {
         let t = Instant::now();
         let mut hold = AudioHold::new(true);
         assert_eq!(hold.observe(Source::Playing, t), None);
-        assert_eq!(hold.observe(Source::Stopped, t + S), Some(Change::Release));
-        assert_eq!(hold.observe(Source::Stopped, t + S * 2), None);
-        // The next file rearms before its `loadfile`; loading and playing
-        // then change nothing (no reload while its audio starts).
+        // keep-open's pause is seen as a pause first (the phase still reads
+        // Ready), then as the end: the window starts at the end.
+        assert_eq!(hold.observe(Source::Paused, t + S), None);
+        assert_eq!(hold.observe(Source::Ended, t + S * 2), None);
+        assert_eq!(hold.observe(Source::Ended, t + S + HOLD), None);
+        assert_eq!(hold.observe(Source::Ended, t + S * 2 + HOLD - S / 10), None);
+        assert_eq!(
+            hold.observe(Source::Ended, t + S * 2 + HOLD),
+            Some(Change::Release)
+        );
+        assert_eq!(hold.observe(Source::Ended, t + HOLD * 2), None, "once");
+        // Playing again after the window rearms before the command, as
+        // after a long pause; the state push then changes nothing.
         assert_eq!(hold.starting(), Some(Change::Rearm));
-        assert_eq!(hold.observe(Source::Loading, t + S * 3), None);
-        assert_eq!(hold.observe(Source::Playing, t + S * 4), None);
+        assert_eq!(hold.observe(Source::Playing, t + HOLD * 3), None);
+    }
+
+    #[test]
+    fn playing_again_from_the_end_within_the_window_changes_nothing() {
+        let t = Instant::now();
+        let mut hold = AudioHold::new(true);
+        assert_eq!(hold.observe(Source::Ended, t), None);
+        assert_eq!(hold.observe(Source::Ended, t + HOLD - S), None);
+        // A seek from the end that plays on: still held, no reload.
+        assert_eq!(hold.starting(), None);
+        assert_eq!(hold.observe(Source::Playing, t + HOLD), None);
+        // The next end starts its own window.
+        assert_eq!(hold.observe(Source::Ended, t + HOLD + S), None);
+        assert_eq!(hold.observe(Source::Ended, t + HOLD * 2), None);
+        assert_eq!(
+            hold.observe(Source::Ended, t + HOLD * 2 + S),
+            Some(Change::Release)
+        );
+    }
+
+    #[test]
+    fn a_pause_after_the_end_starts_its_own_window() {
+        let t = Instant::now();
+        let mut hold = AudioHold::new(true);
+        assert_eq!(hold.observe(Source::Ended, t), None);
+        // A seek from the end that keeps the pause.
+        assert_eq!(hold.observe(Source::Paused, t + HOLD - S), None);
+        assert_eq!(hold.observe(Source::Paused, t + HOLD * 2 - S * 2), None);
+        assert_eq!(
+            hold.observe(Source::Paused, t + HOLD * 2 - S),
+            Some(Change::Release)
+        );
+    }
+
+    #[test]
+    fn a_stop_releases_at_once_even_within_the_window_and_the_next_load_rearms() {
+        for idle in [Source::Playing, Source::Paused, Source::Ended] {
+            let t = Instant::now();
+            let mut hold = AudioHold::new(true);
+            assert_eq!(hold.observe(idle, t), None);
+            assert_eq!(
+                hold.observe(Source::Stopped, t + S),
+                Some(Change::Release),
+                "{idle:?}"
+            );
+            assert_eq!(hold.observe(Source::Stopped, t + S * 2), None);
+            // The next file rearms before its `loadfile`; loading and
+            // playing then change nothing (no reload while its audio starts).
+            assert_eq!(hold.starting(), Some(Change::Rearm));
+            assert_eq!(hold.observe(Source::Loading, t + S * 3), None);
+            assert_eq!(hold.observe(Source::Playing, t + S * 4), None);
+        }
     }
 
     #[test]
@@ -311,6 +394,7 @@ mod tests {
         for state in [
             Source::Playing,
             Source::Paused,
+            Source::Ended,
             Source::Stopped,
             Source::Playing,
         ] {

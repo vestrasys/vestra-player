@@ -1132,7 +1132,8 @@ impl Backend {
                                 push.paused(*paused);
                                 // The pause timer starts or ends at once (the
                                 // resume's rearm came before the unpause).
-                                let state = audio_state(sources.phase(), *paused);
+                                let state =
+                                    audio_state(sources.phase(), sources.end_reason(), *paused);
                                 hold_audio(&mpv, sources.audio_hold(), state);
                                 // Stop only: keep-open's pause at the end comes while
                                 // the phase still reads Ready, so a pause starts the
@@ -1330,7 +1331,7 @@ impl Backend {
                         push.published_paused(source_snapshot["paused"].as_bool());
                         // The pause timer and the end (`audio_hold`, `gpu_warm`).
                         let paused = source_snapshot["paused"].as_bool() == Some(true);
-                        let state = audio_state(sources.phase(), paused);
+                        let state = audio_state(sources.phase(), sources.end_reason(), paused);
                         hold_audio(&mpv, sources.audio_hold(), state);
                         warm_gpu(&mpv, &out_render, &mut gpu_warm, state);
                         let _ =
@@ -2525,7 +2526,8 @@ fn no_builtin_scripts(builder: &rsmpv::Builder) -> Result<()> {
 
 /// Windows: the audio device keeps running through short pauses
 /// (`audio_hold`: mpv's `audio-stream-silence`, released after
-/// `audio_hold::HOLD` or at the end); elsewhere mpv's default.
+/// `audio_hold::HOLD` of a pause or at the end, at once on a stop);
+/// elsewhere mpv's default.
 fn keep_audio_device_running(builder: &rsmpv::Builder) -> Result<()> {
     if !cfg!(windows) {
         return Ok(());
@@ -2535,17 +2537,21 @@ fn keep_audio_device_running(builder: &rsmpv::Builder) -> Result<()> {
 }
 
 /// What the audio hold and the GPU warm see of the source
-/// (`audio_hold::Source`).
-fn audio_state(
+/// (`audio_hold::Source`): `end` is why it ended (`Sources::end_reason`);
+/// only the natural end (keep-open's pause) is `Source::Ended`, any other
+/// is a stop.
+pub(super) fn audio_state(
     phase: crate::playback::session::Phase,
+    end: Option<&crate::playback::session::EndReason>,
     paused: bool,
 ) -> crate::playback::audio_hold::Source {
     use crate::playback::audio_hold::Source;
-    use crate::playback::session::Phase;
+    use crate::playback::session::{EndReason, Phase};
     match phase {
         Phase::Ready if paused => Source::Paused,
         Phase::Ready => Source::Playing,
         Phase::Loading => Source::Loading,
+        Phase::Ended if end == Some(&EndReason::Natural) => Source::Ended,
         Phase::Empty | Phase::Ended | Phase::Error => Source::Stopped,
     }
 }
@@ -2776,17 +2782,35 @@ mod tests {
         );
     }
 
-    /// The end of the file (keep-open's pause) releases the device like no
-    /// source; only a ready source pauses or plays.
+    /// The natural end of the file (keep-open's pause) is the end, held
+    /// like a pause; any other end, no source or a failure is a stop.
     #[test]
-    fn the_audio_hold_sees_the_end_as_stopped() {
+    fn the_audio_hold_sees_the_natural_end_as_ended_any_other_as_stopped() {
         use crate::playback::audio_hold::Source;
-        assert_eq!(audio_state(Phase::Ready, false), Source::Playing);
-        assert_eq!(audio_state(Phase::Ready, true), Source::Paused);
-        assert_eq!(audio_state(Phase::Ended, true), Source::Stopped);
-        assert_eq!(audio_state(Phase::Empty, false), Source::Stopped);
-        assert_eq!(audio_state(Phase::Error, false), Source::Stopped);
-        assert_eq!(audio_state(Phase::Loading, false), Source::Loading);
+        use crate::playback::session::EndReason;
+        let natural = Some(&EndReason::Natural);
+        assert_eq!(audio_state(Phase::Ready, None, false), Source::Playing);
+        assert_eq!(audio_state(Phase::Ready, None, true), Source::Paused);
+        assert_eq!(audio_state(Phase::Ended, natural, true), Source::Ended);
+        assert_eq!(audio_state(Phase::Ended, natural, false), Source::Ended);
+        for end in [
+            EndReason::Stopped,
+            EndReason::Replaced,
+            EndReason::Unknown,
+            EndReason::Failed("x".into()),
+        ] {
+            assert_eq!(audio_state(Phase::Ended, Some(&end), true), Source::Stopped);
+        }
+        assert_eq!(audio_state(Phase::Ended, None, true), Source::Stopped);
+        let stopped = Some(&EndReason::Stopped);
+        assert_eq!(audio_state(Phase::Empty, stopped, false), Source::Stopped);
+        assert_eq!(audio_state(Phase::Empty, None, false), Source::Stopped);
+        let failed = EndReason::Failed("x".into());
+        assert_eq!(
+            audio_state(Phase::Error, Some(&failed), false),
+            Source::Stopped
+        );
+        assert_eq!(audio_state(Phase::Loading, None, false), Source::Loading);
     }
 
     /// `jobs.check` takes parts or a snapshotId (missing and null alike
