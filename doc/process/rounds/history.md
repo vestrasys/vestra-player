@@ -77,6 +77,7 @@ This file is the project's round record: how the project got here, the decisions
 - **Recording and capture are general host features** for any playing source (user, 11-07); the built-in capture plugin keeps snapshots, clip export is the Clip Export store plugin (user, 11-09).
 - **Ask Vestra runs commands only**, with approval sheets; no picture effects or shaders yet (user, 11-11/12).
 - **Audio hold rearms before audio starts, never while it starts** (12-07, #525): the `ao-reload` runs before loadfile, before resume from a pause, and before a seek-from-end that resumes; play at the end stays at the end. Fixes "Playing but stuck at the first frames" (0.11.15: 16 of 18 starts in a realistic harness).
+- **Audio hold 30 min, like PotPlayer** (owner, 12-07, #526): the Windows audio hold keeps the device running for 30 min in a pause and at the natural end, then releases; Stop/failed/no source release at once; GPU warm keeps its own 180 s. Verified: Vestra-specific output opens per session 3.14 → 0.75 in 10 000 simulated sessions (PotPlayer model 0); measures exposure, not the driver fault.
 - **A stalled Windows shared audio engine is a driver/APO fault, not ours to repair**: no exclusive-mode reset as a product feature (it kicks other apps' shared clients; effect seen once). Restarting the audio service is not a user remedy (owner, 12-07).
 
 ### Rendering
@@ -140,7 +141,7 @@ Most lessons are rules in agentic-workflow.md, with their evidence. These are no
 | Plugins    | VestraTube: Retry after a failed continuation reuses it; unread nodes in mixed pages are not logged; live test does not tell layouts apart | Its author                                                                               |
 | Plugins    | clipexport highlights drag test flaky on the macOS runner (PR #83)                                                                         | Its author                                                                               |
 | Audio      | Windows shared-engine stall (Realtek ALC298 + THX APO, 12-06, 27 h, 0 events): trigger unknown; short (≤6 s) endpoint-wide stalls reproduced ~1/570 stream starts. Report C:estraesearchaudio-engine-stall.md (§6 mitigation, §7 owner experiments, forensics for the next occurrence) | Owner: armed stall detector (silent video fallback, re-probe per file), its notice (new UI), release with #525; owner experiments (OBS closed, enhancements off, ETW) |
-| Audio      | Hold edge case: a pause ≥180 s ending just before end of file releases then rearms with `ao-reload` with almost no audio left; may hang like bug B; no test | Maintainer: real-mpv test, then fix if it hangs                                          |
+| Audio      | Hold edge case: a release after a 30 min pause moves the position ~0.4 s; within ~0.3 s of the end it flips to Ended and auto-advances (does not hang) releases then rearms with `ao-reload` with almost no audio left; may hang like bug B; no test | Maintainer: real-mpv test, then fix if it hangs                                          |
 | Audio      | Real-device check of resume after a long pause and seek-from-end since #525 (reload runs while paused), Realtek and Bluetooth                | Coordinator, when the screen is free                                                     |
 
 ## 5. Superseded
@@ -181,17 +182,6 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 - 11-30: the PR is not merged when done.
 - 12-01: approved the host change: colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback (like deinterlace=auto) and as lavfi offline (snapshots, exports). This also returns the values when the plugin stops. Fable designs (careful host review) and reviews; Opus implements. Palette commands (SDK data patch) not decided.
 
-### Side lane: audio hold 30 min (12-07, loop)
-
-Owner ruling (12-07, "可以，就这么做"): the Windows audio hold keeps the device running for 30 min in a pause and at the end of a file (PotPlayer keeps it indefinitely in both; measured 12-07), then releases; Stop/no source releases at once; GPU warm keeps its own 180 s. Supersedes the 11-11 single 180 s window for audio and the immediate release at the end. Merge, no release (owner decides releases).
-
-Done when: implemented (Opus), reviewed and verified by Fable — normal playback unchanged (real mpv, muted: play, pause, resume, seek, end then replay, stop, file change, long pause) and statistics showing fewer stream opens/reloads under a realistic pattern, before vs after, with PotPlayer as reference; merged to main. The statistics measure exposure (stream restarts), not the driver fault itself.
-
-Log (newest first):
-
-- 12-07: implementation done (6559801e: Source::Ended for a natural end, audio HOLD 30 min, GPU warm own 180 s; playback tests 491/0, clippy/fmt clean, real-mpv end-replay test added). Fable review + verification (normal playback, before/after restart statistics, PotPlayer reference) running.
-- 12-07: implementation started (branch audio-hold-30min, worktree C:estrawt-audio-hold-30).
-
 ### Open items
 
 - Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage. Proposed logging waits for the owner.
@@ -202,6 +192,7 @@ Log (newest first):
 
 ### Log (newest first)
 
+- 12-07: side lane "audio hold 30 min" done: #526 merged (063366fd), not released. Fable verify: merge; 1787 tests; 52 real-mpv scenarios per build; Vestra-specific output opens −76 %.
 - 12-07 09:xx: side lane "playback stuck at start" done (loop, 12-06 night–12-07). Bug B fixed and merged (#525, not released). Bug A: the Realtek/THX shared audio engine stalled for every client; four research rounds with a critic, ~1 280 owner-free checks in round 4, never reproduced the 27 h state; report C:estraesearchaudio-engine-stall.md. Lasting points folded into §2–§4; mitigation and release wait on the owner.
 - 12-01 midday: GPU acceptance (combined local build, RTX 4070): every effect 60 fps at 4K, no copy-back for the tail, colour parity close (MAD ≤ 7 vs 4.2 floor), sharpen factor calibrated to 0.87. Follow-ups done and re-reviewed (merge): host 058b7fb9 (sharpen 0.87; first file holds eq/hue/deband until its colour matrix is known), plugin a0b943c0 (unavailable chips drawn off; status says why). PRs #512/#513 stay drafts; merge only together with the 0.11.15 bump.
 - 12-01 10:3x: final reviews merge (host 058db3d5, plugin 7d51b9a5). Draft PRs open, not merged: #513 (host) and #512 (video 1.1.18). Loop stopped: everything left waits on the owner — GPU acceptance in the real host (screen), sharpen factor calibration, real RGB/HDR sources for the matrix gate, new UI elements' approval, palette commands (SDK data patch), merge with the 0.11.15 bump.
