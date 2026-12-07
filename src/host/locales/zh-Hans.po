@@ -687,6 +687,5 @@ msgstr "{}（临时窗口）"
 
 #. The OSD line when the sound device stopped taking audio (it hangs without an error) and the player went on playing the video without sound; the next file tries the device again.
 #: src/host/handle.rs
-#, x-machine
 msgid "Sound device not responding — playing without sound. Trying again with the next file."
-msgstr "声音设备无响应——正在无声播放。下一个文件将重试。"
+msgstr "声音设备无响应，已改为无声播放；打开下一个文件时会重试"
