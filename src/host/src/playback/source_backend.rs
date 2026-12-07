@@ -478,8 +478,10 @@ impl Sources {
         self.audio_starts(mpv);
     }
     /// The backend's state push, after the audio hold: the stall detector
-    /// reads mpv while the source plays (`audio_stall`).
-    pub fn watch_audio(&mut self, mpv: &Mpv, state: crate::playback::audio_hold::Source) {
+    /// reads mpv while the source plays (`audio_stall`). `true` when this
+    /// push silenced the output (the fallback began): the backend tells the
+    /// core, which shows one OSD line; the reopen and the restore do not.
+    pub fn watch_audio(&mut self, mpv: &Mpv, state: crate::playback::audio_hold::Source) -> bool {
         let playing = state == crate::playback::audio_hold::Source::Playing && !self.producer();
         let reading = crate::playback::audio_stall::Reading::read(mpv, playing);
         let action = self.audio_stall.observe(
@@ -487,9 +489,11 @@ impl Sources {
             std::time::Instant::now(),
             std::time::SystemTime::now(),
         );
+        let silenced = action == Some(crate::playback::audio_stall::Action::Silence);
         crate::playback::audio_stall::follow(mpv, &mut self.audio_stall, action);
+        silenced
     }
-    /// What a notice of the stall detector would show (none is drawn yet).
+    /// The stall detector's state (`audio_stall`; read by the tests).
     #[allow(dead_code)]
     pub fn audio_output(&self) -> crate::playback::audio_stall::Output {
         self.audio_stall.output()
@@ -4460,6 +4464,9 @@ mod audio_stall_tests {
         sources: Sources,
         /// mpv's commands and property writes (`set <name>`), in order.
         commands: Vec<String>,
+        /// The pushes that reported the output silenced (each is one
+        /// `Event::AudioSilenced`, one OSD line, in the backend).
+        silenced: usize,
     }
 
     impl Player {
@@ -4488,6 +4495,7 @@ mod audio_stall_tests {
                 mpv,
                 sources,
                 commands: Vec::new(),
+                silenced: 0,
             }
         }
         fn open(&mut self, id: u64, tone: &str) {
@@ -4528,7 +4536,9 @@ mod audio_stall_tests {
             );
             let change = self.sources.audio_hold().observe(state, Instant::now());
             crate::playback::audio_hold::follow(&self.mpv, change);
-            self.sources.watch_audio(&self.mpv, state);
+            if self.sources.watch_audio(&self.mpv, state) {
+                self.silenced += 1;
+            }
         }
         /// Pushes every 100 ms until the position read the same for 300 ms
         /// (`limit` at most); that position.
@@ -4633,6 +4643,8 @@ mod audio_stall_tests {
             "{:?}",
             player.commands
         );
+        // The reopen shows nothing.
+        assert_eq!(player.silenced, 0, "no OSD line for the reopen");
         // The engine stays stopped for the reopened output; the next
         // output mpv opens (the fallback's) runs on the system clock.
         player.mpv.set_property("ao-null-speed", 1.0).unwrap();
@@ -4656,6 +4668,9 @@ mod audio_stall_tests {
                 && player.mpv.get_property::<String>("current-ao").as_deref() == Ok("null")
         });
         assert_eq!(player.sources.audio_output(), Output::Silent);
+        // Entering the fallback reported once (one OSD line), not again on
+        // the pushes while it plays on.
+        assert_eq!(player.silenced, 1, "one OSD line for the fallback");
         // The next file restores the output before its `loadfile`, and a
         // stall is watched for again from the start (reopen first).
         player.mpv.set_property("ao-null-speed", 0.0).unwrap();
@@ -4677,6 +4692,8 @@ mod audio_stall_tests {
         player.until(Duration::from_secs(15), "reopen again", |player| {
             player.sources.audio_output() == Output::Reopened
         });
+        // Neither the restore nor the second file's reopen shows a line.
+        assert_eq!(player.silenced, 1, "no OSD line for the restore");
         drop(player);
         let _ = std::fs::remove_file(tone);
     }

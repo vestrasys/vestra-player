@@ -1114,3 +1114,41 @@ fn the_play_pause_binding_leaves_a_generated_stream_alone() {
         "a file: the binding pauses"
     );
 }
+
+/// The audio stall detector's fallback (`playback/audio_stall.rs`): the
+/// playback worker's one `AudioSilenced` shows one OSD line of the player's,
+/// at the default duration, with no buttons; nothing else reaches the
+/// interface.
+#[test]
+fn the_audio_fallback_shows_one_osd_line() {
+    let root = tempfile::tempdir().unwrap();
+    let (mut core, _events, _commands) = core(root.path());
+    let _ = core.copies();
+    core.outbox.clear();
+    core.handle(Event::AudioSilenced);
+    let shown: Vec<_> = core
+        .outbox
+        .iter()
+        .filter_map(|out| match out {
+            Out::Ui(messages::UiCommand::Osd(messages::OsdOp::Show {
+                text,
+                from,
+                actions,
+                duration_ms,
+            })) => Some((text.clone(), *from, actions.is_none(), *duration_ms)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        vec![(
+            crate::i18n::tr(
+                "Sound device not responding — playing without sound. Trying again with the next file."
+            ),
+            None,
+            true,
+            None
+        )]
+    );
+    assert_eq!(core.outbox.len(), 1, "only the OSD line");
+}

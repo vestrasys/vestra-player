@@ -32,9 +32,10 @@
 //! Not the player hangs with their own fixes: bug B (`seeking=yes`, no
 //! output, #525) and an output lost at the end of a file are never armed (no
 //! output, near the end). No exclusive-mode reset (it kicks every other
-//! application off the endpoint). Nothing is shown yet (no notice decided):
-//! each step is written to host.log (`note`, through `logged!`), and
-//! `Output` is what a notice would read (`Sources::audio_output`).
+//! application off the endpoint). Each step is written to host.log (`note`,
+//! through `logged!`); only step 2 is shown: one OSD line of the player's
+//! when the output is silenced (`Sources::watch_audio`, `Event::AudioSilenced`;
+//! owner decision 2026-12-07), none for the reopen or the restore.
 #![forbid(unsafe_code)]
 
 use std::time::{Duration, Instant, SystemTime};
@@ -132,7 +133,7 @@ impl Reading {
 /// `time-pos` and `audio-pts`, as read.
 type Position = (Option<f64>, Option<f64>);
 
-/// What a notice would show (nothing does yet).
+/// Where the detector stands for the current file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Output {
     /// Our audio output as configured.

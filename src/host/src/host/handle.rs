@@ -218,6 +218,10 @@ impl Core {
             Event::OwnerResources(owner, answer) => self.resources_answer(owner, &answer),
             Event::Position(report) => self.triggers_position(report),
             Event::SubtitleTrack(track) => self.triggers_subtitle(track),
+            // The audio stall detector's fallback (`audio_stall`).
+            Event::AudioSilenced => self.show_osd(&crate::i18n::tr(
+                "Sound device not responding — playing without sound. Trying again with the next file.",
+            )),
             // Plan step S3a(3): a report of the interface's, from the queue.
             Event::Report(report) => self.report(*report),
             // Plan step S3a(4): the interface's quit, acted on at the end of
