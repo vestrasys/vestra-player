@@ -19,8 +19,10 @@
 //! `audio-pts` moving for `THRESHOLD` while armed is a stall:
 //!
 //! 1. the first one in a file reopens our audio output (`ao-reload`) and
-//!    watches again; a stall that clears by itself (seen for up to ~6 s)
-//!    costs that one reopen;
+//!    watches again after `GRACE` (a reopened output may start slowly); a
+//!    stall that clears by itself (seen for up to ~6 s) costs that one
+//!    reopen. Only forward progress of `time-pos` or `audio-pts` ends it
+//!    (`audio-pts` is unavailable for a moment after a reload);
 //! 2. a stall after it (still, or again later in the same file) plays on
 //!    without sound: mpv's output becomes `null`, which paces the picture on
 //!    the system clock;
@@ -31,8 +33,8 @@
 //! output, #525) and an output lost at the end of a file are never armed (no
 //! output, near the end). No exclusive-mode reset (it kicks every other
 //! application off the endpoint). Nothing is shown yet (no notice decided):
-//! each step is written to host.log, and `Output` is what a notice would read
-//! (`Sources::audio_output`).
+//! each step is written to host.log (`note`, through `logged!`), and
+//! `Output` is what a notice would read (`Sources::audio_output`).
 #![forbid(unsafe_code)]
 
 use std::time::{Duration, Instant, SystemTime};
@@ -219,41 +221,54 @@ impl AudioStall {
             return None;
         }
         let position = reading.position();
-        match self.still {
-            Some((seen, since)) if seen == position => {
-                if now.saturating_duration_since(since) < THRESHOLD {
-                    return None;
-                }
-            }
-            _ => {
-                if self.still.is_some() && self.output == Output::Reopened {
-                    diag!("playback: audio stall: playing again after the reopen");
+        let Some((seen, since)) = self.still else {
+            self.still = Some((position, now));
+            return None;
+        };
+        match progress(seen, position) {
+            // Only forward progress ends a stall: a value that became
+            // unavailable (`audio-pts` right after a reload) is not.
+            Progress::Forward => {
+                if self.output == Output::Reopened {
+                    note(format_args!(
+                        "playback: audio stall: playing again after the reopen"
+                    ));
                     self.output = Output::Normal;
                 }
                 self.still = Some((position, now));
                 return None;
             }
+            // Moved back without a seek seen (a loop's wrap): counted anew.
+            Progress::Back => {
+                self.still = Some((position, now));
+                return None;
+            }
+            Progress::None if now.saturating_duration_since(since) < THRESHOLD => return None,
+            Progress::None => {}
         }
         let seen = format!(
-            "time-pos {:?}, audio-pts {:?}, ao {:?}, unchanged for {:.1} s while playing",
+            "time-pos {:?}, audio-pts {:?}, ao {:?}, no progress for {:.1} s while playing",
             reading.time_pos,
             reading.audio_pts,
             reading.current_ao.as_deref().unwrap_or(""),
             THRESHOLD.as_secs_f64()
         );
+        self.still = None;
         if self.reopened {
-            diag!(
+            note(format_args!(
                 "playback: audio stall: {seen} after a reopen; playing on without sound (ao={SILENT_AO}) until the next file or a device change"
-            );
-            self.still = None;
+            ));
             self.output = Output::Silent;
             Some(Action::Silence)
         } else {
-            diag!("playback: audio stall: {seen}; reopening the audio output (ao-reload)");
+            note(format_args!(
+                "playback: audio stall: {seen}; reopening the audio output (ao-reload)"
+            ));
             self.reopened = true;
             self.output = Output::Reopened;
-            // Counted again from the reopen.
-            self.still = Some((position, now));
+            // The reopened output may take a while to start (Bluetooth):
+            // counted again only after `GRACE`.
+            self.grace_until = Some(now + GRACE);
             Some(Action::Reopen)
         }
     }
@@ -281,17 +296,51 @@ impl AudioStall {
         self.reopened = false;
         let output = std::mem::replace(&mut self.output, Output::Normal);
         (output == Output::Silent).then(|| {
-            diag!("playback: audio stall: restoring the audio output for {why}");
+            note(format_args!(
+                "playback: audio stall: restoring the audio output for {why}"
+            ));
             Action::Restore
         })
     }
     fn grace(&mut self, now: Instant, why: &str) {
         if !why.is_empty() && self.still.is_some() {
-            diag!("playback: audio stall: watching again after {why}");
+            note(format_args!(
+                "playback: audio stall: watching again after {why}"
+            ));
         }
         self.grace_until = Some(now + GRACE);
         self.still = None;
     }
+}
+
+/// How the position moved since `seen`.
+#[derive(Debug, PartialEq, Eq)]
+enum Progress {
+    /// `time-pos` or `audio-pts` advanced past what was seen.
+    Forward,
+    /// `time-pos` went back.
+    Back,
+    /// Neither advanced (unchanged or unavailable).
+    None,
+}
+
+fn progress(seen: Position, now: Position) -> Progress {
+    let ahead =
+        |seen: Option<f64>, now: Option<f64>| matches!((seen, now), (Some(a), Some(b)) if b > a);
+    if ahead(seen.0, now.0) || ahead(seen.1, now.1) {
+        Progress::Forward
+    } else if ahead(now.0, seen.0) {
+        Progress::Back
+    } else {
+        Progress::None
+    }
+}
+
+/// Every step goes to host.log (`logged!`), release builds included.
+fn note(args: std::fmt::Arguments<'_>) {
+    logged!("{args}");
+    #[cfg(test)]
+    tests::NOTES.with(|notes| notes.borrow_mut().push(args.to_string()));
 }
 
 impl Default for AudioStall {
@@ -305,7 +354,7 @@ pub fn follow(mpv: &rsmpv::Mpv, stall: &mut AudioStall, action: Option<Action>) 
     if let Some(action) = action
         && let Err(error) = apply(mpv, stall, &action)
     {
-        diag!("playback: audio stall {action:?}: {error}");
+        note(format_args!("playback: audio stall {action:?}: {error}"));
     }
 }
 
@@ -342,6 +391,12 @@ fn set_output(mpv: &rsmpv::Mpv, driver: &str) -> Result<(), rsmpv::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+
+    thread_local! {
+        /// What `note` sent to the host log on this test's thread.
+        pub(super) static NOTES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
 
     const S: Duration = Duration::from_secs(1);
     const TICK: Duration = Duration::from_millis(100);
@@ -423,11 +478,11 @@ mod tests {
         let mut stall = AudioStall::new(true);
         clock.run(&mut stall, Duration::ZERO, S * 10, advancing);
         let actions = clock.run(&mut stall, S * 10, S * 30, frozen);
-        // First seen still at 10 s: the reopen at 14 s, then again 4 s
-        // later the fallback; nothing after it.
+        // First seen still at 10 s: the reopen at 14 s, then `GRACE` and 4 s
+        // more the fallback; nothing after it.
         assert_eq!(
             actions,
-            [(S * 14, Action::Reopen), (S * 18, Action::Silence)]
+            [(S * 14, Action::Reopen), (S * 21, Action::Silence)]
         );
         assert_eq!(stall.output(), Output::Silent);
     }
@@ -469,19 +524,19 @@ mod tests {
         for change in [AudioStall::loading, AudioStall::device_changed] {
             let clock = Clock::new();
             let mut stall = AudioStall::new(true);
-            clock.run(&mut stall, Duration::ZERO, S * 10, frozen);
+            clock.run(&mut stall, Duration::ZERO, S * 12, frozen);
             assert_eq!(stall.output(), Output::Silent);
             assert_eq!(
-                change(&mut stall, clock.at(S * 10).0),
+                change(&mut stall, clock.at(S * 12).0),
                 Some(Action::Restore)
             );
             assert_eq!(stall.output(), Output::Normal);
-            assert_eq!(change(&mut stall, clock.at(S * 10).0), None, "once");
+            assert_eq!(change(&mut stall, clock.at(S * 12).0), None, "once");
             // Its own grace, then a stall starts again at the reopen.
-            let actions = clock.run(&mut stall, S * 10, S * 20, frozen);
+            let actions = clock.run(&mut stall, S * 12, S * 20, frozen);
             assert_eq!(
                 actions,
-                [(S * 17, Action::Reopen), (S * 21, Action::Silence)]
+                [(S * 19, Action::Reopen), (S * 26, Action::Silence)]
             );
         }
     }
@@ -640,6 +695,86 @@ mod tests {
             ..playing(1.)
         });
         assert_eq!(actions, [(S * 4, Action::Reopen)]);
+    }
+
+    /// After the detector's own `ao-reload`, `audio-pts` is unavailable for
+    /// a while: that is not progress, the output stays `Reopened`.
+    #[test]
+    fn an_unavailable_value_after_the_reopen_is_not_recovery() {
+        let clock = Clock::new();
+        let mut stall = AudioStall::new(true);
+        let actions = clock.run(&mut stall, Duration::ZERO, S * 12, |t| {
+            let mut reading = playing(12.5);
+            if t >= S * 4 {
+                reading.audio_pts = None;
+            }
+            reading
+        });
+        assert_eq!(
+            actions,
+            [(S * 4, Action::Reopen), (S * 11, Action::Silence)]
+        );
+        let clock = Clock::new();
+        let mut stall = AudioStall::new(true);
+        clock.run(&mut stall, Duration::ZERO, S * 4 + TICK, frozen);
+        assert_eq!(stall.output(), Output::Reopened);
+        clock.run(&mut stall, S * 4 + TICK, S * 6, |_| Reading {
+            audio_pts: None,
+            ..playing(12.5)
+        });
+        assert_eq!(stall.output(), Output::Reopened, "still stalled");
+        // Moving forward again is.
+        clock.run(&mut stall, S * 10, S, |t| playing(12.5 + t.as_secs_f64()));
+        assert_eq!(stall.output(), Output::Normal);
+    }
+
+    /// An output that takes a few seconds to start again after the reopen
+    /// (Bluetooth) is not silenced.
+    #[test]
+    fn the_reopen_gets_a_grace_for_a_slow_restart() {
+        let clock = Clock::new();
+        let mut stall = AudioStall::new(true);
+        let actions = clock.run(&mut stall, Duration::ZERO, S * 30, |t| {
+            if t < S * 9 {
+                playing(12.5)
+            } else {
+                playing(12.5 + (t - S * 9).as_secs_f64())
+            }
+        });
+        // Reopened at 4 s, silent at 7 s without the grace; restarted at 9 s.
+        assert_eq!(actions, [(S * 4, Action::Reopen)]);
+        assert_eq!(stall.output(), Output::Normal);
+    }
+
+    /// Each step reaches the host log (`note` → `logged!`), and nothing in
+    /// the module writes to stderr alone.
+    #[test]
+    fn every_step_goes_to_the_host_log() {
+        NOTES.with(|notes| notes.borrow_mut().clear());
+        let clock = Clock::new();
+        let mut stall = AudioStall::new(true);
+        clock.run(&mut stall, Duration::ZERO, S * 12, frozen);
+        stall.loading(clock.at(S * 12).0);
+        let notes = NOTES.with(|notes| notes.take());
+        let steps = [
+            "reopening the audio output",
+            "playing on without sound",
+            "restoring the audio output for the next file",
+        ];
+        assert_eq!(notes.len(), steps.len(), "{notes:?}");
+        for (note, step) in notes.iter().zip(steps) {
+            assert!(
+                note.starts_with("playback: audio stall: ") && note.contains(step),
+                "{note}"
+            );
+        }
+        let source = include_str!("audio_stall.rs");
+        let code = &source[..source.find("#[cfg(test)]\nmod tests").unwrap()];
+        assert!(
+            !code.contains(concat!("diag", "!(")),
+            "diag! is stderr only"
+        );
+        assert_eq!(code.matches(concat!("logged", "!(")).count(), 1);
     }
 
     #[test]
