@@ -4210,15 +4210,16 @@ mod audio_hold_tests {
         /// `start` sends a command that starts audio while the hold is
         /// released: silence is on when it returns, the reload (if any) ran
         /// before the command mpv ran for it (`sent`), and none ran from then
-        /// until the audio played for 0.3 s; the state push changed nothing.
-        /// Whether a reload ran.
-        fn starts(&mut self, sent: &str, start: impl FnOnce(&mut Self)) -> bool {
+        /// until the audio played 0.3 s past `from` (where it starts: given,
+        /// not read, as a seek or a load may not have landed when the
+        /// command returns); the state push changed nothing. Whether a
+        /// reload ran.
+        fn starts(&mut self, from: f64, sent: &str, start: impl FnOnce(&mut Self)) -> bool {
             assert!(!self.silence(), "released before");
             self.turn(Instant::now());
             let before = self.commands.len();
             start(self);
             assert!(self.silence(), "rearmed before the command returned");
-            let from = self.position().max(0.);
             let changes = self.until(|player| {
                 player.mpv.get_property::<String>("current-ao").is_ok()
                     && player.position() >= from + 0.3
@@ -4272,7 +4273,7 @@ mod audio_hold_tests {
         // Start-up: nothing open, released.
         assert_eq!(player.turn(Instant::now()), Some(Change::Release));
         // A file opened while released.
-        player.starts("loadfile", |player| {
+        player.starts(5.0, "loadfile", |player| {
             player.submit(
                 1,
                 json!({"kind":"open","source":tone,"startPaused":false,"start":5.0}),
@@ -4283,7 +4284,7 @@ mod audio_hold_tests {
         assert!(player.turn(Instant::now()).is_none());
         assert_eq!(changes, [Change::Release]);
         // A seek from the end plays on.
-        player.starts("seek", |player| {
+        player.starts(0.0, "seek", |player| {
             player.submit(
                 2,
                 json!({"kind":"control","control":{"kind":"seek","seconds":0.0}}),
@@ -4298,7 +4299,8 @@ mod audio_hold_tests {
         let paused = Instant::now();
         assert_eq!(player.turn(paused), None);
         assert_eq!(player.turn(paused + HOLD), Some(Change::Release));
-        let reloaded = player.starts("set pause", |player| {
+        let resumed = player.position();
+        let reloaded = player.starts(resumed, "set pause", |player| {
             player.submit(
                 4,
                 json!({"kind":"control","control":{"kind":"pause","paused":false}}),
@@ -4309,7 +4311,7 @@ mod audio_hold_tests {
         player.submit(5, json!({"kind":"close"}));
         let changes = player.until(|player| player.sources.phase() == Phase::Empty);
         assert_eq!(changes, [Change::Release]);
-        player.starts("loadfile", |player| {
+        player.starts(0.0, "loadfile", |player| {
             player.submit(6, json!({"kind":"open","source":tone,"startPaused":false}));
         });
         drop(player);
