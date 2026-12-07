@@ -4380,6 +4380,12 @@ mod audio_hold_tests {
         let paused = Instant::now();
         assert_eq!(player.turn(paused), None);
         assert_eq!(player.turn(paused + HOLD), Some(Change::Release));
+        // The release's reload closed the output; mpv opens it again while
+        // paused, some time later (under load, later than the resume below
+        // was sent, which then found no output to reload). Wait for it.
+        let changes =
+            player.until(|player| player.mpv.get_property::<String>("current-ao").is_ok());
+        assert_eq!(changes, [], "the state push changed nothing");
         let resumed = player.position();
         let reloaded = player.starts(resumed, "set pause", |player| {
             player.submit(
@@ -4524,6 +4530,23 @@ mod audio_stall_tests {
             crate::playback::audio_hold::follow(&self.mpv, change);
             self.sources.watch_audio(&self.mpv, state);
         }
+        /// Pushes every 100 ms until the position read the same for 300 ms
+        /// (`limit` at most); that position.
+        fn settled(&mut self, limit: Duration) -> f64 {
+            let end = Instant::now() + limit;
+            let mut seen = (self.position(), Instant::now());
+            loop {
+                self.turn();
+                std::thread::sleep(Duration::from_millis(100));
+                let position = self.position();
+                if position != seen.0 {
+                    seen = (position, Instant::now());
+                } else if seen.1.elapsed() >= Duration::from_millis(300) {
+                    return position;
+                }
+                assert!(Instant::now() < end, "never settled, at {position}");
+            }
+        }
         /// Pushes every 100 ms until `done`, `limit` at most.
         fn until(&mut self, limit: Duration, what: &str, done: impl Fn(&Self) -> bool) {
             let end = Instant::now() + limit;
@@ -4576,11 +4599,27 @@ mod audio_stall_tests {
             player.sources.phase() == Phase::Ready
                 && player.mpv.get_property::<String>("current-ao").is_ok()
         });
-        let stood = player.position();
+        // Settled: the same position for 300 ms (under load the first
+        // readings may still move up to where the output stopped taking).
+        let stood = player.settled(Duration::from_secs(10));
+        assert_eq!(player.sources.audio_output(), Output::Normal, "too late");
         let before = player.commands.len();
-        player.until(Duration::from_secs(15), "reopen", |player| {
-            player.sources.audio_output() == Output::Reopened
-        });
+        // The position just before the push that reopened (the reload
+        // itself may move it).
+        let end = Instant::now() + Duration::from_secs(15);
+        let last = loop {
+            let last = player.position();
+            player.turn();
+            if player.sources.audio_output() == Output::Reopened {
+                break last;
+            }
+            assert!(
+                Instant::now() < end,
+                "no reopen; mpv ran {:?}",
+                player.commands
+            );
+            std::thread::sleep(Duration::from_millis(100));
+        };
         assert!(
             loaded.elapsed() >= GRACE + THRESHOLD,
             "not within the grace"
@@ -4588,7 +4627,7 @@ mod audio_stall_tests {
         assert_eq!(player.flag("pause"), Some(false));
         assert_eq!(player.flag("core-idle"), Some(false));
         assert_eq!(player.flag("eof-reached"), Some(false));
-        assert!((player.position() - stood).abs() < 1e-6, "stood still");
+        assert!((last - stood).abs() < 1e-6, "stood still: {stood} → {last}");
         assert!(
             player.ran_since(before, "ao-reload"),
             "{:?}",
