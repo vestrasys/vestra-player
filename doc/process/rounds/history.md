@@ -189,6 +189,7 @@ Done when: implemented (Opus), reviewed and verified by Fable — normal playbac
 
 Log (newest first):
 
+- 12-07: implementation done (6559801e: Source::Ended for a natural end, audio HOLD 30 min, GPU warm own 180 s; playback tests 491/0, clippy/fmt clean, real-mpv end-replay test added). Fable review + verification (normal playback, before/after restart statistics, PotPlayer reference) running.
 - 12-07: implementation started (branch audio-hold-30min, worktree C:estrawt-audio-hold-30).
 
 ### Open items
