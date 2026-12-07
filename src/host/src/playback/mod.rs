@@ -3,6 +3,7 @@
 //! render targets and frame pacing).
 
 pub(crate) mod audio_hold;
+pub(crate) mod audio_stall;
 pub(crate) mod backend;
 pub(crate) mod cover_listing;
 pub(crate) mod effects;
