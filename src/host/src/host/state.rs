@@ -282,7 +282,8 @@ pub(crate) fn source_title(source: &Value) -> String {
 impl Core {
     /// Keep the sleep assertion in line with what is playing: ready and not
     /// paused (media or stream), video when a frame arrived within a second
-    /// (`last_frame`, from `UiReport::FrameShown`; plan step S2f(2)).
+    /// (`last_frame`, from `UiReport::FrameShown`, software or GPU frames;
+    /// plan step S2f(2)).
     pub(crate) fn power_tick(&mut self) {
         let source = &self.last_source;
         let playback = power::Playback {

@@ -35,6 +35,25 @@ pub(crate) fn queue_resized() {
     }
 }
 
+/// GPU rendering's shown frames for the display hold (`Core::power_tick`).
+/// Software frames report `UiReport::FrameShown` where they are set on the
+/// video area (`Host::show_frame`); GPU frames never pass there, so the
+/// window tick reads the renderer's count of frames its windows showed
+/// (`GpuBackend::shown`: each new frame once, not a redraw of the same one,
+/// not a Windows warm frame) and reports when it moved.
+#[derive(Debug, Default)]
+pub(crate) struct GpuShown(Option<u64>);
+
+impl GpuShown {
+    /// `shown`: the count now, `None` without a GPU renderer. The first look
+    /// after none is only the baseline.
+    pub(crate) fn report(&mut self, shown: Option<u64>, now: Instant) -> Option<UiReport> {
+        let before = std::mem::replace(&mut self.0, shown);
+        matches!((before, shown), (Some(seen), Some(count)) if seen != count)
+            .then_some(UiReport::FrameShown(now))
+    }
+}
+
 /// `VESTRA_TEST_NO_VIDEO_IMAGE=1` (diagnostics): frames are rendered,
 /// uploaded and counted, but never set on the video area, so the window's
 /// draw cost can be measured without the video in it.
@@ -206,6 +225,15 @@ impl Host {
             render.presentation.draw_end(Instant::now(), false);
         })));
         self.playback.render.presentation.start_counting();
+    }
+    /// The window tick's GPU part of the display hold (`GpuShown`): a
+    /// `FrameShown` when the GPU renderer's windows showed a new frame since
+    /// the last tick (coalesced like the software path's, last value wins).
+    pub(crate) fn report_gpu_frames(&mut self) {
+        let shown = self.playback.render.gpu().map(|gpu| gpu.shown());
+        if let Some(report) = self.gpu_shown.report(shown, Instant::now()) {
+            self.ui_report(report);
+        }
     }
     /// Set the newest rendered frame on the video area (no copy: the renderer
     /// drew into this buffer).

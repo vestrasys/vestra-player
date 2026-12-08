@@ -893,6 +893,9 @@ pub(crate) struct Host {
     /// GPU rendering with host pacing: the frame callback that owes the main
     /// window a draw is registered (`gpu_pacing_hook`).
     pub(crate) gpu_paced: bool,
+    /// GPU rendering: the windows' shown-frame count last seen, for the
+    /// display hold (`report_gpu_frames`).
+    pub(crate) gpu_shown: video::GpuShown,
     /// File drops (R-U2): the drop being collected (`Drops::arrived`,
     /// `due`). Only that part of this value is used: the registry of
     /// providers and listening panels is the core's (`Core::drops`; plan
