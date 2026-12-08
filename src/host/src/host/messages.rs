@@ -594,7 +594,8 @@ pub(crate) enum UiReport {
     /// wins.
     Displays(Value),
     /// A video frame was shown at this time (`power_tick`, `power` on the
-    /// core, K10): last value wins.
+    /// core, K10): last value wins. Software frames from `show_frame`, GPU
+    /// frames from the window tick (`video::GpuShown`).
     FrameShown(Instant),
     /// The UI's result of an ordered request with a reply: the view ops
     /// (rows 36–39), `ui.setMount` (41), `settings.set` / `.show` (83c,

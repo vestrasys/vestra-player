@@ -22,6 +22,8 @@ impl Host {
         self.sync_tables();
         self.pip_tick();
         self.menu_tick();
+        // GPU frames keep the display awake as software ones do.
+        self.report_gpu_frames();
         let Some(shell) = self.shell.as_ref().map(ComponentHandle::clone_strong) else {
             return;
         };

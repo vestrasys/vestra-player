@@ -1152,3 +1152,62 @@ fn the_audio_fallback_shows_one_osd_line() {
     );
     assert_eq!(core.outbox.len(), 1, "only the OSD line");
 }
+
+/// The display stays awake under GPU rendering (2026-12-08: on a MacBook on
+/// battery the display slept during playback, because only software frames
+/// reported `FrameShown`): a new frame the GPU renderer's windows showed
+/// reaches the core as `FrameShown`, and the hold becomes the display's; no
+/// new frame (paused, a warm frame, no GPU renderer) reports nothing, and
+/// the hold falls back to the system's once the last frame is a second old.
+#[test]
+fn gpu_frames_keep_the_display_awake() {
+    use crate::power::{Assertion, Hold, Power};
+    use std::sync::{Arc, Mutex};
+    struct Fake;
+    impl Assertion for Fake {
+        fn stop(&mut self) {}
+    }
+    let root = tempfile::tempdir().unwrap();
+    let (mut core, _events, _commands) = core(root.path());
+    let held = Arc::new(Mutex::new(Vec::<Hold>::new()));
+    let log = held.clone();
+    core.power = Power::new(Box::new(move |hold| {
+        log.lock().unwrap().push(hold);
+        Ok(Box::new(Fake) as Box<dyn Assertion>)
+    }));
+    core.power.request(7, "playing").unwrap();
+    core.handle(Event::Broadcast(
+        "source.state".into(),
+        json!({"phase":"ready","paused":false,"source":"/clips/a.mkv"}),
+    ));
+    let last = || *held.lock().unwrap().last().unwrap();
+    // Before a frame: system sleep only.
+    core.power_tick();
+    assert_eq!(last(), Hold { display: false });
+    // The window tick's reads of the GPU renderer's shown count.
+    let mut gpu = super::video::GpuShown::default();
+    let now = Instant::now();
+    assert!(gpu.report(None, now).is_none(), "no GPU renderer");
+    assert!(
+        gpu.report(Some(5), now).is_none(),
+        "the first count is the baseline"
+    );
+    assert!(gpu.report(Some(5), now).is_none(), "no new frame");
+    let report = gpu.report(Some(6), now).expect("a new frame was shown");
+    assert!(matches!(report, messages::UiReport::FrameShown(at) if at == now));
+    core.report(report);
+    core.power_tick();
+    assert_eq!(last(), Hold { display: true }, "the display is held");
+    // A frame older than a second: back to system sleep only.
+    core.last_frame = Some(now - Duration::from_secs(2));
+    core.power_tick();
+    assert_eq!(last(), Hold { display: false });
+    // The interface runs it every window tick, from the renderer's count.
+    let window = include_str!("window.rs");
+    let tick = &window[window.find("fn window_tick(").unwrap()..];
+    let tick = &tick[..tick.find("let Some(shell)").unwrap()];
+    assert!(tick.contains("self.report_gpu_frames();"));
+    let video = include_str!("video.rs");
+    let hook = &video[video.find("fn report_gpu_frames(").unwrap()..];
+    assert!(hook[..hook.find("\n    }").unwrap()].contains("gpu.shown()"));
+}

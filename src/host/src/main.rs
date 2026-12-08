@@ -829,6 +829,7 @@ fn player() -> Result<()> {
         render_continuous: false,
         pip_gpu: Default::default(),
         gpu_paced: false,
+        gpu_shown: Default::default(),
         drops: Default::default(),
         settings: Default::default(),
         settings_category: None,
