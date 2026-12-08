@@ -2002,6 +2002,160 @@ export component W inherits Window {
         shell.hide().unwrap();
     }
 
+    /// G-05 and the double click (mpv's input.c, PotPlayer): the press that
+    /// completes a double click never starts a window drag; it still goes
+    /// full screen (the double click fires on its release). A press that
+    /// follows a click after the double-click interval drags as before, and
+    /// so does a press right after a drag (the double click it would
+    /// complete is swallowed); a press that dragged never goes full screen.
+    #[test]
+    fn the_press_that_completes_a_double_click_never_drags_the_window() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        headless();
+        let composed = Composed::new(&bar_and_sidebar());
+        let shell = &composed.shell;
+        shell.set_property("bottom-visible", false.into()).unwrap();
+        shell.set_property("sidebar-visible", false.into()).unwrap();
+        let log: Rc<RefCell<Vec<String>>> = Rc::default();
+        let sink = log.clone();
+        shell
+            .set_callback("mouse-input", move |args| {
+                if let Some(slint_interpreter::Value::String(name)) = args.first() {
+                    sink.borrow_mut().push(name.to_string());
+                }
+                slint_interpreter::Value::Bool(true)
+            })
+            .unwrap();
+        let sink = log.clone();
+        shell
+            .set_callback("drag-window", move |_| {
+                sink.borrow_mut().push("drag".into());
+                slint_interpreter::Value::Void
+            })
+            .unwrap();
+        shell
+            .set_callback(
+                "count-press",
+                crate::playback::video_click::count_press_callback(),
+            )
+            .unwrap();
+        shell.window().set_size(slint::LogicalSize::new(800., 600.));
+        shell.show().unwrap();
+        settle_layout(shell.window());
+        let window = shell.window();
+        let left = PointerEventButton::Left;
+        let at = |x: f32, y: f32| slint::LogicalPosition::new(x, y);
+        let press = |x: f32, y: f32| {
+            window.dispatch_event(WindowEvent::PointerMoved { position: at(x, y) });
+            window.dispatch_event(WindowEvent::PointerPressed {
+                position: at(x, y),
+                button: left,
+            });
+        };
+        let move_to = |x: f32, y: f32| {
+            window.dispatch_event(WindowEvent::PointerMoved { position: at(x, y) })
+        };
+        let release = |x: f32, y: f32| {
+            window.dispatch_event(WindowEvent::PointerReleased {
+                position: at(x, y),
+                button: left,
+            })
+        };
+        let click = |x: f32, y: f32| {
+            press(x, y);
+            release(x, y);
+        };
+        // Each case starts well apart from the last: no press of one counts
+        // towards a double click of the next.
+        let apart = || std::thread::sleep(std::time::Duration::from_millis(600));
+        let take = || std::mem::take(&mut *log.borrow_mut()).join(" ");
+        let mut seen = Vec::new();
+        // 1. A click, then a press within the interval that moves 20px: no
+        //    drag (before: a drag, and full screen too where the system
+        //    delivers the release after it, as macOS and Linux).
+        click(400., 300.);
+        press(400., 300.);
+        move_to(420., 300.);
+        seen.push(("double, moved", take()));
+        release(420., 300.);
+        seen.push(("  its release", take()));
+        apart();
+        // 2. A double click that does not move: full screen, as before.
+        click(400., 300.);
+        click(400., 300.);
+        seen.push(("double, still", take()));
+        apart();
+        // 3. A click, then a press after the interval that moves: a drag.
+        click(400., 300.);
+        apart();
+        press(400., 300.);
+        move_to(420., 300.);
+        release(420., 300.);
+        seen.push(("after the interval, moved", take()));
+        apart();
+        // 4. A press that drags (release kept by the system), then a click
+        //    at once: no drag, and its double click is swallowed.
+        press(400., 300.);
+        move_to(420., 300.);
+        click(400., 300.);
+        seen.push(("drag, then a click", take()));
+        apart();
+        // 5. A press that drags (release delivered), then a press at once
+        //    that moves: a drag (the swallowed double click is no double),
+        //    and no full screen on its release (before: both).
+        press(400., 300.);
+        move_to(420., 300.);
+        release(420., 300.);
+        press(400., 300.);
+        move_to(420., 300.);
+        release(420., 300.);
+        seen.push(("drag, then a press that moves", take()));
+        apart();
+        // 6. A double click, then a third press at once that moves: it
+        //    completes no double click, so it drags.
+        click(400., 300.);
+        click(400., 300.);
+        press(400., 300.);
+        move_to(420., 300.);
+        release(420., 300.);
+        seen.push(("double, then a third that moves", take()));
+        apart();
+        // 7. Three clicks, then a fourth press at once that moves: it
+        //    completes the second double click, so no drag.
+        click(400., 300.);
+        click(400., 300.);
+        click(400., 300.);
+        press(400., 300.);
+        move_to(420., 300.);
+        seen.push(("three clicks, then a fourth that moves", take()));
+        release(420., 300.);
+        let report = format!("{seen:#?}");
+        let expected = [
+            ("double, moved", ""),
+            ("  its release", "LeftDoubleClick:RightHalf"),
+            ("double, still", "LeftDoubleClick:RightHalf"),
+            ("after the interval, moved", "drag"),
+            ("drag, then a click", "drag"),
+            ("drag, then a press that moves", "drag drag"),
+            (
+                "double, then a third that moves",
+                "LeftDoubleClick:RightHalf drag",
+            ),
+            (
+                "three clicks, then a fourth that moves",
+                "LeftDoubleClick:RightHalf",
+            ),
+        ];
+        assert_eq!(
+            seen,
+            expected.map(|(case, events)| (case, events.to_owned())),
+            "{report}"
+        );
+        shell.hide().unwrap();
+    }
+
     /// Slint 1.17+ (see `settle_layout`): hiding the docked sidebar (an `if`
     /// in the shell's layout) and reading the video area in the same turn,
     /// as the window tick and `window.setVideoArea` do.

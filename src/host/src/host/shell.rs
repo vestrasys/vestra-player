@@ -180,6 +180,8 @@ impl Host {
             }
             SValue::Void
         })?;
+        // The press that completes a double click starts no drag (mpv, PotPlayer).
+        window.set_callback("count-press", video_click::count_press_callback())?;
         let events = self.events.clone();
         window.set_callback("pip-return", move |_| {
             let _ = events.send(Event::PipReturn(generation));
