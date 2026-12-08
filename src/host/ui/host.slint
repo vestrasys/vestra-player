@@ -192,6 +192,9 @@ export component HostWindow inherits Window {
     callback left-release(float, float, bool);
     // G-05: the pointer dragged the video: the system moves the window.
     callback drag-window();
+    // Every press on the video (x, y, left button): true when it completes a
+    // double click as Slint counts them for `double-clicked`.
+    callback count-press(float, float, bool) -> bool;
     // IA-CORE-12: a double click on the video during picture-in-picture.
     callback pip-return();
     out property <float> pointer-x: mouse.mouse-x / 1px;
@@ -283,6 +286,8 @@ export component HostWindow inherits Window {
                             // next press can complete a double click: ignore that one.
                             private property <bool> drag-swallow;
                             private property <bool> swallow-press;
+                            // This press moved the window: its release is no double click.
+                            private property <bool> dragged;
                             mouse-cursor: root.cursor-hidden ? MouseCursor.none : MouseCursor.default;
                             changed mouse-x => { root.window-input("activity"); }
                             changed mouse-y => { root.window-input("activity"); }
@@ -292,11 +297,12 @@ export component HostWindow inherits Window {
                                     self.drag-armed = false;
                                     self.drag-swallow = true;
                                     self.swallow-press = false;
+                                    self.dragged = true;
                                     root.drag-window();
                                 }
                             }
                             double-clicked => {
-                                if self.swallow-press { return; }
+                                if self.swallow-press || self.dragged { return; }
                                 // IA-CORE-12: during picture-in-picture a double click
                                 // brings the video back instead of toggling fullscreen.
                                 if root.picture-in-picture {
@@ -312,11 +318,18 @@ export component HostWindow inherits Window {
                                 self.mods = event.modifiers;
                                 if event.kind == PointerEventKind.down {
                                     canvas.focus(); root.window-input("activity");
+                                    // As mpv and PotPlayer: the press that completes a double
+                                    // click never starts a drag, unless that double click is
+                                    // swallowed after a drag (`drag-swallow`).
+                                    let doubles = root.count-press(self.mouse-x / 1px, self.mouse-y / 1px,
+                                        event.button == PointerEventButton.left);
                                     if event.button == PointerEventButton.left {
                                         self.press-x = self.mouse-x;
                                         self.press-y = self.mouse-y;
                                         self.drag-armed = !event.modifiers.control && !event.modifiers.alt
-                                            && !event.modifiers.shift && !event.modifiers.meta;
+                                            && !event.modifiers.shift && !event.modifiers.meta
+                                            && (!doubles || self.drag-swallow);
+                                        self.dragged = false;
                                         self.swallow-press = self.drag-swallow;
                                         root.window-input("capture");
                                         // No click during picture-in-picture: the double click

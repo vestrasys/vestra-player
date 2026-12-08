@@ -105,6 +105,83 @@ pub fn immediate(
             .is_some_and(|command| command.state.checked.is_some())
 }
 
+/// The presses on the video counted as Slint counts them for the
+/// `TouchArea`'s `double-clicked` (i-slint-core 1.18 `input::ClickState`,
+/// which no Slint event exposes), so that the press whose release goes full
+/// screen is known when it goes down: that press never starts a window drag
+/// (G-05, as mpv's input.c and PotPlayer). A press repeats the last one when
+/// it is the same button, within Slint's click interval (its platform
+/// default, which the winit backend keeps) and near the first press of the
+/// run; every second repeated press completes a double click.
+///
+/// A known divergence: Slint's count is window-level and also starts over
+/// when the top item under the pointer changes (i-slint-core 1.18.1
+/// `window.rs`, after the dispatch), while this one sees only presses on the
+/// video's `TouchArea`. Where the two disagree, one press either neither
+/// drags nor goes full screen, or drags as before; never both, since a press
+/// that dragged ignores its double click (host.slint's `dragged`).
+///
+/// Recheck on every Slint upgrade against i-slint-core's
+/// `input.rs` `ClickState::check_repeat` (interval, distance, button, count)
+/// and `TouchArea`'s `double-clicked` (odd count on release); the
+/// `ui::view::tests::the_press_that_completes_a_double_click_never_drags_the_window`
+/// test fails if they part.
+#[derive(Debug, Default)]
+pub struct ClickCount {
+    last: Option<Instant>,
+    first: (f64, f64),
+    left: bool,
+    count: u8,
+}
+
+/// `Platform::click_interval`'s default (Slint 1.18).
+pub const SLINT_CLICK_INTERVAL: Duration = Duration::from_millis(500);
+/// Slint's repeat distance: less than 10 logical px from the run's first press.
+const SLINT_CLICK_DISTANCE: f64 = 10.;
+
+impl ClickCount {
+    /// A press at (x, y) (`left`: the left button): whether it completes a
+    /// left double click.
+    pub fn press(&mut self, now: Instant, x: f64, y: f64, left: bool) -> bool {
+        let repeat = self
+            .last
+            .is_some_and(|last| now.duration_since(last) < SLINT_CLICK_INTERVAL)
+            && left == self.left
+            && (self.first.0 - x).hypot(self.first.1 - y) < SLINT_CLICK_DISTANCE;
+        if repeat {
+            self.count = self.count.wrapping_add(1);
+        } else {
+            *self = Self {
+                last: None,
+                first: (x, y),
+                left,
+                count: 0,
+            };
+        }
+        self.last = Some(now);
+        left && self.count % 2 == 1
+    }
+}
+
+/// The shell's `count-press(x, y, left) -> bool` callback (`ui/host.slint`),
+/// one count per window.
+pub fn count_press_callback() -> impl Fn(&[slint_interpreter::Value]) -> slint_interpreter::Value {
+    use slint_interpreter::Value;
+    let count = std::cell::RefCell::new(ClickCount::default());
+    move |args| {
+        let number = |i: usize| match args.get(i) {
+            Some(Value::Number(n)) if n.is_finite() => *n,
+            _ => 0.,
+        };
+        let left = matches!(args.get(2), Some(Value::Bool(true)));
+        Value::Bool(
+            count
+                .borrow_mut()
+                .press(Instant::now(), number(0), number(1), left),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,6 +244,30 @@ mod tests {
             held.verdict(start + HALF, (102., 100.), HALF, false),
             Verdict::Fire
         );
+    }
+
+    /// Slint's count: pairs of near presses, each within the interval of
+    /// the last; another button or a far press starts over.
+    #[test]
+    fn presses_count_double_clicks_as_slint_does() {
+        let start = Instant::now();
+        let ms = |n: u64| start + Duration::from_millis(n);
+        let mut count = ClickCount::default();
+        assert!(!count.press(ms(0), 100., 100., true));
+        assert!(count.press(ms(300), 105., 105., true), "near, in time");
+        assert!(!count.press(ms(600), 100., 100., true), "a third press");
+        assert!(count.press(ms(900), 100., 100., true), "a fourth");
+        assert!(!count.press(ms(1500), 100., 100., true), "too late");
+        assert!(!count.press(ms(1600), 110., 100., true), "too far");
+        assert!(
+            !count.press(ms(1700), 110., 100., false),
+            "the right button"
+        );
+        assert!(
+            !count.press(ms(1800), 110., 100., true),
+            "after another button"
+        );
+        assert!(count.press(ms(1900), 110., 100., true));
     }
 
     #[test]
