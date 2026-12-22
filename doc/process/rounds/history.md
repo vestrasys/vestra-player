@@ -176,8 +176,8 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 | Done when | Live TV 0.1.0 and VestraTube 0.5.8 reviewed, checked in the real player (isolated profile, muted), merged and published in the store |
 | VestraTube | Done: 0.5.8 merged (plugins #91, f5cdd31) and published 12-22 |
 | Live TV 1 | Done: 403d1dd on branch `livetv`, worktree C:\vestra\wt-livetv |
-| Live TV 2 | Independent review: running. Known change to make: names that start with a symbol or digit sort after the letters |
-| Live TV 3 | Coordinator: GUI check, real playback of a channel sample |
+| Live TV 2 | Done: three reviews, the last says merge (63446eb); three small fixes running |
+| Live TV 3 | Done offscreen and in a real window; the owner is trying it too |
 | Live TV 4 | Merge, publish, report |
 
 ### User rulings (this project)
@@ -201,6 +201,7 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 
 ### Log (newest first)
 
+- 12-22: Live TV 63446eb: BBC News 38 s without a gap, country search, Favourites and last channel seen in the real player; final review: merge. Update marks: the real player showed that the automatic checks of the store and info plugins never ran after their first run (timers live only while the process does); now woken by `app.started` (bbe22b0a), both marks seen in the real player with a real store check; in review. SDK CI: semver 7.8.6 and a minimatch exception (SDK #153, merged); SDK 1.11.8 is PR #152. The player part (branch `button-notice`, up to bbe22b0a) merges with the SDK upgrade, the workshop vendor refresh and the bump to 0.11.19.
 - 12-22: Live TV: first review fix first (portal logins, global source cap), fixed, re-review merge (31cdc41); plugins PR #92 is a draft. Real window: BBC News froze at 11.56 s every time: its DASH source stops after three segments in the player (ffmpeg plays it; 6 of 8 other DASH hosts fine; 225 of 19 053 streams are DASH). Fix in the plugin only (HLS first, faster switch, no credit for a source that froze). Player follow-up, not started: why some live DASH manifests stop. Update marks: player f9439f91 and SDK 987e437 in review; store and info plugins being written (branch `button-notice-plugins`).
 - 12-22: Live TV in the installed 0.11.18 (offscreen, muted): 11 of 15 random channels played, 2 said that no source works, 1 failed to load, 1 had no picture after 17 s. Player defect found by reading the code: `Media::playback()` (source_resolvers.rs) drops the resolver's `title`, so the window title shows the address (Live TV, VestraTube); owner's ruling 12-22: not needed, the player stays as it is and the title shows the address. Offscreen screenshots work: `VESTRA_TEST_OFFSCREEN=1 --snapshot x.png --seconds n`, tab chosen in the profile's ui-state.json.
 - 12-22: side lane "update marks" started (https://github.com/vestrasys/vestra-player/issues/543): branch `button-notice` in the player (C:\vestra\wt-notice) and the SDK (C:\vestra\wt-sdk-notice); API maintainer first, then the store and info plugins. Mockup: C:\vestra\design\update-badges.
