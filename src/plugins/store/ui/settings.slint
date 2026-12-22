@@ -49,7 +49,7 @@ export component StorePage inherits Rectangle {
         padding: 6px;
         spacing: 6px;
         Check {
-            text: @tr("Check for updates automatically (30 seconds after the player starts, then every 24 hours)");
+            text: @tr("Check for updates automatically (after the player starts, then every 24 hours)");
             checked <=> StoreSettings.auto-check;
             toggled(on) => { StoreSettings.toggle-auto(on); }
         }

@@ -3,7 +3,7 @@ import { createReadStream, statSync } from "node:fs";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join } from "node:path";
-import type { Command, Plugin } from "@vestra-player/sdk";
+import type { Command, Plugin, Trigger } from "@vestra-player/sdk";
 
 /**
  * J10 Check for updates: the player's releases on GitHub. The repository is
@@ -33,8 +33,8 @@ const REDIRECT = new Set([301, 302, 303, 307, 308]);
 
 /** Delays of the automatic check; tests shorten them. */
 export const timing = {
-  /** After activation (the player has started and settled). */
-  firstCheck: 30_000,
+  /** After the player's start-up settled (`app.started`): its first seconds are its own. */
+  startDelay: 5_000,
   /** At most once in this long, across player runs (`lastCheck` is persisted). */
   interval: 24 * 60 * 60 * 1000,
   /** After a failed check, the next automatic one comes this much later instead. */
@@ -302,6 +302,8 @@ export async function matches(path: string, installer: Installer) {
   return (await digest(path))?.sha256 === installer.sha256;
 }
 
+/** How many names of one installer the Downloads folder is tried with. */
+const MAX_NUMBERED = 100;
 /** `name.ext`, then `name (1).ext`, `name (2).ext`… (how browsers name a second download of the same file). */
 export function numberedName(file: string, n: number) {
   if (n === 0) return file;
@@ -314,7 +316,7 @@ export function numberedName(file: string, n: number) {
  * the same name that is something else is never overwritten.
  */
 async function destination(folder: string, installer: Installer): Promise<{ path: string; ready: boolean }> {
-  for (let n = 0; n < 100; n++) {
+  for (let n = 0; n < MAX_NUMBERED; n++) {
     const path = join(folder, numberedName(installer.file, n));
     const info = await stat(path).catch((error: NodeJS.ErrnoException) => (error.code === "ENOENT" ? null : error));
     if (info === null) return { path, ready: false };
@@ -453,9 +455,14 @@ export interface Offer {
   version: string;
   downloaded: boolean;
 }
-/** Whether a downloaded installer is still there (its name and size; `Updater.run` checks the sha256). */
-function stillThere(path: string, installer: Installer | null) {
-  if (!path || !installer) return false;
+/**
+ * Whether a remembered installer is one: where a download of `installer`
+ * puts it (the Downloads folder, the release's file name or a numbered one)
+ * and of its size. `Updater.run` checks the sha256.
+ */
+function stillThere(path: string, installer: Installer) {
+  const folder = deps.downloads();
+  if (!Array.from({ length: MAX_NUMBERED }, (_, n) => join(folder, numberedName(installer.file, n))).includes(path)) return false;
   try {
     const info = statSync(path);
     return info.isFile() && info.size === installer.size;
@@ -483,12 +490,13 @@ export interface UpdateProps {
 
 /**
  * The update check of the player itself (J10). One instance per activation:
- * the automatic check runs `timing.firstCheck` after activation when the
- * last one is a day old (an hour, after a failed one), then again while the
- * plugin runs. Its timer does not keep the plugin running (lazy activation
- * stops an idle plugin; the next activation schedules again from the
- * persisted `lastCheck`). A download marks the "Check for Updates…" command
- * busy, which keeps the plugin running until it ends.
+ * the automatic check runs when the last one is a day old (an hour, after a
+ * failed one). The plugin is in standby most of the time and its own timers
+ * end with it, so the player wakes it: at every start (`app.started`; not
+ * due, it goes back to standby), and for a player left running at the next
+ * due time (a clock trigger the player keeps). The check holds the plugin
+ * until its result is stored and shown. A download marks the "Check for
+ * Updates…" command busy, which keeps the plugin running until it ends.
  */
 export class Updater {
   readonly plugin: Plugin;
@@ -507,15 +515,25 @@ export class Updater {
   #platform: string | null | undefined;
   /** The unreadable player version already logged. */
   #badVersion = "";
-  #timer: ReturnType<typeof setTimeout> | undefined;
+  /** The next due time, kept and watched by the player, also in standby. */
+  readonly #clock: Trigger;
+  /** The automatic check that waits or runs. */
+  #automatic: Promise<void> | null = null;
+  /** Ends the wait before it at once (the plugin stops). */
+  #endWait: () => void = () => {};
   #disposed = false;
   #lastDraw = 0;
   command: Command | null = null;
   /** Told whenever `offer` may have changed (main.ts keeps the bottom bar's button by it). */
-  onOffer: () => void = () => {};
+  onOffer: () => Promise<void> | void = () => {};
+  /** The registration `onOffer` started last. */
+  #offered: Promise<void> | void = undefined;
 
+  /** In the synchronous part of `activate`: a trigger and a wake event's listener are declared there. */
   constructor(plugin: Plugin) {
     this.plugin = plugin;
+    this.#clock = plugin.trigger("update-check").enter(() => this.startCheck());
+    plugin.player.on("app.started", () => this.startCheck());
     let settings: { value: UpdateSettings; save(next: UpdateSettings): void } = { value: UPDATE_DEFAULTS, save: (next) => void (settings.value = next) };
     try {
       settings = plugin.storage.json<UpdateSettings>("updates", { defaults: UPDATE_DEFAULTS, validate: isUpdateSettings });
@@ -529,14 +547,14 @@ export class Updater {
       const state = this.#stateFor(latest);
       this.#st.state = state === "available" || settings.value.lastCheck ? state : "";
       const installer = settings.value.installer ?? "";
-      if (state === "available" && stillThere(installer, latest.installer)) {
+      if (state === "available" && latest.installer && stillThere(installer, latest.installer)) {
         this.#st.installer = installer;
         this.#st.state = "downloaded";
-      }
+      } else this.#setInstaller("");
     }
     plugin.onDispose(() => {
       this.#disposed = true;
-      clearTimeout(this.#timer);
+      this.#endWait();
       this.#download?.abort();
     });
   }
@@ -614,30 +632,59 @@ export class Updater {
   setAuto(on: boolean) {
     if (this.#st.settings.auto === on) return;
     this.#save({ auto: on });
-    this.schedule();
+    this.arm();
+    void this.startCheck();
   }
 
-  /** (Re)arm the automatic check: `firstCheck` from now at the earliest, when due at the latest. */
-  schedule() {
-    clearTimeout(this.#timer);
-    this.#timer = undefined;
-    // A temporary window ("Play in New Window", player 0.10.3, SDK 1.10.1 `AppInfo.temporary`): no automatic check;
-    // Check for Updates… still works there.
-    if (this.#disposed || !this.#st.settings.auto || this.plugin.app.temporary) return;
-    const due = this.#due() - deps.now();
-    const delay = Math.min(2 ** 31 - 1, Math.max(timing.firstCheck, due));
-    this.#timer = setTimeout(() => void this.autoCheck(), delay);
-    // The plugin's connection keeps the process alive; this timer alone must not (a test that never stops the plugin).
-    this.#timer.unref?.();
+  /**
+   * Whether an automatic check may run and is due. Never in a temporary window ("Play in New Window", player 0.10.3,
+   * SDK 1.10.1 `AppInfo.temporary`); Check for Updates… still works there.
+   */
+  #isDue() {
+    return !this.#disposed && this.#st.settings.auto && !this.plugin.app.temporary && deps.now() >= this.#due();
+  }
+
+  /**
+   * Have the player wake the plugin at the next due time, not before `from`
+   * (the same time again changes nothing). One that has passed is left to
+   * the trigger that is firing for it, or to the next start.
+   */
+  arm(from = 0) {
+    if (this.#disposed || this.plugin.app.temporary) return;
+    if (!this.#st.settings.auto) return void this.#clock.off();
+    const at = Math.max(this.#due(), from);
+    if (at > deps.now()) this.#clock.firesOn(this.plugin.when.time({ min: at }));
+  }
+
+  /** The player started, or the due time came: check `startDelay` later, if it is due. */
+  startCheck(): Promise<void> {
+    if (!this.#isDue()) return Promise.resolve();
+    return (this.#automatic ??= this.#waitAndCheck().finally(() => (this.#automatic = null)));
+  }
+  async #waitAndCheck() {
+    // Timers and requests of its own do not keep a plugin running; a listener of an event the player does not wake
+    // plugins for does, while it exists. This one's events are rare.
+    const hold = this.plugin.player.on("playback.backend", () => {});
+    try {
+      await new Promise<void>((done) => {
+        const timer = setTimeout(done, timing.startDelay);
+        this.#endWait = () => {
+          clearTimeout(timer);
+          done();
+        };
+      });
+      await this.autoCheck();
+      await this.#offered; // the button is registered: standby records it
+    } finally {
+      void hold.dispose();
+    }
   }
 
   /** The automatic check: quiet on failure (logged); one OSD notice per new version. */
   async autoCheck() {
-    this.#timer = undefined;
-    if (this.#disposed || !this.#st.settings.auto) return;
-    if (deps.now() < this.#due()) return this.schedule();
+    if (!this.#isDue()) return;
     await this.check(false);
-    this.schedule();
+    if (this.#isDue()) this.arm(deps.now() + timing.retry); // not checked (a download runs): later
   }
 
   /**
@@ -655,7 +702,8 @@ export class Updater {
       this.#st.state = "checking";
     }
     if (this.#checking) return this.#checking;
-    this.#save({ lastCheck: deps.now() });
+    // Failed until it succeeded: one cut off (the player quits) is tried again after `timing.retry` too.
+    this.#save({ lastCheck: deps.now(), lastFailed: true });
     this.#checking = (async () => {
       const platform = await this.#platformKey();
       let release: Release;
@@ -664,7 +712,6 @@ export class Updater {
       } catch (error) {
         const failure = error instanceof UpdateError ? error : new UpdateError("invalid", String(error));
         console.warn(`[info] update check (${this.#manual ? "manual" : "automatic"}): ${failure.code}: ${failure.message}`);
-        this.#save({ lastFailed: true });
         if (this.#disposed || this.#download) return;
         if (this.#manual) {
           this.#st.error = failure;
@@ -698,7 +745,9 @@ export class Updater {
     })().finally(() => {
       this.#checking = null;
       this.#manual = false;
-      if (!this.#disposed) this.onOffer();
+      if (this.#disposed) return;
+      this.#offered = this.onOffer();
+      this.arm();
     });
     return this.#checking;
   }

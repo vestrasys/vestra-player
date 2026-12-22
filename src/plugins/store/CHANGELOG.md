@@ -4,7 +4,8 @@
 
 - Updates show on the bottom bar (#543): the store's button has a small blue dot (`notice: "content"`) while an installed plugin has an update, and none otherwise; its tooltip has the number, as the menu title does ("Plugin Store (2 updates)"). Both go down as updates are installed.
 - While there are updates, the button and Tools ▸ Plugin Store… (one command) open the store on Updates; an open window comes to the front and goes there too, leaving a plugin's page and clearing the search and the category. The remembered tab is not changed: it is back once the window was closed. Without updates the store opens as before.
-- The one-time message on the video is unchanged; no new texts. Needs player 0.11.19 (SDK 1.11.8). Who must change: nobody.
+- **The automatic check really runs** (#543): its timers ended when the plugin went into standby (after 30 s without use), and from the second start on the plugin was not started at all, so nothing was checked until the store was opened. Now the player wakes the plugin: at every start (`app.started`, once start-up has settled), and for a player left running at the next due time (a clock trigger the player keeps). When a check is due it runs 5 seconds later and holds the store running until the menu and the button have its result; not due, the store does nothing and goes back to standby. The saved index gives the number and the dot at once, before any network. A check that reached no repository is tried again an hour later (`lastFailed` in settings.json) instead of a day.
+- The settings page's text no longer says "30 seconds". The one-time message on the video is unchanged. Needs player 0.11.19 (SDK 1.11.8). Who must change: nobody.
 
 ## 0.3.5
 

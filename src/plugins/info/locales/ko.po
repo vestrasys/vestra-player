@@ -311,27 +311,27 @@ msgstr "{} {}"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: main.ts:260 manifest.json
+#: main.ts:261 manifest.json
 #, x-machine
 msgid "Info"
 msgstr "정보"
 
-#: main.ts:260
+#: main.ts:261
 #, x-machine
 msgid "Help"
 msgstr "도움말"
 
-#: main.ts:265 manifest.json
+#: main.ts:266 manifest.json
 #, x-machine
 msgid "Playback Info"
 msgstr "재생 정보"
 
-#: main.ts:280
+#: main.ts:281
 #, x-machine
 msgid "Brief Info"
 msgstr "간단한 정보"
 
-#: main.ts:300
+#: main.ts:301
 #, x-machine
 msgid "Playback Properties…"
 msgstr "재생 속성…"
@@ -358,7 +358,7 @@ msgstr "Vestra Player {} 사용 가능…"
 msgid "Vestra Player {} is downloaded: click to install…"
 msgstr "Vestra Player {} 다운로드됨: 클릭하여 설치…"
 
-#: main.ts:367 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
+#: main.ts:368 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 #, x-machine
 msgid "Updates"
 msgstr "업데이트"
@@ -1094,21 +1094,21 @@ msgstr "다른 이름으로 저장…"
 
 #: ui/updates.slint:28
 #, x-machine
-msgid "Check for player updates automatically (30 seconds after start, then at most once a day)"
-msgstr "플레이어 업데이트 자동 확인(시작 30초 후, 이후 하루 최대 한 번)"
+msgid "Check for player updates automatically (after start, at most once a day)"
+msgstr "플레이어 업데이트 자동 확인(시작 후, 하루 최대 한 번)"
 
 #: ui/updates.slint:33
 #, x-machine
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr "새 버전이 나오면 동영상 위에 메시지가 한 번 표시되고 'Vestra Player 정보…'에서 다운로드할 수 있습니다. 자동으로 설치되지 않습니다. 설치 프로그램은 다운로드 폴더에 저장되며 직접 실행합니다. 끄면 메뉴에서 '업데이트 확인…'을 선택할 때만 확인합니다."
 
-#: updates.ts:709
+#: updates.ts:758
 #, x-machine
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr "Vestra Player {}을(를) 사용할 수 있습니다. 'Vestra Player 정보…'에서 다운로드하세요."
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:747
+#: updates.ts:796
 #, x-machine
 msgid "Downloading the update…"
 msgstr "업데이트 다운로드 중…"

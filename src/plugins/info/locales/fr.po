@@ -313,27 +313,27 @@ msgstr "{} {}"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: main.ts:260 manifest.json
+#: main.ts:261 manifest.json
 #, x-machine
 msgid "Info"
 msgstr "Infos"
 
-#: main.ts:260
+#: main.ts:261
 #, x-machine
 msgid "Help"
 msgstr "Aide"
 
-#: main.ts:265 manifest.json
+#: main.ts:266 manifest.json
 #, x-machine
 msgid "Playback Info"
 msgstr "Informations de lecture"
 
-#: main.ts:280
+#: main.ts:281
 #, x-machine
 msgid "Brief Info"
 msgstr "Informations résumées"
 
-#: main.ts:300
+#: main.ts:301
 #, x-machine
 msgid "Playback Properties…"
 msgstr "Propriétés de lecture…"
@@ -360,7 +360,7 @@ msgstr "Vestra Player {} est disponible…"
 msgid "Vestra Player {} is downloaded: click to install…"
 msgstr "Vestra Player {} est téléchargé : cliquez pour l’installer…"
 
-#: main.ts:367 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
+#: main.ts:368 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 #, x-machine
 msgid "Updates"
 msgstr "Mises à jour"
@@ -1096,21 +1096,21 @@ msgstr "Enregistrer…"
 
 #: ui/updates.slint:28
 #, x-machine
-msgid "Check for player updates automatically (30 seconds after start, then at most once a day)"
-msgstr "Rechercher automatiquement les mises à jour du lecteur (30 secondes après le démarrage, puis au plus une fois par jour)"
+msgid "Check for player updates automatically (after start, at most once a day)"
+msgstr "Rechercher automatiquement les mises à jour du lecteur (après le démarrage, au plus une fois par jour)"
 
 #: ui/updates.slint:33
 #, x-machine
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr "Quand une nouvelle version sort, un message s’affiche une fois sur la vidéo et « À propos de Vestra Player… » propose de la télécharger. Rien n’est installé sans vous : le programme d’installation est enregistré dans le dossier Téléchargements et c’est vous qui le lancez. Désactivé, le lecteur ne recherche des mises à jour que lorsque vous choisissez « Rechercher des mises à jour… » dans le menu."
 
-#: updates.ts:709
+#: updates.ts:758
 #, x-machine
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr "Vestra Player {} est disponible. Ouvrez « À propos de Vestra Player… » pour la télécharger."
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:747
+#: updates.ts:796
 #, x-machine
 msgid "Downloading the update…"
 msgstr "Téléchargement de la mise à jour…"

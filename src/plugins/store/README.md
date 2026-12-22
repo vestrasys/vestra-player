@@ -24,7 +24,7 @@ Browse the plugins in the official Vestra Player repository; install, update, un
 - **From a file or a link**: Install from File… and Install from Link… in the ⋯ menu, or drop a `.vxp` on the video area. Such plugins are not reviewed by any repository, and the store does not check them for updates.
 - **Replace**: when the same plugin is already installed from somewhere else, the store asks before replacing it. The replacement starts with new, empty data; the old data is kept and comes back when you reinstall from the original source. A disabled plugin stays disabled after the replacement.
 - **Revocations**: when a repository revokes a version, the store disables it and tells you why; its page keeps a warning. You can confirm the risk and enable it again, and the store will not disable it again. Updating it to a fixed version enables it again, unless you disabled it yourself after confirming the risk.
-- **Automatic check**: 30 seconds after the player starts, then every 24 hours; it only counts updates and never installs on its own. It can be turned off on the settings page.
+- **Automatic check**: a few seconds after the player starts, when the last one is 24 hours old (an hour, when no repository could be reached), and again every 24 hours while the player runs; it only counts updates and never installs on its own. It can be turned off on the settings page.
 
 ## How to open: a convention in the description
 

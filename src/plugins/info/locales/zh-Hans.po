@@ -257,24 +257,24 @@ msgstr "{} {}"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: main.ts:260 manifest.json
+#: main.ts:261 manifest.json
 msgid "Info"
 msgstr "信息"
 
-#: main.ts:260
+#: main.ts:261
 #, x-machine
 msgid "Help"
 msgstr "帮助"
 
-#: main.ts:265 manifest.json
+#: main.ts:266 manifest.json
 msgid "Playback Info"
 msgstr "播放信息"
 
-#: main.ts:280
+#: main.ts:281
 msgid "Brief Info"
 msgstr "简要信息"
 
-#: main.ts:300
+#: main.ts:301
 msgid "Playback Properties…"
 msgstr "播放属性…"
 
@@ -299,7 +299,7 @@ msgstr "Vestra Player {} 可用…"
 msgid "Vestra Player {} is downloaded: click to install…"
 msgstr "Vestra Player {} 已下载：点击安装…"
 
-#: main.ts:367 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
+#: main.ts:368 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 #, x-machine
 msgid "Updates"
 msgstr "更新"
@@ -919,21 +919,21 @@ msgstr "保存为…"
 
 #: ui/updates.slint:28
 #, x-machine
-msgid "Check for player updates automatically (30 seconds after start, then at most once a day)"
-msgstr "自动检查播放器更新（启动 30 秒后，之后每天最多一次）"
+msgid "Check for player updates automatically (after start, at most once a day)"
+msgstr "自动检查播放器更新（启动后，每天最多一次）"
 
 #: ui/updates.slint:33
 #, x-machine
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr "有新版本时，视频上会显示一次提示，“关于 Vestra Player…”中可以下载。不会自动安装：安装程序保存到“下载”文件夹，由你来运行。关闭后，只有在菜单中选择“检查更新…”时才会检查。"
 
-#: updates.ts:709
+#: updates.ts:758
 #, x-machine
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr "Vestra Player {} 已发布。打开“关于 Vestra Player…”即可下载。"
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:747
+#: updates.ts:796
 #, x-machine
 msgid "Downloading the update…"
 msgstr "正在下载更新…"

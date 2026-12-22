@@ -249,23 +249,23 @@ msgstr ""
 msgid "{} · {}"
 msgstr ""
 
-#: main.ts:260 manifest.json
+#: main.ts:261 manifest.json
 msgid "Info"
 msgstr ""
 
-#: main.ts:260
+#: main.ts:261
 msgid "Help"
 msgstr ""
 
-#: main.ts:265 manifest.json
+#: main.ts:266 manifest.json
 msgid "Playback Info"
 msgstr ""
 
-#: main.ts:280
+#: main.ts:281
 msgid "Brief Info"
 msgstr ""
 
-#: main.ts:300
+#: main.ts:301
 msgid "Playback Properties…"
 msgstr ""
 
@@ -287,7 +287,7 @@ msgstr ""
 msgid "Vestra Player {} is downloaded: click to install…"
 msgstr ""
 
-#: main.ts:367 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
+#: main.ts:368 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 msgid "Updates"
 msgstr ""
 
@@ -875,18 +875,18 @@ msgid "Save As…"
 msgstr ""
 
 #: ui/updates.slint:28
-msgid "Check for player updates automatically (30 seconds after start, then at most once a day)"
+msgid "Check for player updates automatically (after start, at most once a day)"
 msgstr ""
 
 #: ui/updates.slint:33
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr ""
 
-#: updates.ts:709
+#: updates.ts:758
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr ""
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:747
+#: updates.ts:796
 msgid "Downloading the update…"
 msgstr ""

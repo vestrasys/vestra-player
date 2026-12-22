@@ -10,6 +10,7 @@ import type {
   PluginInfo,
   PluginWarning,
   Scope,
+  Trigger,
   Window,
 } from "@vestra-player/sdk";
 import {
@@ -44,6 +45,8 @@ export type Settings = {
   autoCheck: boolean;
   /** When the last automatic or manual full check finished. */
   lastCheck: number;
+  /** No repository could be read then: the next automatic check comes `timing.retry` after it (absent: it did not fail). */
+  lastFailed?: boolean;
   /** `revocationKey(...)` → handled: auto-disabled once, or the user accepted the risk. */
   revocations: Record<string, "disabled" | "accepted">;
   /** The window leaves built-in plugins out of its lists; on unless turned off (absent from files before store 0.2.8). */
@@ -63,6 +66,7 @@ const validSettings = (value: unknown): value is Settings => {
     v.repos.every((r) => typeof r === "string") &&
     typeof v.autoCheck === "boolean" &&
     typeof v.lastCheck === "number" &&
+    (v.lastFailed === undefined || typeof v.lastFailed === "boolean") &&
     typeof v.revocations === "object" &&
     v.revocations !== null &&
     (v.hideBuiltins === undefined || typeof v.hideBuiltins === "boolean")
@@ -71,12 +75,12 @@ const validSettings = (value: unknown): value is Settings => {
 
 /** Delays of the automatic check (design §3.6, decision 2.2-6); tests shorten them. */
 export const timing = {
-  /** After activation, once. */
-  firstCheck: 30_000,
-  /** How often to look whether a day has passed. */
-  tick: 60 * 60 * 1000,
-  /** Then every 24 hours. */
+  /** After the player's start-up settled (`app.started`): its first seconds are its own. */
+  startDelay: 5_000,
+  /** Every 24 hours, across player runs. */
   interval: 24 * 60 * 60 * 1000,
+  /** After a check that reached no repository, instead. */
+  retry: 60 * 60 * 1000,
   /** Opening the window waits this long for a repository's response headers (a blackholed network). */
   openHeaders: 5_000,
 };
@@ -220,6 +224,12 @@ export class Store {
   #menuCount = -1;
   #menuChain: Promise<void> = Promise.resolve();
   #announced = false;
+  /** The next automatic check's due time, kept and watched by the player, also in standby. */
+  readonly #clock: Trigger;
+  /** The automatic check that waits or runs. */
+  #checking: Promise<void> | null = null;
+  /** Ends the wait before it at once (the plugin stops). */
+  #endWait: () => void = () => {};
   /** The command opened the window on Updates: the tab the user picked last comes back when it closes. */
   #ledToUpdates = false;
   #disposed = false;
@@ -233,8 +243,11 @@ export class Store {
   /** `commands.list` refused (not a built-in plugin, as in tests): not asked again. */
   #noCommands = false;
 
+  /** In the synchronous part of `activate`: a trigger and a wake event's listener are declared there. */
   constructor(plugin: Plugin, deps: Omit<Deps, "userAgent">) {
     this.plugin = plugin;
+    this.#clock = plugin.trigger("update-check").enter(() => this.startCheck());
+    plugin.player.on("app.started", () => this.startCheck());
     this.version = ownVersion();
     this.deps = { ...deps, userAgent: `VestraPlayer/${plugin.app.version} vestra.store/${this.version}` };
     this.settings = plugin.storage.json("settings", { defaults: DEFAULTS, validate: validSettings });
@@ -353,36 +366,78 @@ export class Store {
     this.page = new SettingsPage(this);
     plugin.onDispose(() => {
       this.#disposed = true;
+      this.#endWait();
       this.#docAbort?.abort();
       if (this.#reloading) clearTimeout(this.#reloading.timer);
     });
   }
 
-  /** Activation: cached indexes and the install library, the menu, the timers. */
+  /** Activation: the menu from the cached indexes and the install library (no network), the next automatic check. */
   async start() {
     await this.reread();
     await this.updateMenu();
-    // A temporary window ("Play in New Window", player 0.10.3, SDK 1.10.1 `AppInfo.temporary`) installs nothing: no
-    // automatic check there (a check the user starts still runs).
-    if (this.plugin.app.temporary) return;
-    const first = setTimeout(() => void this.autoCheck(), timing.firstCheck);
-    const tick = setInterval(() => {
-      if (this.deps.now() - this.settings.value.lastCheck >= timing.interval) void this.autoCheck();
-    }, timing.tick);
-    this.plugin.onDispose(() => {
-      clearTimeout(first);
-      clearInterval(tick);
-    });
+    this.arm();
+  }
+
+  /** When the next automatic check is due: a day after the last one, an hour after a failed one. */
+  #due() {
+    const { lastCheck, lastFailed } = this.settings.value;
+    return lastCheck + (lastFailed ? timing.retry : timing.interval);
   }
 
   /**
-   * An automatic check runs from the store's own timers: work the player does
-   * not see, so it may end in an idle stop. A write it causes on the settings
-   * page could leave just before the player stops the plugin and be dropped
-   * (a `settings.set` after `runtime.stop`). So the page writes nothing because
-   * of it: its repository notes stay as they are (`automatic`) and catch up at
-   * the next pass something else causes. The store's own window, the data and
-   * the menus follow the check as before.
+   * Whether an automatic check may run and is due. Never in a temporary window ("Play in New Window", player 0.10.3,
+   * SDK 1.10.1 `AppInfo.temporary`), which installs nothing; a check the user starts still runs there.
+   */
+  #isDue() {
+    return !this.#disposed && this.settings.value.autoCheck && !this.plugin.app.temporary && this.deps.now() >= this.#due();
+  }
+
+  /**
+   * The store is in standby most of the time and its own timers end with it,
+   * so the player wakes it for the automatic check: at every start
+   * (`app.started`; not due, it goes back to standby), and for a player left
+   * running at the next due time, by this trigger (the same time again
+   * changes nothing). A due time that has passed is left to the trigger that
+   * is firing for it, or to the next start.
+   */
+  arm() {
+    if (this.#disposed || this.plugin.app.temporary) return;
+    if (!this.settings.value.autoCheck) return void this.#clock.off();
+    if (this.#due() > this.deps.now()) this.#clock.firesOn(this.plugin.when.time({ min: this.#due() }));
+  }
+
+  /** The player started, or the due time came: check `startDelay` later, if it is due. */
+  startCheck(): Promise<void> {
+    if (!this.#isDue()) return Promise.resolve();
+    return (this.#checking ??= this.#waitAndCheck().finally(() => (this.#checking = null)));
+  }
+
+  async #waitAndCheck() {
+    // Timers and requests of its own do not keep a plugin running; a listener of an event the player does not wake
+    // plugins for does, while it exists. This one's events are rare.
+    const hold = this.plugin.player.on("playback.backend", () => {});
+    try {
+      await new Promise<void>((done) => {
+        const timer = setTimeout(done, timing.startDelay);
+        this.#endWait = () => {
+          clearTimeout(timer);
+          done();
+        };
+      });
+      if (this.#isDue()) await this.autoCheck();
+      await this.updateMenu(); // the number and the dot are registered: standby records them
+    } finally {
+      void hold.dispose();
+    }
+  }
+
+  /**
+   * An automatic check writes nothing on the settings page: its repository
+   * notes stay as they are (`automatic`) and catch up at the next pass
+   * something else causes (ruling 2026-11-22: a write nobody asked for could
+   * meet the plugin's stop and be dropped). The store's own window, the data
+   * and the menus follow the check as before.
    */
   automatic = false;
 
@@ -403,7 +458,11 @@ export class Store {
     this.changed();
     await done;
     if (this.#disposed) return;
-    if (force) this.settings.save({ ...this.settings.value, lastCheck: this.deps.now() });
+    if (force) {
+      const lastFailed = this.repos.list.every((repo) => repo.failed);
+      this.settings.save({ ...this.settings.value, lastCheck: this.deps.now(), lastFailed });
+      this.arm();
+    }
     this.rebuild(true);
   }
 
@@ -571,7 +630,7 @@ export class Store {
       this.#menuCount = count;
       await this.#menuScope?.dispose();
       const scope = (this.#menuScope = this.plugin.scope());
-      scope.commands.add({
+      const command = scope.commands.add({
         id: "open",
         // Command palette category (player 0.7.6): "Plugins: Plugin Store…", next to Vestra
         // Player AI…. A text value, so `i18n extract` finds it; the player's word for plugins.
@@ -583,6 +642,7 @@ export class Store {
         button: { icon: "store", order: BUTTON_ORDER, notice: count > 0 ? "content" : null },
         run: () => this.openFromCommand(),
       });
+      await command.ready.catch(() => {}); // a refusal is reported by the SDK
       if (afterRefresh && count > 0 && before <= 0 && !this.#announced) {
         this.#announced = true;
         this.osd(msg("Plugin Store: plugin updates available ({})", count));

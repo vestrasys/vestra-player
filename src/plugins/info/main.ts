@@ -184,6 +184,7 @@ const BRIEF_MS = 3000;
  * newer version is known, a button in the bottom bar opens About.
  */
 export default async function activate(plugin: Plugin) {
+  const updater = new Updater(plugin); // before the first await: it declares what wakes the plugin
   await plugin.player.read();
   const panel = plugin.osd.panel();
   let shown = false;
@@ -303,7 +304,6 @@ export default async function activate(plugin: Plugin) {
     bindings: ["Ctrl+F1"],
     run: showProperties,
   });
-  const updater = new Updater(plugin);
   const showAbout = aboutWindow(plugin, updater);
   plugin.commands.add({
     id: "info.about",
@@ -333,7 +333,7 @@ export default async function activate(plugin: Plugin) {
   // known, and with it the Tools ▸ item a button needs, right before About. A title cannot change in place, so
   // another text is another registration; it is made during activation too, for the recording a restart shows.
   let newer: { title: string; command: Command } | null = null;
-  const showNewer = () => {
+  const showNewer = async () => {
     const offer = updater.offer;
     const title = offer ? `${offer.version} ${offer.downloaded}` : "";
     if (title === (newer?.title ?? "")) return;
@@ -360,14 +360,15 @@ export default async function activate(plugin: Plugin) {
       },
     });
     newer = { title, command };
+    await command.ready.catch(() => {}); // a refusal is reported by the SDK
   };
   updater.onOffer = showNewer;
-  showNewer();
+  void showNewer();
   // Options ▸ General ▸ Updates: the automatic check on or off.
   const page = plugin.settings.page("ui/updates.slint", { id: "info.updates", category: "general", title: "Updates", order: 20 });
   page.bind(() => ({ autoCheck: updater.auto }));
   page.on("toggleAuto", (on: boolean) => updater.setAuto(on));
-  updater.schedule();
+  updater.arm();
   plugin.onDispose(() => {
     clearInterval(timer);
     clearTimeout(briefTimer);
