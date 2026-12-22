@@ -174,9 +174,9 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 | --------- | ----- |
 | Goal      | `zysilm.livetv`: iptv-org channels in a sidebar tab like VestraTube's (search, country, category, favourites); a channel that is listed as playable plays |
 | Done when | Live TV 0.1.0 and VestraTube 0.5.8 reviewed, checked in the real player (isolated profile, muted), merged and published in the store |
-| VestraTube | 0.5.8 reviewed (Fable: merge) and played in the real player offscreen; plugins PR #91 waits for the required check `ci-ok` (no macOS runner) |
-| Live TV 1 | Implement in `plugins/livetv` (plugin author, branch `livetv`, worktree C:\vestra\wt-livetv): running |
-| Live TV 2 | Independent review |
+| VestraTube | Done: 0.5.8 merged (plugins #91, f5cdd31) and published 12-22 |
+| Live TV 1 | Done: 403d1dd on branch `livetv`, worktree C:\vestra\wt-livetv |
+| Live TV 2 | Independent review: running. Known change to make: names that start with a symbol or digit sort after the letters |
 | Live TV 3 | Coordinator: GUI check, real playback of a channel sample |
 | Live TV 4 | Merge, publish, report |
 
@@ -199,6 +199,7 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 
 ### Log (newest first)
 
+- 12-22: Live TV in the installed 0.11.18 (offscreen, muted): 11 of 15 random channels played, 2 said that no source works, 1 failed to load, 1 had no picture after 17 s. Player defect found by reading the code: `Media::playback()` (source_resolvers.rs) drops the resolver's `title`, so the window title shows the address (Live TV, VestraTube); the fix is player-only, waits for the owner's yes. Offscreen screenshots work: `VESTRA_TEST_OFFSCREEN=1 --snapshot x.png --seconds n`, tab chosen in the profile's ui-state.json.
 - 12-22: side lane "update marks" started (https://github.com/vestrasys/vestra-player/issues/543): branch `button-notice` in the player (C:\vestra\wt-notice) and the SDK (C:\vestra\wt-sdk-notice); API maintainer first, then the store and info plugins. Mockup: C:\vestra\design\update-badges.
 - 12-22: VestraTube 0.5.8 in the installed 0.11.18, offscreen and muted: 6 of 6 opens after activation played, 2 of them after a refused session. Follow-ups, not started: a session answered with the bot check stays cached 30 min; a refusal by fallback clients alone drops a working session; the probe timeout shows the library's text.
 - 12-22: loop started: Live TV plugin and VestraTube 0.5.8. Measured: YouTube refused 6 of 30 fresh sessions (403 for some videos while the session lives), a fresh session fixed all 10 cases; VestraTube's new code resolved 24 of 24 videos, 3 after a retry. iptv-org: 18 974 usable streams, 52 of 80 sampled decoded; Famelack's TV URLs are 99 % the same, so iptv-org is the source. Coordinator: no recently-watched list in version 1 (not in the owner's list). Corrected: the GPU Picture effects PRs #512/#513 were merged 12-01 and shipped in 0.11.15.
