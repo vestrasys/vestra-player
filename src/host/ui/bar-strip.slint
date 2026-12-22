@@ -19,8 +19,14 @@ component Cell inherits Rectangle {
     in property <BarButtonItem> item;
     in property <bool> shown;
     private property <bool> live: root.shown && root.item.enabled;
-    private property <brush> tint: !root.item.enabled ? Theme.icon-disabled
+    private property <brush> accent: !root.item.enabled ? Theme.icon-disabled
         : touch.pressed ? Theme.accent-press : Theme.accent;
+    // The icon: in the notice blue while the button itself is the news.
+    private property <brush> tint: root.item.enabled && root.item.notice == "button" ? Theme.playing : root.accent;
+    // The hover and press plate, and what the notice dot is cut out of: the
+    // plate while it shows, else the bar.
+    private property <bool> plated: root.live && (touch.pressed || touch.has-hover);
+    private property <color> plate: touch.pressed ? Theme.press-bg : Theme.hover-bg;
     // The on dot: its diameter and top edge, between the icon box (y 14–26)
     // and the hover plate's lower edge (y 36).
     private property <length> dot-size: 4px;
@@ -42,9 +48,7 @@ component Cell inherits Rectangle {
         width: parent.width - 9px;
         height: parent.height - 8px;
         border-radius: Theme.radius-panel;
-        background: !root.live ? transparent
-            : touch.pressed ? Theme.press-bg
-            : touch.has-hover ? Theme.hover-bg : transparent;
+        background: root.plated ? root.plate : transparent;
     }
     Icon {
         visible: root.item.icon != "";
@@ -64,7 +68,27 @@ component Cell inherits Rectangle {
         image-fit: contain;
         colorize: root.tint;
     }
-    // On (`checked`): the dot under the icon, in the icon's colour.
+    // Something new in what the button opens: a dot at the icon's top right,
+    // set off from the icon's lines by a ring in the colour behind them.
+    Rectangle {
+        visible: root.item.notice == "content";
+        x: 25.6px - self.width / 2;
+        y: 15.6px - self.height / 2;
+        width: 8.8px;
+        height: 8.8px;
+        border-radius: self.width / 2;
+        background: root.plated ? root.plate : Theme.bg-bar;
+    }
+    Rectangle {
+        visible: root.item.notice == "content";
+        x: 25.6px - self.width / 2;
+        y: 15.6px - self.height / 2;
+        width: 6px;
+        height: 6px;
+        border-radius: self.width / 2;
+        background: root.item.enabled ? Theme.playing : Theme.icon-disabled;
+    }
+    // On (`checked`): the dot under the icon, in the accent.
     Rectangle {
         visible: root.item.checked;
         x: (root.width - 1px - self.width) / 2;
@@ -72,7 +96,7 @@ component Cell inherits Rectangle {
         width: root.dot-size;
         height: root.dot-size;
         border-radius: self.width / 2;
-        background: root.tint;
+        background: root.accent;
     }
     ToolTipArea {
         width: 100%;

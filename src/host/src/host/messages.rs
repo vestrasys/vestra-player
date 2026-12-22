@@ -1718,6 +1718,7 @@ mod tests {
                             checked: Some(false),
                             busy: false,
                             reason: None,
+                            notice: None,
                         },
                     )
                 }))),

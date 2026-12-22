@@ -811,6 +811,7 @@ mod tests {
             checked: Some(true),
             busy: false,
             reason: Some("No frame to capture".into()),
+            notice: None,
         };
         let ready = conditions.apply(&sent, &facts());
         assert_eq!(

@@ -572,6 +572,7 @@ mod tests {
                 checked: None,
                 busy: false,
                 reason: None,
+                notice: None,
             },
             manifest: manifest.into(),
             sequence: 0,
