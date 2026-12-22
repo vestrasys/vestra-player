@@ -16,6 +16,8 @@
 //! (`execute_command`). One button per plugin, eight in the strip
 //! (`commands::Registry::buttons`); the rest, and the ones the width leaves
 //! out, are in the strip's `»` menu (the host menu layer, `MenuMode::Bar`).
+//! A state's `notice` (`CommandButton.notice`, SDK 1.11.8) marks the cell as
+//! having something new; the `»` cell and its menu show no mark.
 //! Nothing is left out silently, so the remaining log lines are debug
 //! (`VESTRA_DEBUG_BAR=1`).
 #![forbid(unsafe_code)]
@@ -57,6 +59,8 @@ pub struct Item {
     pub checkable: bool,
     pub checked: bool,
     pub dimmed: bool,
+    /// Something new: a dot on the icon, or the whole icon in blue.
+    pub notice: Option<commands::Notice>,
 }
 
 impl Item {
@@ -174,6 +178,25 @@ pub fn tip(label: &str, key: Option<&str>, state: &commands::CommandState) -> St
     }
 }
 
+/// A plugin's command as its cell shows it (`key`: its first key's label);
+/// none without a button.
+fn plugin_item(entry: &commands::CommandSnapshot, key: Option<&str>) -> Option<Item> {
+    let button = entry.declaration.button.as_ref()?;
+    let label = label(entry.declaration.shown_title());
+    Some(Item {
+        tip: tip(&label, key, &entry.state),
+        owner: entry.key.owner,
+        id: entry.key.local_id.clone(),
+        icon: button.icon.clone(),
+        label,
+        enabled: entry.state.enabled && !entry.state.busy,
+        checkable: entry.state.checked.is_some(),
+        checked: entry.state.checked == Some(true),
+        dimmed: false,
+        notice: entry.state.notice,
+    })
+}
+
 /// The cell for a button whose image cannot be loaded: the `failed` icon.
 fn fallback(item: &Item) -> Item {
     Item {
@@ -203,6 +226,10 @@ pub fn cell(item: Option<&Item>, image: Option<slint::Image>) -> SValue {
         ("checkable", flag(|item| item.checkable)),
         ("checked", flag(|item| item.checked)),
         ("dimmed", flag(|item| item.dimmed)),
+        (
+            "notice",
+            text(|item| item.notice.map_or("", commands::Notice::name)),
+        ),
     ]
     .into_iter()
     .map(|(name, value)| (name.to_owned(), value))
@@ -283,6 +310,7 @@ impl Host {
                     window_state::Slot::Sidebar => i18n::tr("No panel is in the sidebar"),
                     _ => i18n::tr("No panel is in the adjust column"),
                 }),
+                notice: None,
             };
             (id, state)
         });
@@ -305,21 +333,8 @@ impl Host {
         let items = |list: &[&commands::CommandSnapshot]| -> Vec<Item> {
             list.iter()
                 .filter_map(|entry| {
-                    let button = entry.declaration.button.as_ref()?;
-                    let (owner, id) = (entry.key.owner, entry.key.local_id.clone());
-                    let label = label(entry.declaration.shown_title());
-                    let key = input.table.label(owner, &id);
-                    Some(Item {
-                        tip: tip(&label, key.as_deref(), &entry.state),
-                        owner,
-                        id,
-                        icon: button.icon.clone(),
-                        label,
-                        enabled: entry.state.enabled && !entry.state.busy,
-                        checkable: entry.state.checked.is_some(),
-                        checked: entry.state.checked == Some(true),
-                        dimmed: false,
-                    })
+                    let key = input.table.label(entry.key.owner, &entry.key.local_id);
+                    plugin_item(entry, key.as_deref())
                 })
                 .collect()
         };
@@ -378,6 +393,7 @@ impl Host {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         })
     }
 
@@ -408,6 +424,7 @@ impl Host {
             checkable: true,
             checked: entry.state.checked == Some(true),
             dimmed,
+            notice: None,
         })
     }
 
@@ -428,6 +445,7 @@ impl Host {
             checkable: true,
             checked: entry.state.checked == Some(true),
             dimmed: false,
+            notice: None,
         })
     }
 
@@ -713,6 +731,7 @@ mod tests {
             checked: None,
             busy,
             reason: reason.map(str::to_owned),
+            notice: None,
         }
     }
 
@@ -744,6 +763,7 @@ mod tests {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         let strip = Strip {
             buttons: vec![item(7, "open")],
@@ -783,6 +803,7 @@ mod tests {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         let strip = Strip {
             buttons: (1..=8).map(|owner| item(owner, "b")).collect(),
@@ -870,6 +891,62 @@ mod tests {
         assert_eq!(strip.rebuilds, 8);
     }
 
+    /// SDK 1.11.8: the state's notice is the item's, and the word the cell
+    /// draws; an update changes nothing else of the item.
+    #[test]
+    fn a_notice_is_the_items_and_the_cells() {
+        let mut registry = commands::Registry::new();
+        let mut declaration = commands::Declaration::new("Downloads…", &["Downloads…"]);
+        declaration.button = Some(commands::Button {
+            icon: commands::ButtonIcon::Name("open".into()),
+            order: 5,
+        });
+        registry
+            .register(
+                3,
+                "a.b",
+                "open".into(),
+                1,
+                declaration,
+                state(true, false, None),
+            )
+            .unwrap();
+        let item = |registry: &commands::Registry| {
+            plugin_item(registry.buttons().shown[0], Some("F9")).unwrap()
+        };
+        let word = |item: &Item| match cell(Some(item), None) {
+            SValue::Struct(cell) => cell.get_field("notice").cloned(),
+            other => panic!("{other:?}"),
+        };
+        let plain = item(&registry);
+        assert_eq!(plain.notice, None);
+        assert_eq!(word(&plain), Some(SValue::String("".into())));
+        for (revision, notice, shown) in [
+            (2, commands::Notice::Content, "content"),
+            (3, commands::Notice::Button, "button"),
+        ] {
+            let with = commands::CommandState {
+                notice: Some(notice),
+                ..state(true, false, None)
+            };
+            registry.update(3, "open", revision, with).unwrap();
+            let marked = item(&registry);
+            assert_eq!(word(&marked), Some(SValue::String(shown.into())));
+            assert_eq!(
+                marked,
+                Item {
+                    notice: Some(notice),
+                    ..plain.clone()
+                }
+            );
+        }
+        // The icon that replaces an image that cannot load keeps it.
+        assert_eq!(
+            fallback(&item(&registry)).notice,
+            Some(commands::Notice::Button)
+        );
+    }
+
     #[test]
     fn an_image_that_cannot_load_falls_back_to_the_failed_icon() {
         let item = Item {
@@ -885,6 +962,7 @@ mod tests {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         let shown = fallback(&item);
         assert_eq!(shown.icon, commands::ButtonIcon::Name("failed".into()));

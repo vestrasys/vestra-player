@@ -99,11 +99,34 @@ pub enum ButtonIcon {
     Image { path: String, max_side: u32 },
 }
 
+/// Something new about a bottom-bar button (`CommandButton.notice`, SDK
+/// 1.11.8): what is new, not how it is drawn. It travels in the command's
+/// state (`CommandState.notice`), so an update turns it on and off and the
+/// button keeps its cell, and a recording keeps the last one sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Notice {
+    /// What the button opens has something new: a dot on the icon.
+    Content,
+    /// The button itself is the news: its whole icon in the notice colour.
+    Button,
+}
+
+impl Notice {
+    /// The wire word, also what `BarButtonItem.notice` takes.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Content => "content",
+            Self::Button => "button",
+        }
+    }
+}
+
 /// The names of `@vestra/icons.slint` (`Icons.commands`), the icons a
 /// button may name. Mirrored by `BAR_BUTTON_ICONS` in the SDK package;
 /// tests/sdk/host-agreement.test.ts checks the installed SDK agrees, and a
 /// test here that the list is the icon set's.
-pub const BUTTON_ICONS: [&str; 40] = [
+pub const BUTTON_ICONS: [&str; 41] = [
     "play",
     "pause",
     "stop",
@@ -144,6 +167,7 @@ pub const BUTTON_ICONS: [&str; 40] = [
     "ai",
     "sliders",
     "search-ai",
+    "update",
 ];
 
 /// The shown text of a [`Declaration`].
@@ -265,6 +289,10 @@ pub struct CommandState {
     pub checked: Option<bool>,
     pub busy: bool,
     pub reason: Option<String>,
+    /// Something new about the command's bottom-bar button; only a command
+    /// with a `button` may have one. Absent: none (SDKs before 1.11.8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notice: Option<Notice>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -632,7 +660,13 @@ pub struct Buttons<'a> {
     pub dropped: Vec<(&'a CommandSnapshot, &'static str)>,
 }
 
-fn state_valid(state: &CommandState) -> Result<()> {
+/// `button`: whether the command has one (a notice is about its button).
+fn state_valid(state: &CommandState, button: bool) -> Result<()> {
+    if state.notice.is_some() && !button {
+        return Err(CommandError::Invalid(
+            "notice needs a button: it marks the command's bottom-bar button".into(),
+        ));
+    }
     if let Some(reason) = &state.reason {
         text(reason, "reason", 512)?;
     }
@@ -719,7 +753,7 @@ impl Registry {
         // binding it would refuse refuses the registration before anything
         // changes (SDK 1.5.48 review: no menu item behind a failed RPC).
         crate::bindings::Table::canonical(&declaration.bindings).map_err(CommandError::Invalid)?;
-        state_valid(&state)?;
+        state_valid(&state, declaration.button.is_some())?;
         let key = CommandKey {
             owner,
             local_id: id,
@@ -1037,7 +1071,7 @@ impl Registry {
                 submitted: revision,
             });
         }
-        state_valid(&state)?;
+        state_valid(&state, entry.declaration.button.is_some())?;
         let next = self.next_revision()?;
         let entry = self
             .commands
@@ -1584,6 +1618,7 @@ mod tests {
             checked: None,
             busy: false,
             reason: None,
+            notice: None,
         }
     }
     fn declaration(path: &[&str]) -> Declaration {
@@ -2734,6 +2769,7 @@ mod button_tests {
             checked: None,
             busy: false,
             reason: None,
+            notice: None,
         }
     }
     fn with_button(path: &[&str], icon: &str, order: i32) -> Declaration {
@@ -2906,6 +2942,90 @@ mod button_tests {
         assert_eq!(owners, [21, 20]);
     }
 
+    /// SDK 1.11.8: a notice is state. It needs a button, an update turns it
+    /// on and off in the button's own cell, and it stays through a park, a
+    /// wake and conditions.
+    #[test]
+    fn a_notice_needs_a_button_and_an_update_keeps_the_cell() {
+        let with = |notice| CommandState { notice, ..state() };
+        let content = Some(Notice::Content);
+        let mut registry = Registry::new();
+        let plain = Declaration::new("Plain", &["Plain"]);
+        assert!(matches!(
+            registry.register(1, "a", "plain".into(), 1, plain.clone(), with(content)),
+            Err(CommandError::Invalid(_))
+        ));
+        registry
+            .register(1, "a", "plain".into(), 1, plain, state())
+            .unwrap();
+        assert!(matches!(
+            registry.update(1, "plain", 2, with(content)),
+            Err(CommandError::Invalid(_))
+        ));
+        assert_eq!(registry.get(1, "plain").unwrap().revision, 1);
+        // Equal orders and plugin ids: only the registration order places
+        // them, which a removal and a new registration would change.
+        for owner in [2, 3] {
+            registry
+                .register(
+                    owner,
+                    "same.id",
+                    "open".into(),
+                    1,
+                    with_button(&[&format!("B{owner}")], "store", 5),
+                    state(),
+                )
+                .unwrap();
+        }
+        let notices = |registry: &Registry| {
+            registry
+                .buttons()
+                .shown
+                .iter()
+                .map(|entry| (entry.key.owner, entry.state.notice))
+                .collect::<Vec<_>>()
+        };
+        registry.update(2, "open", 2, with(content)).unwrap();
+        assert_eq!(notices(&registry), [(2, content), (3, None)]);
+        registry
+            .set_conditions(
+                2,
+                "open",
+                crate::conditions::Conditions::parse(
+                    &serde_json::json!({"enabled":{"fullscreen":true}}),
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        assert!(!registry.get(2, "open").unwrap().state.enabled);
+        registry.mark_recorded(2);
+        assert_eq!(notices(&registry), [(2, content), (3, None)]);
+        registry.rekey(2, 9).unwrap();
+        assert_eq!(notices(&registry), [(9, content), (3, None)]);
+        registry.update(9, "open", 3, with(None)).unwrap();
+        assert_eq!(notices(&registry), [(9, None), (3, None)]);
+    }
+
+    /// Older SDKs send no `notice`; `null` is none, and none is not written.
+    #[test]
+    fn a_states_notice_is_optional_on_the_wire() {
+        let old = serde_json::json!({"enabled":true,"checked":null,"busy":false,"reason":null});
+        let parsed: CommandState = serde_json::from_value(old.clone()).unwrap();
+        assert_eq!(parsed, state());
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), old);
+        for (word, notice) in [
+            (serde_json::Value::Null, None),
+            ("content".into(), Some(Notice::Content)),
+            ("button".into(), Some(Notice::Button)),
+        ] {
+            let mut sent = old.clone();
+            sent["notice"] = word.clone();
+            let parsed: CommandState = serde_json::from_value(sent).unwrap();
+            assert_eq!(parsed.notice, notice);
+            assert_eq!(notice.map(Notice::name), word.as_str());
+        }
+    }
+
     /// `BUTTON_ICONS` is every name `Icons.commands` draws.
     #[test]
     fn button_icons_are_the_icon_sets_names() {
@@ -2980,6 +3100,7 @@ mod button_tests {
             checked: None,
             busy: false,
             reason: None,
+            notice: None,
         };
         fn flatten(nodes: &[MenuNode], out: &mut Vec<String>) {
             for node in nodes {
@@ -3117,6 +3238,7 @@ mod button_tests {
             checked: Some(false),
             busy: false,
             reason: Some("No frame to capture".into()),
+            notice: None,
         };
         registry
             .register(
@@ -3183,6 +3305,7 @@ mod index_tests {
             checked: None,
             busy: false,
             reason: None,
+            notice: None,
         }
     }
 
@@ -3411,6 +3534,7 @@ mod index_tests {
                         checked: Some(steps.next(2) == 0),
                         busy: false,
                         reason: Some("why".into()),
+                        notice: None,
                     };
                     updated += usize::from(registry.update(owner, id, revision, state).is_ok());
                 }

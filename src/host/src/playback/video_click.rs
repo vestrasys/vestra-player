@@ -289,6 +289,7 @@ mod tests {
             checked,
             busy: false,
             reason: None,
+            notice: None,
         };
         for (id, inputs) in [("fullscreen", double), ("action", &["Mouse:LeftClick"][..])] {
             let inputs: Vec<String> = inputs.iter().map(|s| s.to_string()).collect();

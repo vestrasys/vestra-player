@@ -152,7 +152,7 @@ fn register_or_update(
 
 /// The id, revision and state of a register or update; the disabled reason
 /// is one of the plugin's sentences: source text translated as a whole, or
-/// a text value.
+/// a text value. The button's `notice` (SDK 1.11.8) is one of its two words.
 fn parsed<'a>(
     origin: &Origin,
     params: &'a Value,
@@ -169,6 +169,13 @@ fn parsed<'a>(
             .declared(reason)
             .map_err(RpcError::invalid)?
             .into();
+    }
+    if let Some(notice) = state.get("notice").filter(|n| !n.is_null())
+        && serde_json::from_value::<commands::Notice>(notice.clone()).is_err()
+    {
+        return Err(RpcError::invalid(format!(
+            "unknown button notice {notice}: \"content\" or \"button\", or null for none"
+        )));
     }
     let state: commands::CommandState =
         serde_json::from_value(state).map_err(|e| RpcError::invalid(e.to_string()))?;
@@ -314,4 +321,43 @@ fn button(origin: &Origin, value: &Value) -> std::result::Result<commands::Butto
         }
     };
     Ok(commands::Button { icon, order })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A button's `notice` (SDK 1.11.8) comes with the state: its two words
+    /// and `null` are read, anything else is refused as a bad button value.
+    #[test]
+    fn a_notice_is_one_of_two_words_or_null() {
+        let origin = Origin {
+            id: "a.b".into(),
+            directory: std::env::temp_dir(),
+            catalog: None,
+            data_directory: None,
+        };
+        let read = |notice: Value| {
+            let params = json!({"id":"open","revision":1,"state":{"enabled":true,
+                "checked":null,"busy":false,"reason":null,"notice":notice}});
+            parsed(&origin, &params).map(|(_, _, state)| state.notice)
+        };
+        assert_eq!(read(Value::Null).unwrap(), None);
+        assert_eq!(
+            read(json!("content")).unwrap(),
+            Some(commands::Notice::Content)
+        );
+        assert_eq!(
+            read(json!("button")).unwrap(),
+            Some(commands::Notice::Button)
+        );
+        for bad in [json!("dot"), json!(""), json!(true), json!(2), json!({})] {
+            let error = read(bad.clone()).unwrap_err();
+            assert_eq!(error.code, "invalid", "{bad}");
+            assert_eq!(
+                error.message,
+                format!("unknown button notice {bad}: \"content\" or \"button\", or null for none")
+            );
+        }
+    }
 }

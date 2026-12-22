@@ -2371,3 +2371,253 @@ export component W inherits Window {
         );
     }
 }
+
+/// The two strips' cells (the player's own and the deprecated `BarButtons`)
+/// on the bar's colour.
+fn bar_strips() -> [String; 2] {
+    [
+        (
+            "import { HostBarStrip } from \"bar-strip.slint\";",
+            "HostBarStrip",
+        ),
+        (
+            "import { BarButtons } from \"@vestra/bar-buttons.slint\";",
+            "BarButtons",
+        ),
+    ]
+    .map(|(import, strip)| {
+        format!(
+            r#"
+{import}
+import {{ Theme }} from "@vestra/theme.slint";
+import {{ BarButtonsHost }} from "@vestra/bar-buttons.slint";
+export {{ BarButtonsHost }}
+export component W inherits Window {{
+    out property <color> bg-bar: Theme.bg-bar;
+    out property <color> hover-bg: Theme.hover-bg;
+    out property <color> press-bg: Theme.press-bg;
+    out property <color> playing: Theme.playing;
+    out property <color> accent: Theme.accent;
+    out property <color> icon-disabled: Theme.icon-disabled;
+    background: Theme.bg-bar;
+    {strip} {{ x: 0px; y: 0px; room: root.width; }}
+}}"#
+        )
+    })
+}
+
+fn bar_item(icon: &str, notice: Option<crate::commands::Notice>) -> crate::ui::bar_buttons::Item {
+    crate::ui::bar_buttons::Item {
+        owner: 3,
+        id: icon.into(),
+        icon: crate::commands::ButtonIcon::Name(icon.into()),
+        label: icon.into(),
+        tip: String::new(),
+        enabled: true,
+        checkable: false,
+        checked: false,
+        dimmed: false,
+        notice,
+    }
+}
+
+fn fill_bar(w: &ComponentInstance, items: &[(crate::ui::bar_buttons::Item, Option<slint::Image>)]) {
+    use crate::ui::bar_buttons::{GLOBAL, cell};
+    let cells: Vec<Value> = items
+        .iter()
+        .map(|(item, image)| cell(Some(item), image.clone()))
+        .collect();
+    w.set_global_property(
+        GLOBAL,
+        "buttons",
+        Value::Model(slint::ModelRc::new(slint::VecModel::from(cells))),
+    )
+    .unwrap();
+    settle();
+}
+
+fn point_at(w: &ComponentInstance, x: f32, y: f32) {
+    w.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(x, y),
+    });
+    settle();
+}
+
+/// SDK 1.11.8, a button's notice in both strips and both palettes: the dot
+/// and its ring (in the bar's colour, or the hover or press plate's), the
+/// blue icon, the accent dot of `checked` beside either, grey while
+/// disabled, and without a notice exactly the look of before.
+#[test]
+fn a_bar_buttons_notice_is_a_ringed_dot_or_a_blue_icon() {
+    use crate::commands::Notice;
+    use crate::ui::bar_buttons::Item;
+    const SCALE: f32 = 4.;
+    for (strip, source) in bar_strips().iter().enumerate() {
+        for palette in ["vestra", "vestra-light"] {
+            let w = build(source, 41., 40.);
+            crate::ui::theme::apply(&w, palette).unwrap();
+            let theme = |name: &str| {
+                let Value::Brush(brush) = get(&w, name) else {
+                    panic!("{name} is a colour");
+                };
+                let colour = brush.color();
+                [colour.red(), colour.green(), colour.blue(), 255]
+            };
+            let draw = |item: Item| {
+                fill_bar(&w, &[(item, None)]);
+                render(&w, SCALE, 41., 40.)
+            };
+            let at = |picture: &image::RgbaImage, x: f32, y: f32| {
+                picture.get_pixel((x * SCALE) as u32, (y * SCALE) as u32).0
+            };
+            let has = |picture: &image::RgbaImage, colour: [u8; 4]| {
+                picture.pixels().any(|pixel| pixel.0 == colour)
+            };
+            // The dot's centre, a point of its ring right of it, and the
+            // centre of the `checked` dot.
+            let (dot, ring, on) = ((25.6, 15.6), (29.3, 15.6), (20., 31.));
+            let what = format!("strip {strip}, {palette}");
+            let plain = draw(bar_item("store", None));
+            assert!(!has(&plain, theme("playing")), "{what}");
+
+            let content = draw(bar_item("store", Some(Notice::Content)));
+            assert_eq!(at(&content, dot.0, dot.1), theme("playing"), "{what}");
+            assert_eq!(at(&content, ring.0, ring.1), theme("bg-bar"), "{what}");
+            assert!(has(&content, theme("accent")), "{what}: the icon stays");
+            // Outside the ring nothing changed.
+            for (x, y, pixel) in content.enumerate_pixels() {
+                let (dx, dy) = (x as f32 / SCALE - dot.0, y as f32 / SCALE - dot.1);
+                if dx.hypot(dy) > 5.2 {
+                    assert_eq!(pixel, plain.get_pixel(x, y), "{what}: {x},{y}");
+                }
+            }
+
+            let button = draw(bar_item("update", Some(Notice::Button)));
+            assert!(has(&button, theme("playing")), "{what}");
+            assert!(!has(&button, theme("accent")), "{what}");
+
+            for notice in [Notice::Content, Notice::Button] {
+                let checked = draw(Item {
+                    checkable: true,
+                    checked: true,
+                    ..bar_item("store", Some(notice))
+                });
+                assert_eq!(at(&checked, on.0, on.1), theme("accent"), "{what}");
+                assert!(has(&checked, theme("playing")), "{what}");
+                let disabled = draw(Item {
+                    enabled: false,
+                    ..bar_item("store", Some(notice))
+                });
+                assert!(!has(&disabled, theme("playing")), "{what}");
+                assert!(!has(&disabled, theme("accent")), "{what}");
+                assert!(has(&disabled, theme("icon-disabled")), "{what}");
+            }
+
+            fill_bar(&w, &[(bar_item("store", Some(Notice::Content)), None)]);
+            point_at(&w, 10., 30.);
+            let hovered = render(&w, SCALE, 41., 40.);
+            assert_eq!(at(&hovered, ring.0, ring.1), theme("hover-bg"), "{what}");
+            assert_eq!(at(&hovered, dot.0, dot.1), theme("playing"), "{what}");
+            w.window().dispatch_event(WindowEvent::PointerPressed {
+                position: LogicalPosition::new(10., 30.),
+                button: PointerEventButton::Left,
+            });
+            settle();
+            let pressed = render(&w, SCALE, 41., 40.);
+            assert_eq!(at(&pressed, ring.0, ring.1), theme("press-bg"), "{what}");
+            assert_eq!(at(&pressed, dot.0, dot.1), theme("playing"), "{what}");
+            w.hide().unwrap();
+        }
+    }
+}
+
+/// The strip's cells with and without a notice, both palettes, at 1× and
+/// 4×: `VESTRA_STRIP_SHOTS=<dir>`, `bar-notice-<palette>-<state>[@4x].png`.
+/// Cells: store plain, with a dot, a plugin image with a dot, checked with a
+/// dot, the blue update icon, checked in blue, disabled with a dot, dimmed
+/// with a dot. `hover` and `press` have the pointer on the second cell,
+/// `hover-blue` on the fifth.
+#[test]
+#[ignore = "draws the bar buttons' notices: VESTRA_STRIP_SHOTS=<dir>"]
+fn render_bar_button_notices() {
+    use crate::commands::Notice;
+    use crate::ui::bar_buttons::Item;
+    let Some(out) = std::env::var_os("VESTRA_STRIP_SHOTS") else {
+        return;
+    };
+    let out = PathBuf::from(out);
+    std::fs::create_dir_all(&out).unwrap();
+    let content = Some(Notice::Content);
+    // A plugin's image: a filled square with a hole, 56×48.
+    let mut pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(56, 48);
+    for (i, pixel) in pixels.make_mut_slice().iter_mut().enumerate() {
+        let (x, y) = (i % 56, i / 56);
+        let hole = (20..36).contains(&x) && (16..32).contains(&y);
+        pixel.a = if hole { 0 } else { 255 };
+    }
+    let image = slint::Image::from_rgba8(pixels);
+    let on = |item: Item| Item {
+        checkable: true,
+        checked: true,
+        ..item
+    };
+    let items = [
+        (bar_item("store", None), None),
+        (bar_item("store", content), None),
+        (
+            Item {
+                icon: crate::commands::ButtonIcon::Image {
+                    path: "image.png".into(),
+                    max_side: 0,
+                },
+                ..bar_item("image", content)
+            },
+            Some(image),
+        ),
+        (on(bar_item("playlist", content)), None),
+        (bar_item("update", Some(Notice::Button)), None),
+        (on(bar_item("ai", Some(Notice::Button))), None),
+        (
+            Item {
+                enabled: false,
+                ..bar_item("store", content)
+            },
+            None,
+        ),
+        (
+            Item {
+                dimmed: true,
+                ..bar_item("store", content)
+            },
+            None,
+        ),
+    ];
+    for palette in ["vestra", "vestra-light"] {
+        let theme = if palette == "vestra" { "dark" } else { "light" };
+        for (state, x, press) in [
+            ("rest", None, false),
+            ("hover", Some(51.), false),
+            ("press", Some(51.), true),
+            ("hover-blue", Some(174.), false),
+        ] {
+            let w = build(&bar_strips()[0], 328., 40.);
+            crate::ui::theme::apply(&w, palette).unwrap();
+            fill_bar(&w, &items);
+            if let Some(x) = x {
+                point_at(&w, x, 30.);
+                if press {
+                    w.window().dispatch_event(WindowEvent::PointerPressed {
+                        position: LogicalPosition::new(x, 30.),
+                        button: PointerEventButton::Left,
+                    });
+                    settle();
+                }
+            }
+            for (scale, suffix) in [(1f32, ""), (4., "@4x")] {
+                let png = out.join(format!("bar-notice-{theme}-{state}{suffix}.png"));
+                shoot(&w, scale, 328., 40., &png);
+            }
+            w.hide().unwrap();
+        }
+    }
+}

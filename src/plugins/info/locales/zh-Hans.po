@@ -5,107 +5,107 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: about.ts:7
+#: about.ts:14
 msgid "{} (build {})"
 msgstr "{}（构建 {}）"
 
-#: about.ts:33 about.ts:110 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:112 ui/about.slint:202
+#: about.ts:40 about.ts:117 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:114 ui/about.slint:206
 msgid "Unknown"
 msgstr "未知"
 
-#: about.ts:35 ui/about.slint:195 ui/about.slint:241
+#: about.ts:42 ui/about.slint:199 ui/about.slint:246
 msgid "Plugin API"
 msgstr "插件 API"
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 msgid "GPU"
 msgstr "GPU"
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 msgid "Software"
 msgstr "软件"
 
-#: about.ts:70 ui/about.slint:130
+#: about.ts:77 ui/about.slint:132
 msgid "{} — {}"
 msgstr "{}——{}"
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 msgid "Version {} (build {})"
 msgstr "版本 {}（构建 {}）"
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 msgid "Version {}"
 msgstr "版本 {}"
 
-#: about.ts:102 about.ts:103 properties.ts:61
+#: about.ts:109 about.ts:110 properties.ts:61
 msgid "{}: {}"
 msgstr "{}：{}"
 
-#: about.ts:103 ui/about.slint:196 ui/about.slint:258
+#: about.ts:110 ui/about.slint:200 ui/about.slint:263
 msgid "Rendering"
 msgstr "渲染"
 
-#: about.ts:104 ui/about.slint:335
+#: about.ts:111 ui/about.slint:340
 msgid "Loaded plugins"
 msgstr "已加载插件"
 
-#: about.ts:105 ui/about.slint:346
+#: about.ts:112 ui/about.slint:351
 msgid "Unknown (cannot read the plugin list)"
 msgstr "未知（无法读取插件列表）"
 
-#: about.ts:108 ui/about.slint:116
+#: about.ts:115 ui/about.slint:118
 msgid "Built-in"
 msgstr "内置"
 
-#: about.ts:108 ui/about.slint:117
+#: about.ts:115 ui/about.slint:119
 msgid "Repository"
 msgstr "仓库"
 
-#: about.ts:108 ui/about.slint:118
+#: about.ts:115 ui/about.slint:120
 msgid "Link"
 msgstr "链接"
 
-#: about.ts:108 ui/about.slint:119
+#: about.ts:115 ui/about.slint:121
 msgid "Local file"
 msgstr "本地文件"
 
-#: about.ts:108 ui/about.slint:120
+#: about.ts:115 ui/about.slint:122
 msgid "Workshop"
 msgstr "插件工坊"
 
-#: about.ts:108 ui/about.slint:121
+#: about.ts:115 ui/about.slint:123
 msgid "Installed"
 msgstr "已安装"
 
-#: about.ts:108 ui/about.slint:122
+#: about.ts:115 ui/about.slint:124
 msgid "Development"
 msgstr "开发加载"
 
-#: about.ts:109 ui/about.slint:178
+#: about.ts:116 ui/about.slint:180
 msgid "Starting"
 msgstr "启动中"
 
-#: about.ts:109 ui/about.slint:179
+#: about.ts:116 ui/about.slint:181
 msgid "Running"
 msgstr "运行中"
 
-#: about.ts:109 ui/about.slint:180
+#: about.ts:116 ui/about.slint:182
 msgid "Disabled"
 msgstr "已停用"
 
-#: about.ts:109 ui/about.slint:181
+#: about.ts:116 ui/about.slint:183
 msgid "Failed"
 msgstr "失败"
 
-#: about.ts:109 ui/about.slint:182
+#: about.ts:116 ui/about.slint:184
 msgid "Stopped"
 msgstr "已停止"
 
-#: about.ts:110
+#: about.ts:117
 msgid "{}  {}  {}  {}"
 msgstr "{}  {}  {}  {}"
 
-#: about.ts:168
+#: about.ts:177
 msgid "Version info copied"
 msgstr "已复制版本信息"
 
@@ -125,19 +125,19 @@ msgstr "无法读取文件信息：{}"
 msgid "ffprobe failed"
 msgstr "ffprobe 失败"
 
-#: dialog.ts:66 main.ts:59 main.ts:150 properties.ts:151
+#: dialog.ts:69 main.ts:59 main.ts:150 properties.ts:151
 msgid "No media open"
 msgstr "未打开媒体"
 
-#: dialog.ts:68 properties.ts:152 properties.ts:322
+#: dialog.ts:71 properties.ts:152 properties.ts:322
 msgid "Reading…"
 msgstr "正在读取…"
 
-#: dialog.ts:92
+#: dialog.ts:94
 msgid "File not found"
 msgstr "文件不存在"
 
-#: dialog.ts:99
+#: dialog.ts:101
 msgid "Cannot parse the ffprobe output"
 msgstr "ffprobe 输出无法解析"
 
@@ -257,37 +257,49 @@ msgstr "{} {}"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: main.ts:243 manifest.json
+#: main.ts:261 manifest.json
 msgid "Info"
 msgstr "信息"
 
-#: main.ts:243
+#: main.ts:261
 #, x-machine
 msgid "Help"
 msgstr "帮助"
 
-#: main.ts:247 manifest.json
+#: main.ts:266 manifest.json
 msgid "Playback Info"
 msgstr "播放信息"
 
-#: main.ts:262
+#: main.ts:281
 msgid "Brief Info"
 msgstr "简要信息"
 
-#: main.ts:282
+#: main.ts:301
 msgid "Playback Properties…"
 msgstr "播放属性…"
 
-#: main.ts:293
+#: main.ts:312
 msgid "About Vestra Player…"
 msgstr "关于 Vestra Player…"
 
-#: main.ts:304
+#: main.ts:324
 #, x-machine
 msgid "Check for Updates…"
 msgstr "检查更新…"
 
-#: main.ts:313 ui/about.slint:197 ui/about.slint:279 ui/updates.slint:21
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window.
+#: main.ts:345
+#, x-machine
+msgid "Vestra Player {} is available…"
+msgstr "Vestra Player {} 可用…"
+
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window, where Run Installer is.
+#: main.ts:347
+#, x-machine
+msgid "Vestra Player {} is downloaded: click to install…"
+msgstr "Vestra Player {} 已下载：点击安装…"
+
+#: main.ts:368 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 #, x-machine
 msgid "Updates"
 msgstr "更新"
@@ -560,7 +572,7 @@ msgstr "编码器"
 msgid "Creation time"
 msgstr "创建时间"
 
-#: properties.ts:247 properties.ts:275 ui/about.slint:205 ui/about.slint:335
+#: properties.ts:247 properties.ts:275 ui/about.slint:209 ui/about.slint:340
 msgid "Source"
 msgstr "来源"
 
@@ -709,164 +721,164 @@ msgstr "{} 信息.txt"
 msgid "About Vestra Player"
 msgstr "关于 Vestra Player"
 
-#: ui/about.slint:134
+#: ui/about.slint:136
 #, x-machine
 msgid "no connection to GitHub"
 msgstr "无法连接 GitHub"
 
-#: ui/about.slint:135
+#: ui/about.slint:137
 #, x-machine
 msgid "the server did not answer in time"
 msgstr "服务器未及时响应"
 
-#: ui/about.slint:136
+#: ui/about.slint:138
 #, x-machine
 msgid "no data arrived for 30 seconds"
 msgstr "30 秒内没有收到数据"
 
-#: ui/about.slint:137
+#: ui/about.slint:139
 #, x-machine
 msgid "no release information was found (HTTP 404)"
 msgstr "未找到发布信息（HTTP 404）"
 
-#: ui/about.slint:138
+#: ui/about.slint:140
 #, x-machine
 msgid "GitHub is limiting requests (HTTP {}); try again later"
 msgstr "GitHub 正在限制请求（HTTP {}），请稍后再试"
 
-#: ui/about.slint:139
+#: ui/about.slint:141
 #, x-machine
 msgid "the server answered HTTP {}"
 msgstr "服务器返回 HTTP {}"
 
-#: ui/about.slint:140
+#: ui/about.slint:142
 #, x-machine
 msgid "the update information is not valid"
 msgstr "更新信息无效"
 
-#: ui/about.slint:141
+#: ui/about.slint:143
 #, x-machine
 msgid "the update information needs a newer player; see the release notes"
 msgstr "更新信息需要更新版本的播放器读取，请查看发行说明"
 
-#: ui/about.slint:142
+#: ui/about.slint:144
 #, x-machine
 msgid "the file size does not match the release"
 msgstr "文件大小与发布信息不符"
 
-#: ui/about.slint:143
+#: ui/about.slint:145
 #, x-machine
 msgid "the file's checksum does not match the release"
 msgstr "文件校验和与发布信息不符"
 
-#: ui/about.slint:144
+#: ui/about.slint:146
 #, x-machine
 msgid "the Downloads folder cannot be written"
 msgstr "无法写入“下载”文件夹"
 
-#: ui/about.slint:145
+#: ui/about.slint:147
 #, x-machine
 msgid "the installer could not be started"
 msgstr "无法启动安装程序"
 
-#: ui/about.slint:153
+#: ui/about.slint:155
 #, x-machine
 msgid "Checking for updates…"
 msgstr "正在检查更新…"
 
-#: ui/about.slint:154
+#: ui/about.slint:156
 #, x-machine
 msgid "Vestra Player is up to date (latest version {})."
 msgstr "Vestra Player 已是最新版本（最新版本 {}）。"
 
-#: ui/about.slint:156
+#: ui/about.slint:158
 #, x-machine
 msgid "The latest version is {}."
 msgstr "最新版本是 {}。"
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 #, x-machine
 msgid "Version {} is available (released {})."
 msgstr "新版本 {} 可用（发布于 {}）。"
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 #, x-machine
 msgid "Version {} is available."
 msgstr "新版本 {} 可用。"
 
 #. {0} is the version, {1} and {2} megabytes downloaded and in all.
-#: ui/about.slint:159
+#: ui/about.slint:161
 #, x-machine
 msgid "Downloading version {0}: {1} of {2} MB"
 msgstr "正在下载版本 {0}：{1} / {2} MB"
 
-#: ui/about.slint:160
+#: ui/about.slint:162
 #, x-machine
 msgid "Version {} is downloaded to {}. Run the installer to update."
 msgstr "版本 {} 已下载到 {}。运行安装程序即可更新。"
 
-#: ui/about.slint:161
+#: ui/about.slint:163
 #, x-machine
 msgid "Could not check for updates: {}."
 msgstr "无法检查更新：{}。"
 
-#: ui/about.slint:162
+#: ui/about.slint:164
 #, x-machine
 msgid "Could not download version {}: {}."
 msgstr "无法下载版本 {}：{}。"
 
-#: ui/about.slint:163
+#: ui/about.slint:165
 #, x-machine
 msgid "Not checked yet."
 msgstr "尚未检查。"
 
-#: ui/about.slint:166
+#: ui/about.slint:168
 #, x-machine
 msgid "Download"
 msgstr "下载"
 
-#: ui/about.slint:167
+#: ui/about.slint:169
 #, x-machine
 msgid "Open Release Page"
 msgstr "打开发布页面"
 
-#: ui/about.slint:168
+#: ui/about.slint:170
 #, x-machine
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/about.slint:169
+#: ui/about.slint:171
 #, x-machine
 msgid "Run Installer"
 msgstr "运行安装程序"
 
-#: ui/about.slint:170
+#: ui/about.slint:172
 #, x-machine
 msgid "Check Now"
 msgstr "立即检查"
 
-#: ui/about.slint:201 ui/about.slint:335
+#: ui/about.slint:205 ui/about.slint:340
 msgid "Version"
 msgstr "版本"
 
-#: ui/about.slint:209 ui/about.slint:335
+#: ui/about.slint:213 ui/about.slint:340
 msgid "State"
 msgstr "状态"
 
-#: ui/about.slint:321
+#: ui/about.slint:326
 #, x-machine
 msgid "Release Notes"
 msgstr "发行说明"
 
-#: ui/about.slint:376 ui/properties.slint:116
+#: ui/about.slint:381 ui/properties.slint:118
 msgid "Copy failed"
 msgstr "复制失败"
 
-#: ui/about.slint:382
+#: ui/about.slint:387
 msgid "Copy Info"
 msgstr "复制信息"
 
-#: ui/about.slint:383 ui/properties.slint:127
+#: ui/about.slint:388 ui/properties.slint:129
 msgid "Close"
 msgstr "关闭"
 
@@ -889,39 +901,39 @@ msgctxt "tab"
 msgid "System"
 msgstr "系统信息"
 
-#: ui/properties.slint:117
+#: ui/properties.slint:119
 msgid "Save failed: {}"
 msgstr "保存失败：{}"
 
-#: ui/properties.slint:124
+#: ui/properties.slint:126
 msgid "Refresh"
 msgstr "刷新"
 
-#: ui/properties.slint:125
+#: ui/properties.slint:127
 msgid "Copy"
 msgstr "复制到剪贴板"
 
-#: ui/properties.slint:126
+#: ui/properties.slint:128
 msgid "Save As…"
 msgstr "保存为…"
 
 #: ui/updates.slint:28
 #, x-machine
-msgid "Check for player updates automatically (30 seconds after start, then at most once a day)"
-msgstr "自动检查播放器更新（启动 30 秒后，之后每天最多一次）"
+msgid "Check for player updates automatically (after start, at most once a day)"
+msgstr "自动检查播放器更新（启动后，每天最多一次）"
 
 #: ui/updates.slint:33
 #, x-machine
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr "有新版本时，视频上会显示一次提示，“关于 Vestra Player…”中可以下载。不会自动安装：安装程序保存到“下载”文件夹，由你来运行。关闭后，只有在菜单中选择“检查更新…”时才会检查。"
 
-#: updates.ts:651
+#: updates.ts:758
 #, x-machine
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr "Vestra Player {} 已发布。打开“关于 Vestra Player…”即可下载。"
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:694
+#: updates.ts:796
 #, x-machine
 msgid "Downloading the update…"
 msgstr "正在下载更新…"

@@ -69,6 +69,8 @@ export class Repo {
   fetchedAt: number | null = null;
   status: { text: Msg | null; warn: boolean } = { text: null, warn: false };
   refreshing = false;
+  /** The last refresh of this run failed. */
+  failed = false;
   meta: Meta | null = null;
 
   constructor(url: string, official: boolean) {
@@ -178,7 +180,9 @@ export class Repos {
         });
         repo.status = { text: msg("{0}: updated at {1}", repo.label, clock(now, now)), warn: false };
       }
+      repo.failed = false;
     } catch (error) {
+      repo.failed = true;
       // Being offline is not a fault: said calmly (the other failures are warnings).
       const offline = error instanceof NetError && (error.code === "network" || error.code === "timeout");
       repo.status = { text: this.#failure(repo, error), warn: !offline };

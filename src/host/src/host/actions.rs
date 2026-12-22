@@ -68,6 +68,7 @@ impl Core {
             checked,
             busy: false,
             reason: None,
+            notice: None,
         };
         // The short menu (user ruling 2026-11-11): out of the right-click
         // menu; Esc, the bottom bar's fullscreen button and the palette keep
@@ -638,6 +639,7 @@ impl Core {
                 checked: Some(fullscreen),
                 busy: false,
                 reason: None,
+                notice: None,
             },
         );
         for (id, enabled) in fullscreen_command_states(fullscreen) {
@@ -650,6 +652,7 @@ impl Core {
                     checked: None,
                     busy: false,
                     reason: None,
+                    notice: None,
                 },
             );
         }

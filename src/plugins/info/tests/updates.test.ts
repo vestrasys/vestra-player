@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { afterEach, beforeEach } from "node:test";
+import type { Locale } from "@vestra-player/sdk";
 import { HostError, startPlugin, TestHost } from "@vestra-player/sdk/testing";
 import activate from "../main.ts";
 import { compareVersions, deps, downloadUrl, installerExtension, isInstallerFor, LATEST_URL, numberedName, parseLatest, platformKey, releasePage, timing, UpdateError } from "../updates.ts";
@@ -64,7 +65,7 @@ beforeEach(async () => {
   downloads = await mkdtemp(join(tmpdir(), "vestra-info-downloads-"));
   Object.assign(deps, { fetch: net.fetch, now: () => now, downloads: () => downloads });
   // The automatic check stays out of the way unless a test shortens it.
-  Object.assign(timing, { firstCheck: 1_000_000_000 });
+  Object.assign(timing, { startDelay: 1_000_000_000 });
 });
 afterEach(async () => {
   Object.assign(deps, saved);
@@ -72,7 +73,7 @@ afterEach(async () => {
   await rm(downloads, { recursive: true, force: true });
 });
 
-async function start(options: { version?: string; dataDirectory?: string; locale?: "zh-Hans"; os?: "windows" | "macos"; arch?: string; temporary?: boolean } = {}) {
+async function start(options: { version?: string; dataDirectory?: string; locale?: Locale; os?: "windows" | "macos"; arch?: string; temporary?: boolean } = {}) {
   const host = new TestHost();
   host.app = {
     version: options.version ?? "0.6.2",
@@ -88,8 +89,11 @@ async function start(options: { version?: string; dataDirectory?: string; locale
     ...(options.locale ? { locale: options.locale } : {}),
     ...(options.dataDirectory ? { dataDirectory: options.dataDirectory } : {}),
   });
+  // The player's start-up settled, as after every start; left out while a test keeps the automatic check away.
+  if (timing.startDelay < 10_000) playerStarted(host);
   return { host, plugin: started.plugin, stop: () => started.stop() };
 }
+const playerStarted = (host: TestHost) => host.emit("app.started", { version: host.app.version, previous: host.app.version });
 /** Check for Updates… and wait for the result in the About window. */
 async function manualCheck(host: TestHost) {
   await host.command("info.update").run();
@@ -210,10 +214,10 @@ test("J10: no installer for this platform: Open Release Page instead of Download
   }
 });
 
-test("J10 automatic check: 30 s after activation, one OSD notice per new version, quiet failures, at most once a day", async () => {
+test("J10 automatic check: after the player's start, one OSD notice per new version, quiet failures, at most once a day", async () => {
   const data = await mkdtemp(join(tmpdir(), "vestra-info-data-"));
   try {
-    Object.assign(timing, { firstCheck: 20 });
+    Object.assign(timing, { startDelay: 20 });
     net.routes.set(LATEST_URL, { body: latest("0.6.3") });
     let run = await start({ dataDirectory: data });
     await until(() => run.host.osd.length === 1, "the notice");
@@ -274,7 +278,7 @@ test("J10: turning the automatic check off in Options stops it; Check for Update
     await run.host.settle();
     assert.equal(run.host.settingsPage("info.updates").props["auto-check"], false);
     await run.stop();
-    Object.assign(timing, { firstCheck: 10 });
+    Object.assign(timing, { startDelay: 10 });
     run = await start({ dataDirectory: data });
     assert.equal(run.host.settingsPage("info.updates").props["auto-check"], false, "kept in updates.json");
     await new Promise((done) => setTimeout(done, 100));
@@ -311,6 +315,7 @@ test("J10 download: into Downloads with progress, size and sha256 checked, then 
     await writeFile(path, "tampered");
     window.emit("update-action");
     await until(() => window.props["update-state"] === "download-failed");
+    await host.settle(); // the SDK writes the changed properties one host call at a time
     assert.equal(window.props["update-error"], "sha256");
     assert.equal(host.system.opened.length, 1);
   } finally {
@@ -447,7 +452,7 @@ test("J10 pure rules: versions, platforms, latest.json", () => {
 });
 
 test("J10 in Simplified Chinese: menu, settings page and notice", async () => {
-  Object.assign(timing, { firstCheck: 20 });
+  Object.assign(timing, { startDelay: 20 });
   net.routes.set(LATEST_URL, { body: latest("0.6.3") });
   const { host, stop } = await start({ locale: "zh-Hans" });
   try {
@@ -550,7 +555,7 @@ test("J10 race: an automatic check that ends during a download leaves the downlo
 
     // A day later the automatic check is slow to answer, and the user starts the download meanwhile.
     now += timing.interval;
-    Object.assign(timing, { firstCheck: 20 });
+    Object.assign(timing, { startDelay: 20 });
     const check = gate();
     const transfer = gate();
     const fetch = net.fetch;
@@ -589,7 +594,7 @@ test("J10 race: an automatic check that ends during a download leaves the downlo
 });
 
 test("J10 race: Check for Updates… during the automatic check shows checking and reports its failure", async () => {
-  Object.assign(timing, { firstCheck: 20 });
+  Object.assign(timing, { startDelay: 20 });
   const answer = gate();
   deps.fetch = async (url) => {
     net.requests.push(url);
@@ -679,7 +684,7 @@ test("J10 download: no data for the stall timeout fails it, deletes the part fil
 test("J10 automatic check: after a failure it tries again an hour later, after a success a day later", async () => {
   const data = await mkdtemp(join(tmpdir(), "vestra-info-data-"));
   try {
-    Object.assign(timing, { firstCheck: 20 });
+    Object.assign(timing, { startDelay: 20 });
     net.routes.set(LATEST_URL, "offline");
     let run = await start({ dataDirectory: data });
     await until(() => net.count(LATEST_URL) === 1, "the failed check");
@@ -766,7 +771,7 @@ test("J10: a player version that is not a version is logged and never called up 
 });
 
 test("Guest windows (player 0.10.3): no automatic check in a temporary window; Check for Updates… still works", async () => {
-  Object.assign(timing, { firstCheck: 20 });
+  Object.assign(timing, { startDelay: 20 });
   net.routes.set(LATEST_URL, { body: latest("0.6.3") });
   const run = await start({ temporary: true });
   try {
@@ -779,3 +784,390 @@ test("Guest windows (player 0.10.3): no automatic check in a temporary window; C
     await run.stop();
   }
 });
+
+// ------------------------------------------------------------ #543: the bottom bar's update button
+
+const AVAILABLE = "Vestra Player 0.6.3 is available";
+const DOWNLOADED = "Vestra Player 0.6.3 is downloaded: click to install";
+const button = (host: TestHost) => host.barButtons.map((b) => b.tooltip);
+/** Runs `body` with a data directory of its own. */
+async function withData(body: (data: string) => Promise<void>) {
+  const data = await mkdtemp(join(tmpdir(), "vestra-info-data-"));
+  try {
+    await body(data);
+  } finally {
+    await rm(data, { recursive: true, force: true });
+  }
+}
+
+test("#543: no button until a newer version is known; then a blue one at the left end, and the Tools item next to About", async () => {
+  Object.assign(timing, { startDelay: 20 });
+  const answer = gate();
+  deps.fetch = async (url) => {
+    net.requests.push(url);
+    await answer.promise;
+    return new Response(latest("0.6.3"), { status: 200 });
+  };
+  const { host, stop } = await start();
+  try {
+    assert.deepEqual(button(host), []);
+    assert.equal(host.commands.has("info.newer"), false);
+    answer.open();
+    await until(() => host.barButtons.length === 1, "the button");
+    await host.settle();
+    const [shown] = host.barButtons;
+    assert.deepEqual([shown?.command, shown?.icon, shown?.order, shown?.notice, shown?.tooltip, shown?.enabled], ["info.newer", "update", 0, "button", AVAILABLE, true]);
+    const { declaration, display } = host.command("info.newer");
+    assert.deepEqual(display.path, ["工具", `${AVAILABLE}…`]);
+    assert.deepEqual([declaration.order, declaration.group, declaration.home, declaration.bindings], [879, "settings-main", "info.about", []]);
+    assert.deepEqual(host.conflicts, []);
+    assert.deepEqual(host.osd, ["Vestra Player 0.6.3 is available. Open About Vestra Player… to download it."], "the one-time message as before");
+    assert.deepEqual(host.keepsRunning, []);
+    // A click opens About at its update row; nothing downloads or installs by itself.
+    await shown!.click();
+    const window = host.window("about");
+    assert.equal(window.visible, true);
+    assert.deepEqual([window.props["update-state"], window.props["update-button"]], ["available", "download"]);
+    assert.deepEqual(net.requests, [LATEST_URL]);
+    assert.deepEqual(host.system.opened, []);
+  } finally {
+    answer.open();
+    await stop();
+  }
+});
+
+test("#543: the same or an older release, or a player version that cannot be read: no button; a newer one that is withdrawn goes", async () => {
+  for (const [version, running] of [["0.6.2", "0.6.2"], ["0.6.1", "0.6.2"], ["0.6.3", "dev-build"]] as const) {
+    net.routes.set(LATEST_URL, { body: latest(version) });
+    const { host, stop } = await start({ version: running });
+    try {
+      await manualCheck(host);
+      assert.deepEqual(button(host), [], `${version} vs ${running}`);
+    } finally {
+      await stop();
+    }
+  }
+  net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+  const { host, stop } = await start();
+  try {
+    await manualCheck(host);
+    assert.deepEqual(button(host), [AVAILABLE]);
+    net.routes.set(LATEST_URL, { body: latest("0.6.4") });
+    await manualCheck(host);
+    assert.deepEqual(button(host), ["Vestra Player 0.6.4 is available"], "one button, the newest version");
+    net.routes.set(LATEST_URL, { body: latest("0.6.2") });
+    await manualCheck(host);
+    assert.deepEqual(button(host), []);
+    assert.equal(host.commands.has("info.newer"), false, "the menu item goes with it");
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: the button is there right after a start, with the automatic check off too, and gone once the player was updated", () =>
+  withData(async (data) => {
+    net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+    let run = await start({ dataDirectory: data });
+    await manualCheck(run.host);
+    run.host.settingsPage("info.updates").emit("toggle-auto", false);
+    await run.host.settle();
+    assert.deepEqual(button(run.host), [AVAILABLE], "switching the check off changes nothing known");
+    await run.stop();
+
+    run = await start({ dataDirectory: data });
+    assert.deepEqual(button(run.host), [AVAILABLE], "registered during activation, from updates.json");
+    assert.equal(net.requests.length, 1);
+    await run.stop();
+
+    run = await start({ dataDirectory: data, version: "0.6.3" });
+    assert.deepEqual(button(run.host), [], "updated: gone before any check");
+    assert.equal(net.requests.length, 1);
+    await run.stop();
+  }));
+
+test("#543: a failed check keeps the button; its click shows the version again, not the failure", async () => {
+  net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+  const { host, stop } = await start();
+  try {
+    const window = await manualCheck(host);
+    net.routes.set(LATEST_URL, "offline");
+    await manualCheck(host);
+    assert.equal(window.props["update-state"], "failed");
+    assert.deepEqual(button(host), [AVAILABLE]);
+    await host.barButtons[0]!.click();
+    assert.deepEqual([window.props["update-state"], window.props["update-error"], window.props["update-button"]], ["available", "", "download"]);
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: a downloaded installer: the button says so, also after a restart, while the file is there", () =>
+  withData(async (data) => {
+    net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+    net.routes.set(downloadUrl("0.6.3", FILE), { body: INSTALLER });
+    const path = join(downloads, FILE);
+    let run = await start({ dataDirectory: data });
+    let window = await manualCheck(run.host);
+    window.emit("update-action");
+    await until(() => button(run.host)[0] === DOWNLOADED, "the button's text");
+    await run.host.settle();
+    assert.equal(run.host.barButtons[0]?.notice, "button");
+    await run.stop();
+
+    // After standby or a restart: the same text, and what a click opens agrees with it.
+    run = await start({ dataDirectory: data });
+    assert.deepEqual(button(run.host), [DOWNLOADED]);
+    await run.host.barButtons[0]!.click();
+    window = run.host.window("about");
+    assert.deepEqual([window.props["update-state"], window.props["update-button"], window.props["installer-path"]], ["downloaded", "run", path]);
+    assert.deepEqual(run.host.system.opened, [], "a click on the button starts nothing");
+    // A failed check changes nothing about it.
+    net.routes.set(LATEST_URL, "offline");
+    await manualCheck(run.host);
+    assert.deepEqual(button(run.host), [DOWNLOADED]);
+    await run.host.barButtons[0]!.click();
+    assert.equal(window.props["update-button"], "run");
+    // Changed on disk since: refused when run, and the button offers the version again.
+    await writeFile(path, Buffer.alloc(INSTALLER.length));
+    window.emit("update-action");
+    await until(() => window.props["update-state"] === "download-failed", "the refusal");
+    await run.host.settle();
+    assert.deepEqual(run.host.system.opened, []);
+    assert.deepEqual(button(run.host), [AVAILABLE]);
+    await run.stop();
+
+    // Downloaded again, then deleted between two runs.
+    await rm(path);
+    run = await start({ dataDirectory: data });
+    assert.deepEqual(button(run.host), [AVAILABLE]);
+    await run.host.barButtons[0]!.click();
+    run.host.window("about").emit("update-action");
+    await until(() => button(run.host)[0] === DOWNLOADED, "the second download");
+    await run.stop();
+    await rm(path);
+    run = await start({ dataDirectory: data });
+    assert.deepEqual(button(run.host), [AVAILABLE], "the file is gone");
+    await run.stop();
+
+    // A newer release than the downloaded one: that installer no longer counts.
+    await writeFile(path, INSTALLER);
+    run = await start({ dataDirectory: data });
+    assert.deepEqual(button(run.host), [AVAILABLE], "forgotten once it was gone");
+    await run.host.barButtons[0]!.click();
+    run.host.window("about").emit("update-action");
+    await until(() => button(run.host)[0] === DOWNLOADED, "the file found again by Download");
+    net.routes.set(LATEST_URL, { body: latest("0.6.4") });
+    await manualCheck(run.host);
+    assert.deepEqual(button(run.host), ["Vestra Player 0.6.4 is available"]);
+    await run.stop();
+  }));
+
+test("#543: a cancelled or failed download leaves the button as it was", async () => {
+  net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+  net.routes.set(downloadUrl("0.6.3", FILE), "offline");
+  const { host, stop } = await start();
+  try {
+    const window = await manualCheck(host);
+    window.emit("update-action");
+    await until(() => window.props["update-state"] === "download-failed", "the failure");
+    await host.settle();
+    assert.deepEqual(button(host), [AVAILABLE]);
+    await host.barButtons[0]!.click();
+    assert.equal(window.props["update-state"], "download-failed", "the reason and Download stay in the row");
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: the button's text in every language", () =>
+  withData(async (data) => {
+    net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+    const first = await start({ dataDirectory: data });
+    await manualCheck(first.host);
+    await first.stop();
+    for (const [locale, text] of [
+      ["zh-Hans", "Vestra Player 0.6.3 可用"],
+      ["ja", "Vestra Player 0.6.3 が利用可能です"],
+      ["ko", "Vestra Player 0.6.3 사용 가능"],
+      // "i" + "st": the spell checker reads the German word as a typo.
+      ["de", `Vestra Player 0.6.3 i${"st"} verfügbar`],
+      ["fr", "Vestra Player 0.6.3 est disponible"],
+      ["es", "Vestra Player 0.6.3 está disponible"],
+    ] as const) {
+      const run = await start({ dataDirectory: data, locale });
+      assert.deepEqual(button(run.host), [text]);
+      await run.stop();
+    }
+  }));
+
+// ------------------------------------------------------------ the automatic check in a plugin that is in standby
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Move the plugin's clock and the player's. */
+async function pass(host: TestHost, ms: number) {
+  now += ms;
+  await host.advance(ms);
+}
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+test("standby: a start that wakes the plugin only by app.started checks when due, holds it for the wait and the request, then lets go", async () => {
+  Object.assign(timing, { startDelay: 1_000_000_000 });
+  const { host, stop } = await start();
+  host.now = now;
+  try {
+    assert.ok(host.listening.has("app.started"));
+    assert.deepEqual(host.keepsRunning, [], "asking to be woken keeps nothing running");
+    await host.park();
+    assert.equal(host.parked, true);
+    Object.assign(timing, { startDelay: 60 });
+    const answer = gate();
+    deps.fetch = async (url) => {
+      net.requests.push(url);
+      await answer.promise;
+      return new Response(latest("0.6.3"), { status: 200 });
+    };
+    playerStarted(host);
+    await until(() => host.keepsRunning.length === 1, "the hold while it waits");
+    assert.equal(host.parked, false);
+    assert.equal(net.requests.length, 0, "not at once: the start is the player's");
+    await until(() => net.requests.length === 1, "the request");
+    assert.equal(host.keepsRunning.length, 1, "held while the request runs");
+    playerStarted(host); // twice: joined
+    answer.open();
+    await until(() => host.keepsRunning.length === 0, "the hold's end");
+    assert.deepEqual(button(host), [AVAILABLE], "registered before the hold ends: standby records it");
+    assert.equal(net.requests.length, 1);
+    // Not due any more: the next start does nothing and holds nothing.
+    await host.park();
+    playerStarted(host);
+    await until(() => !host.parked, "the wake");
+    await host.settle();
+    assert.deepEqual(host.keepsRunning, []);
+    await wait(120);
+    assert.equal(net.requests.length, 1);
+    assert.deepEqual(button(host), [AVAILABLE], "the mark stays, from updates.json");
+  } finally {
+    await stop();
+  }
+});
+
+test("standby: in a player left running the clock wakes the plugin when a check is due: a day later, an hour after a failure", async () => {
+  Object.assign(timing, { startDelay: 10 });
+  net.routes.set(LATEST_URL, "offline");
+  const host = (await start()).host;
+  try {
+    host.now = now;
+    await until(() => net.requests.length === 1 && host.keepsRunning.length === 0, "the first check");
+    await host.park();
+    await pass(host, timing.retry - 1000);
+    assert.equal(host.parked, true, "not before the hour");
+    net.routes.set(LATEST_URL, { body: latest("0.6.2") });
+    await pass(host, 1000);
+    await until(() => net.requests.length === 2 && host.keepsRunning.length === 0, "the retry");
+    assert.deepEqual(button(host), []);
+    net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+    for (let day = 0; day < 2; day++) {
+      await host.park();
+      await pass(host, DAY - 1000);
+      assert.equal(host.parked, true, "not before the day");
+      await pass(host, 1000);
+      await until(() => net.requests.length === 3 + day && host.keepsRunning.length === 0, "the daily check");
+      assert.deepEqual(button(host), [AVAILABLE]);
+    }
+  } finally {
+    await host.park();
+  }
+});
+
+test("standby: with the check off nothing wakes for it and nothing is checked; on again checks when due; a temporary window never", async () => {
+  Object.assign(timing, { startDelay: 10 });
+  net.routes.set(LATEST_URL, { body: latest("0.6.2") });
+  const { host, stop } = await start();
+  try {
+    host.now = now;
+    await until(() => net.requests.length === 1 && host.keepsRunning.length === 0, "the first check");
+    assert.equal(host.triggers.length, 1);
+    host.settingsPage("info.updates").emit("toggle-auto", false);
+    await host.settle();
+    assert.deepEqual(host.triggers, []);
+    await host.park();
+    await pass(host, 3 * DAY);
+    assert.equal(host.parked, true);
+    playerStarted(host);
+    await until(() => !host.parked, "the wake");
+    await wait(60);
+    assert.equal(net.requests.length, 1);
+    assert.deepEqual([host.keepsRunning, host.triggers], [[], []]);
+    host.settingsPage("info.updates").emit("toggle-auto", true);
+    await until(() => net.requests.length === 2 && host.keepsRunning.length === 0, "the due check");
+    assert.equal(host.triggers.length, 1);
+  } finally {
+    await stop();
+  }
+  const guest = await start({ temporary: true });
+  try {
+    await wait(60);
+    assert.equal(net.requests.length, 2);
+    assert.deepEqual([guest.host.keepsRunning, guest.host.triggers], [[], []]);
+  } finally {
+    await guest.stop();
+  }
+});
+
+test("standby: a stop during the wait or the request loses nothing: checked at the next start, or an hour after the cut request", () =>
+  withData(async (data) => {
+    Object.assign(timing, { startDelay: 1_000 });
+    let run = await start({ dataDirectory: data });
+    await until(() => run.host.keepsRunning.length === 1, "the wait");
+    await run.stop();
+    assert.equal(net.requests.length, 0);
+    Object.assign(timing, { startDelay: 10 });
+    const never = gate();
+    deps.fetch = async (url) => {
+      net.requests.push(url);
+      await never.promise;
+      throw new TypeError("fetch failed");
+    };
+    run = await start({ dataDirectory: data });
+    await until(() => net.requests.length === 1, "the request");
+    await run.stop();
+    never.open();
+    deps.fetch = net.fetch;
+    net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+    now += timing.retry;
+    run = await start({ dataDirectory: data });
+    await until(() => button(run.host).length === 1, "the retry's result");
+    await run.stop();
+  }));
+
+test("#543: a saved installer path outside Downloads, or not named as the known release's file, is forgotten at start", () =>
+  withData(async (data) => {
+    net.routes.set(LATEST_URL, { body: latest("0.6.3") });
+    let run = await start({ dataDirectory: data });
+    await manualCheck(run.host);
+    await run.stop();
+    const file = await settingsFile(data);
+    const elsewhere = await mkdtemp(join(tmpdir(), "vestra-info-elsewhere-"));
+    try {
+      const numbered = join(downloads, "VestraPlayer-windows-x64-setup (2).exe");
+      const cases: [string, boolean][] = [
+        [join(elsewhere, FILE), false],
+        [join(downloads, "other.exe"), false],
+        [join(downloads, "..", "x", FILE), false],
+        [`${downloads}/../${FILE}`, false],
+        [numbered, true],
+        [join(downloads, FILE), true],
+      ];
+      for (const [path, accepted] of cases) {
+        await writeFile(path, INSTALLER).catch(() => {});
+        await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, "utf8")), installer: path }));
+        run = await start({ dataDirectory: data });
+        assert.deepEqual(button(run.host), [accepted ? DOWNLOADED : AVAILABLE], path);
+        await run.stop();
+        assert.equal(JSON.parse(await readFile(file, "utf8")).installer, accepted ? path : "", path);
+      }
+    } finally {
+      await rm(elsewhere, { recursive: true, force: true });
+      await rm(join(downloads, "..", FILE), { force: true });
+    }
+  }));

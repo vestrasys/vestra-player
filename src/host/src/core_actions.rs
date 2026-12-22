@@ -340,6 +340,7 @@ fn ready(enabled: bool, checked: Option<bool>, busy: bool, reason: String) -> Co
         checked,
         busy,
         reason: (!enabled).then_some(reason),
+        notice: None,
     }
 }
 

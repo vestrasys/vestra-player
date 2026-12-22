@@ -306,6 +306,13 @@ export interface FakeCommand {
         busy: boolean;
         /** The reason the plugin sent (source text or a text value; see `display.reason`). */
         reason: TextValue | null;
+        /**
+         * What is new about its button (`CommandButton.notice`); absent or
+         * `null` for nothing.
+         *
+         * @since 1.11.8
+         */
+        notice?: "content" | "button" | null;
     };
     /**
      * The state revision the player holds; increases with every state update
@@ -375,6 +382,13 @@ export interface FakeBarButton {
     readonly enabled: boolean;
     /** Shown with the on dot under its icon: the command is checked. */
     readonly checked: boolean;
+    /**
+     * What the button is marked for (`CommandButton.notice`); `null` for
+     * nothing new.
+     *
+     * @since 1.11.8
+     */
+    readonly notice: "content" | "button" | null;
     /**
      * The tooltip without the key: the command's shown title (trailing "…"
      * removed), then, while it cannot run, its reason on a second line.

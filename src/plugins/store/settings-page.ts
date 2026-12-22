@@ -31,6 +31,8 @@ export class SettingsPage {
       const settings = store.settings;
       if (settings.value.autoCheck === on) return;
       settings.save({ ...settings.value, autoCheck: on });
+      store.arm();
+      void store.startCheck();
     });
     page.on("startAdd", () => {
       this.#adding = true;

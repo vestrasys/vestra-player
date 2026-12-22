@@ -22,6 +22,19 @@ export function checkReason(host, inner, state) {
         ? declaredText(host, inner, reason, "reason")
         : null;
 }
+/**
+ * A state's `notice`, as the player reads it (api/commands.rs `parsed`):
+ * whether there is one.
+ */
+function checkNotice(state) {
+    const notice = state?.notice;
+    if (notice === null || notice === undefined)
+        return false;
+    if (notice !== "content" && notice !== "button")
+        throw new HostError("invalid", `unknown button notice ${JSON.stringify(notice)}: "content" or "button", or null for none`);
+    return true;
+}
+const NOTICE_NEEDS_BUTTON = "notice needs a button: it marks the command's bottom-bar button";
 export function bindingClaims(host, inner) {
     const claims = new Map();
     // The player's own commands win a conflict, as in the binding table.
@@ -221,6 +234,7 @@ export function barButtons(host, _inner) {
             order: button.order,
             enabled,
             checked: command.state.checked === true,
+            notice: command.state.notice ?? null,
             tooltip: !enabled && reason ? `${title}\n${reason}` : title,
             async click() {
                 const current = host.commands.get(id);
@@ -243,6 +257,7 @@ export function commandsHandlers(host, inner) {
                 throw new HostError("invalid", "positive revision required");
             // The reason is checked (and shown) when it arrives.
             const reason = checkReason(host, inner, p.state);
+            const notice = checkNotice(p.state);
             const declaration = p.declaration;
             const button = declaration.button;
             const maxOrder = BAR_BUTTON_LIMITS.maxOrder;
@@ -303,6 +318,8 @@ export function commandsHandlers(host, inner) {
                     throw commandInvalid(`binding ${binding} is listed twice`);
                 seen.add(input);
             }
+            if (notice && (button === undefined || button === null))
+                throw commandInvalid(NOTICE_NEEDS_BUTTON);
             if (reason !== null)
                 commandText(reason, "reason", COMMAND_LIMITS.reasonBytes);
             if (host.commands.has(id))
@@ -375,6 +392,7 @@ export function commandsHandlers(host, inner) {
             if (!Number.isInteger(p.revision) || Number(p.revision) <= 0)
                 throw new HostError("invalid", "positive revision required");
             const reason = checkReason(host, inner, p.state);
+            const notice = checkNotice(p.state);
             // The registry's refusals of an update (commands.rs `Registry::update`)
             // all come back as `command`; the test host's one plugin is owner 1.
             const command = host.commands.get(String(p.id));
@@ -382,6 +400,8 @@ export function commandsHandlers(host, inner) {
                 throw new HostError("command", `command missing: owner 1 / ${p.id}`);
             if (Number(p.revision) <= command.revision)
                 throw new HostError("command", `stale command revision ${p.revision}; current is ${command.revision}`);
+            if (notice && !command.declaration.button)
+                throw new HostError("command", `invalid command: ${NOTICE_NEEDS_BUTTON}`);
             if (reason !== null)
                 try {
                     commandText(reason, "reason", COMMAND_LIMITS.reasonBytes);

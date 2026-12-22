@@ -698,6 +698,7 @@ mod tests {
                 checked: Some(true),
                 busy: false,
                 reason: None,
+                notice: None,
             },
             manifest: "m".into(),
             sequence: 1,

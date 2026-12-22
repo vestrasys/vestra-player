@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { TestHost } from "@vestra-player/sdk/testing";
 import { timing } from "../store.ts";
-import { actions, ALL, banners, BUILTIN, choose, FakeNet, info, INSTALLED, OFFICIAL, openStore, props, publish, rows, showBuiltins, start, tab, THIRD, until, UPDATES, yes } from "./helpers.ts";
+import { actions, ALL, banners, BUILTIN, choose, FakeNet, info, INSTALLED, OFFICIAL, openStore, playerStarted, props, publish, rows, showBuiltins, start, tab, THIRD, until, UPDATES, yes } from "./helpers.ts";
 
 const path = (host: Awaited<ReturnType<typeof start>>["host"]) => host.command("open").declaration.path;
 
@@ -83,6 +83,7 @@ test("bottom-bar button: store icon at 200, the menu title as tooltip, a click o
     assert.equal(button?.enabled, true, "the command has no disabled or busy state");
     assert.equal(button?.checked, false);
     assert.equal(button?.tooltip, "插件商城", "the menu title without its …");
+    assert.equal(button?.notice, null, "no updates known: no dot");
 
     await button?.click();
     assert.equal(host.window("store").visible, true, "opens like the menu item");
@@ -92,82 +93,282 @@ test("bottom-bar button: store icon at 200, the menu title as tooltip, a click o
     await until(host, () => path(host)?.[1] !== "Plugin Store…", "menu title");
     assert.equal(host.barButtons.length, 1);
     assert.equal(host.barButtons[0]?.tooltip, "插件商城（1 个可更新）");
+    assert.equal(host.barButtons[0]?.notice, "content", "the dot (#543)");
     assert.equal(host.barButtons[0]?.order, 200);
   } finally {
     await stop();
   }
 });
 
-test("automatic check: once after activation, then daily; off means no network", async () => {
-  // Real timers stay short, but nothing depends on how fast this machine is:
-  // the first check is bounded from below only, "a day later" is an injected
-  // clock, and every positive wait polls the observable request count.
-  const defaults = { ...timing };
-  const DAY = 86_400_000;
-  let clock = 1_000; // far less than a day since lastCheck = 0: only the first-check timer may fire
-  const now = () => clock;
+/** Two installed plugins with an update each, the repository read. */
+async function twoUpdates(options: { dataDirectory?: string } = {}) {
   const net = new FakeNet();
-  publish(net, OFFICIAL, []);
-  Object.assign(timing, { firstCheck: 300, tick: 10, interval: DAY });
-  const data = mkdtempSync(join(tmpdir(), "vestra-store-autocheck-"));
-  try {
-    const activated = Date.now();
-    const first = await start({ net, now });
-    try {
-      if (Date.now() - activated < timing.firstCheck) assert.equal(net.count(OFFICIAL), 0, "not during activation");
-      await until(first.host, () => net.count(OFFICIAL) === 1, "first check");
-      assert.ok(Date.now() - activated >= timing.firstCheck, "not before the first-check delay");
-      await until(first.host, () => first.store.settings.value.lastCheck === 1_000, "lastCheck saved");
-      await first.host.settle(50);
-      assert.equal(net.count(OFFICIAL), 1, "once, not again within the day");
-      clock += DAY;
-      await until(first.host, () => net.count(OFFICIAL) === 2, "next check a day later");
-    } finally {
-      await first.stop();
-    }
+  publish(net, OFFICIAL, [
+    { id: "a.alpha", name: "Alpha", versions: [{ version: "2.0.0" }, { version: "1.0.0" }] },
+    { id: "b.beta", name: "Beta", versions: [{ version: "2.0.0" }, { version: "1.0.0" }] },
+    { id: "c.gamma", name: "Gamma", versions: [{ version: "1.0.0" }] },
+  ]);
+  const source = { kind: "repository", url: OFFICIAL } as const;
+  const run = await start({
+    net,
+    locale: "en",
+    ...options,
+    packages: [BUILTIN, info("a.alpha", { version: "1.0.0", source }), info("b.beta", { version: "1.0.0", source, state: "disabled" })],
+  });
+  return run;
+}
+const button = (host: TestHost) => host.barButtons.map((b) => [b.tooltip, b.notice]);
 
-    // Turned off before the timers exist, so no first check can win a race with the save.
-    Object.assign(timing, defaults);
-    const quiet = new FakeNet();
-    publish(quiet, OFFICIAL, []);
-    const off = await start({ net: quiet, dataDirectory: data });
-    off.store.settings.save({ ...off.store.settings.value, autoCheck: false });
-    await off.stop();
-    Object.assign(timing, { firstCheck: 30, tick: 10, interval: DAY });
-    clock = 10 * DAY; // the daily check is due too
-    const second = await start({ net: quiet, now, dataDirectory: data });
+test("#543: the button's dot and number go down as updates are installed, and go with the last one", async () => {
+  const { host, store, stop } = await twoUpdates();
+  try {
+    assert.deepEqual(button(host), [["Plugin Store", null]]);
+    await store.refreshAll(true);
+    await until(host, () => button(host)[0]?.[1] === "content", "the dot");
+    assert.deepEqual(button(host), [["Plugin Store (2 updates)", "content"]]);
+    assert.equal(host.osd.length, 1, "the one-time message as before");
+    await host.barButtons[0]!.click();
+    for (const [name, left] of [
+      ["Alpha", ["Plugin Store (1 updates)", "content"]],
+      ["Beta", ["Plugin Store", null]],
+    ] as const) {
+      const row = rows(host).find((r) => r.name === name)!;
+      host.dialogAnswers.push(yes);
+      host.window("store").emit("cardAct", row.key, "update");
+      await until(host, () => button(host)[0]?.[0] === left[0], `${name} updated`);
+      await until(host, () => !store.busy);
+      assert.deepEqual(button(host), [left]);
+    }
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: with updates the command opens the store on Updates, an open window too; the remembered tab stays", async () => {
+  const { host, store, stop } = await twoUpdates();
+  try {
+    // Without known updates: the tab used last.
+    await host.barButtons[0]!.click();
+    await until(host, () => button(host)[0]?.[1] === "content", "the dot (the open window refreshed)");
+    assert.equal(props(host)["category"], ALL, "a check that finds updates does not move an open window");
+    // An open window, on another tab, on a plugin's page, with a search and a category that match no update.
+    await tab(host, INSTALLED);
+    await choose(host, "Alpha");
+    host.window("store").emit("search", "gamma");
+    host.window("store").emit("setGoal", 1);
+    await host.settle();
+    const shows = host.calls.filter((call) => call.method === "ui.show").length;
+    await host.barButtons[0]!.click();
+    assert.equal(host.window("store").visible, true);
+    assert.ok(host.calls.filter((call) => call.method === "ui.show").length > shows, "shown again: to the front");
+    assert.equal(props(host)["category"], UPDATES);
+    assert.equal(props(host)["detail-open"], false);
+    assert.deepEqual(rows(host).map((r) => r.name), ["Alpha", "Beta"]);
+    assert.equal(store.settings.value.tab, "installed", "the remembered tab is the user's");
+    // Closed: the next plain open (a dropped .vxp, say) is on the user's tab; the command goes to Updates again.
+    host.window("store").userClose();
+    await host.settle();
+    await store.open(false);
+    await host.settle();
+    assert.equal(props(host)["category"], INSTALLED);
+    await host.command("open").run();
+    await host.settle();
+    assert.equal(props(host)["category"], UPDATES, "the menu item is the same command");
+    // A tab picked there is remembered as ever.
+    await tab(host, ALL);
+    host.window("store").userClose();
+    await host.settle();
+    assert.equal(store.settings.value.tab, "all");
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: after a restart the dot is there from the cached index, before any check", async () => {
+  const data = mkdtempSync(join(tmpdir(), "vestra-store-notice-"));
+  try {
+    const first = await twoUpdates({ dataDirectory: data });
+    await first.store.refreshAll(true);
+    await until(first.host, () => button(first.host)[0]?.[1] === "content", "the dot");
+    await first.stop();
+    const second = await twoUpdates({ dataDirectory: data });
     try {
-      assert.equal(second.store.settings.value.autoCheck, false);
-      await second.host.settle(300);
-      assert.equal(quiet.count(OFFICIAL), 0);
+      assert.equal(second.net.count(OFFICIAL), 0);
+      assert.deepEqual(button(second.host), [["Plugin Store (2 updates)", "content"]]);
+      assert.deepEqual(second.host.osd, [], "no message at a start");
+      await second.host.barButtons[0]!.click();
+      assert.equal(props(second.host)["category"], UPDATES, "the first click after a wake too");
     } finally {
       await second.stop();
     }
   } finally {
-    Object.assign(timing, defaults);
     rmSync(data, { recursive: true, force: true });
   }
 });
 
-test("Guest windows (player 0.10.3): no automatic check in a temporary window (AppInfo.temporary)", async () => {
-  const defaults = { ...timing };
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** A store with one update to find; `pass` moves its clock and the player's, `idle` waits until nothing holds it. */
+async function automatic(options: { dataDirectory?: string; temporary?: boolean; packages?: TestHost["packages"] } = {}) {
   const net = new FakeNet();
-  publish(net, OFFICIAL, []);
-  Object.assign(timing, { firstCheck: 20, tick: 10, interval: 86_400_000 });
+  publish(net, OFFICIAL, [{ id: "a.alpha", name: "Alpha", versions: [{ version: "2.0.0" }] }]);
+  const clock = { now: Date.now() };
   const host = new TestHost();
-  host.app = { ...host.app, temporary: true };
+  host.now = clock.now;
+  if (options.temporary) host.app = { ...host.app, temporary: true };
+  const run = await start({
+    net,
+    host,
+    locale: "en",
+    now: () => clock.now,
+    packages: options.packages ?? [BUILTIN, info("a.alpha", { version: "1.0.0", source: { kind: "repository", url: OFFICIAL } })],
+    ...(options.dataDirectory ? { dataDirectory: options.dataDirectory } : {}),
+  });
+  return {
+    ...run,
+    clock,
+    pass: async (ms: number) => {
+      clock.now += ms;
+      await host.advance(ms);
+    },
+    checked: (count: number) => until(host, () => net.count(OFFICIAL) === count && host.keepsRunning.length === 0, `check ${count}`),
+  };
+}
+/** Real delays short for one test. */
+async function withDelay(startDelay: number, body: () => Promise<void>) {
+  const defaults = { ...timing };
+  Object.assign(timing, { startDelay });
   try {
-    const run = await start({ net, host, now: () => 10 * 86_400_000 });
-    try {
-      await run.host.settle(200);
-      assert.equal(net.count(OFFICIAL), 0, "no automatic check");
-    } finally {
-      await run.stop();
-    }
+    await body();
   } finally {
     Object.assign(timing, defaults);
   }
-});
+}
+
+test("automatic check: a start that wakes the store only by app.started checks when due, held until the dot is registered", () =>
+  withDelay(100, async () => {
+    const { host, net, checked, stop } = await automatic();
+    try {
+      await host.settle(150);
+      assert.equal(net.count(OFFICIAL), 0, "activation checks nothing by itself");
+      assert.deepEqual(host.keepsRunning, [], "asking to be woken keeps nothing running");
+      await host.park();
+      net.routes.set(OFFICIAL, { ...(net.routes.get(OFFICIAL) as object), delay: 150 });
+      playerStarted(host);
+      await until(host, () => host.keepsRunning.length === 1, "the hold");
+      assert.equal(net.count(OFFICIAL), 0, "a moment after the start, not at once");
+      playerStarted(host); // twice: joined
+      await until(host, () => net.count(OFFICIAL) === 1, "the request");
+      assert.equal(host.keepsRunning.length, 1, "held while the request runs");
+      await checked(1);
+      assert.deepEqual(button(host), [["Plugin Store (1 updates)", "content"]], "registered when the hold ends");
+      // Not due: the next start checks nothing and holds nothing; the dot is there from the saved index.
+      await host.park();
+      playerStarted(host);
+      await until(host, () => !host.parked, "the wake");
+      assert.deepEqual(host.keepsRunning, []);
+      await host.settle(200);
+      assert.equal(net.count(OFFICIAL), 1);
+      assert.deepEqual(button(host), [["Plugin Store (1 updates)", "content"]]);
+    } finally {
+      await stop();
+    }
+  }));
+
+test("automatic check: in a player left running the clock wakes the store: a day later, an hour after it reached nothing", () =>
+  withDelay(10, async () => {
+    const { host, net, store, pass, checked, stop } = await automatic();
+    try {
+      net.offline = true;
+      playerStarted(host);
+      await checked(1);
+      assert.equal(store.settings.value.lastFailed, true);
+      await host.park();
+      await pass(HOUR - 1000);
+      assert.equal(host.parked, true, "not before the hour");
+      net.offline = false;
+      await pass(1000);
+      await checked(2);
+      assert.equal(button(host)[0]![1], "content");
+      for (const count of [3, 4]) {
+        await host.park();
+        await pass(DAY - 1000);
+        assert.equal(host.parked, true, "not before the day");
+        await pass(1000);
+        await checked(count);
+      }
+    } finally {
+      await stop();
+    }
+  }));
+
+test("automatic check: off means no network and no wake; on again checks when due; never in a temporary window (player 0.10.3)", () =>
+  withDelay(10, async () => {
+    const { host, net, pass, checked, stop } = await automatic();
+    try {
+      playerStarted(host);
+      await checked(1);
+      host.settingsPage("store.repos").emit("toggleAuto", false);
+      await host.settle();
+      assert.deepEqual(host.triggers, []);
+      await host.park();
+      await pass(3 * DAY);
+      assert.equal(host.parked, true);
+      playerStarted(host);
+      await host.settle(80);
+      assert.equal(host.parked, false);
+      assert.equal(net.count(OFFICIAL), 1);
+      assert.deepEqual([host.keepsRunning, host.triggers], [[], []]);
+      host.settingsPage("store.repos").emit("toggleAuto", true);
+      await checked(2);
+      assert.equal(host.triggers.length, 1);
+    } finally {
+      await stop();
+    }
+    const guest = await automatic({ temporary: true });
+    try {
+      playerStarted(guest.host);
+      await guest.host.settle(80);
+      assert.equal(guest.net.count(OFFICIAL), 0, "no automatic check");
+      assert.deepEqual([guest.host.keepsRunning, guest.host.triggers], [[], []]);
+    } finally {
+      await guest.stop();
+    }
+  }));
+
+test("#543: plugins updated by other means: the dot goes, in standby and at the next start, without a check", () =>
+  withDelay(10, async () => {
+    const data = mkdtempSync(join(tmpdir(), "vestra-store-standby-"));
+    const updated = [BUILTIN, info("a.alpha", { version: "2.0.0", source: { kind: "repository", url: OFFICIAL } })];
+    try {
+      const run = await automatic({ dataDirectory: data });
+      try {
+        playerStarted(run.host);
+        await run.checked(1);
+        assert.equal(button(run.host)[0]![1], "content");
+        await run.host.park();
+        // The player reports the change (a wake event): the store starts and counts again.
+        run.host.packages = updated;
+        run.host.emit("packages.changed", updated);
+        await until(run.host, () => !run.host.parked && button(run.host)[0]?.[1] === null, "the dot's end");
+        assert.deepEqual(button(run.host), [["Plugin Store", null]]);
+      } finally {
+        await run.stop();
+      }
+      // Changed while the player was off: right as soon as the store is woken by the start.
+      const next = await automatic({ dataDirectory: data, packages: updated });
+      try {
+        assert.deepEqual(button(next.host), [["Plugin Store", null]]);
+        playerStarted(next.host);
+        await next.host.settle(60);
+        assert.equal(next.net.count(OFFICIAL), 0, "not due");
+      } finally {
+        await next.stop();
+      }
+    } finally {
+      rmSync(data, { recursive: true, force: true });
+    }
+  }));
 
 test("list: filters, search, tags, sort; incompatible and fully revoked plugins", async () => {
   const net = new FakeNet();
