@@ -644,13 +644,31 @@ export type MenuId = "open" | "playback" | "subtitles" | "video" | "audio" | "sc
 /**
  * An icon of the player's V-Line set (`@vestra/icons.slint`), by name: what
  * a bottom-bar button may show. The list is `BAR_BUTTON_ICONS` in
- * `@vestra-player/sdk/testing`.
+ * `@vestra-player/sdk/testing`. A plugin that names `"update"` (an upward
+ * arrow in a circle: a new version to install) sets `minPlayerVersion` to
+ * 0.11.19 or later, the first player that has it.
  *
  * @since 1.5.29
  *
  * @category Commands
  */
-export type BarButtonIcon = "play" | "pause" | "stop" | "back" | "forward" | "open" | "volume" | "mute" | "playlist" | "detach" | "attach" | "close" | "failed" | "move-top" | "move-up" | "move-down" | "move-bottom" | "search" | "chapter" | "bookmark" | "check-task" | "check-box" | "menu-check" | "submenu" | "scroll-up" | "scroll-down" | "caret-down" | "sort-asc" | "sort-desc" | "tag-remove" | "preview-play" | "add" | "remove" | "sort" | "fullscreen" | "exit-fullscreen" | "store" | "ai" | "sliders" | "search-ai";
+export type BarButtonIcon = "play" | "pause" | "stop" | "back" | "forward" | "open" | "volume" | "mute" | "playlist" | "detach" | "attach" | "close" | "failed" | "move-top" | "move-up" | "move-down" | "move-bottom" | "search" | "chapter" | "bookmark" | "check-task" | "check-box" | "menu-check" | "submenu" | "scroll-up" | "scroll-down" | "caret-down" | "sort-asc" | "sort-desc" | "tag-remove" | "preview-play" | "add" | "remove" | "sort" | "fullscreen" | "exit-fullscreen" | "store" | "ai" | "sliders" | "search-ai" | "update";
+/**
+ * What is new about a command's bottom-bar button:
+ * {@link CommandButton.notice}. The player decides how each looks.
+ *
+ * @remarks
+ * | Value | Meaning | Today's look |
+ * | --- | --- | --- |
+ * | `"content"` | What the button opens has something new the user has not seen. The button is there anyway. | A small blue dot at the icon's top right. |
+ * | `"button"` | The button itself is the news: it is there only because of it. | The whole icon in blue instead of the accent colour. |
+ *
+ * @player 0.11.19
+ * @since 1.11.8
+ *
+ * @category Commands
+ */
+export type ButtonNotice = "content" | "button";
 /**
  * A command's button on the bottom bar: {@link CommandOptions.button}.
  *
@@ -671,7 +689,8 @@ export type BarButtonIcon = "play" | "pause" | "stop" | "back" | "forward" | "op
  * `enabled`, `busy` and `reason` as the menu item has them: a disabled or
  * busy command's button is drawn disabled, its tooltip adds the reason, and
  * a click runs nothing. Every button's icon is drawn in the accent colour;
- * a command with `checked` shows a small dot under its icon while checked.
+ * a command with `checked` shows a small dot under its icon while checked,
+ * and one with a `notice` is marked as having something new.
  * A click runs the command exactly like a click on its menu item.
  *
  * **Limits.** One button per plugin, the first it declares (a later one
@@ -717,6 +736,43 @@ export interface CommandButton {
      * 100, Plugin Store 200.
      */
     order: number;
+    /**
+     * Something new to look at: `"content"` when it is in what the button
+     * opens, `"button"` when the button itself is the news
+     * ({@link ButtonNotice}); `null` or omitted for nothing new.
+     *
+     * @remarks
+     * Part of the command's state, like `enabled`: a function is evaluated
+     * again in every full update pass, and {@link Command.set} replaces it
+     * (`set({ notice: null })`). The button keeps its place while it changes,
+     * and the player keeps the last value while the plugin is stopped. Clear it
+     * once the user has seen the news, usually in `run`. The mark shows only on
+     * the button in the strip, not in the » menu, so say what is new in the
+     * title too when it matters. Another value fails with `invalid`.
+     *
+     * @example Mark a downloader's button until its window is opened
+     * A finished download puts a dot on the Downloads button. The dot goes when
+     * the user opens the window, from the button, the menu or a key.
+     * ```ts
+     * declare function onFinished(done: () => void): void;
+     * // ---cut---
+     * const downloads = plugin.windows.create("ui/downloads.slint");
+     * const open = plugin.commands.add({
+     *   id: "downloads",
+     *   path: ["@tools", "Downloads…"],
+     *   button: { icon: "open", order: 300 },
+     *   run: async () => {
+     *     open.set({ notice: null }); // seen
+     *     await downloads.show();
+     *   },
+     * });
+     * onFinished(() => open.set({ notice: "content" }));
+     * ```
+     *
+     * @player 0.11.19
+     * @since 1.11.8
+     */
+    notice?: Bindable<ButtonNotice | null>;
 }
 /**
  * The declaration passed to {@link Commands.add}.
@@ -1012,6 +1068,10 @@ export interface Command extends Disposable {
      * Replace some state fields (values or functions). Last write wins.
      *
      * @remarks
+     * `notice` is the button's ({@link CommandButton.notice}); on a command
+     * without a `button` it fails with `invalid`, reported to
+     * {@link Scope.onError}.
+     *
      * Only this command is evaluated again, not every binding and command of
      * the plugin. Several calls within one
      * microtask send one update. A function field makes the command take part in
@@ -1049,6 +1109,7 @@ export interface Command extends Disposable {
     } & {
         enabled: Bindable<boolean> | Condition;
         checked: Bindable<boolean | null> | Condition;
+        notice: Bindable<ButtonNotice | null>;
     }>): void;
     /**
      * Resolves when the host has registered the command. Rejects with `conflict`

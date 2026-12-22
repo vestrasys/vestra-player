@@ -139,7 +139,8 @@ export declare const MENU_IDS: readonly ["open", "playback", "subtitles", "video
  * Slint with `Icon { name: "store"; }`). The player's tests check that this
  * list is its icon set. `"sliders"` (three sliders, the player's Adjustments
  * and Effects button); `"search-ai"` (a magnifier with the AI icon's
- * sparkle, the palette's button while a plugin holds its lead row).
+ * sparkle, the palette's button while a plugin holds its lead row);
+ * `"update"` (an upward arrow in a circle: a new version to install).
  *
  * @example Check in a test that the button's icon exists
  * The test fails before release if the plugin's bar button names an icon
@@ -157,7 +158,7 @@ export declare const MENU_IDS: readonly ["open", "playback", "subtitles", "video
  *
  * @category Testing
  */
-export declare const BAR_BUTTON_ICONS: readonly ["play", "pause", "stop", "back", "forward", "open", "volume", "mute", "playlist", "detach", "attach", "close", "failed", "move-top", "move-up", "move-down", "move-bottom", "search", "chapter", "bookmark", "check-task", "check-box", "menu-check", "submenu", "scroll-up", "scroll-down", "caret-down", "sort-asc", "sort-desc", "tag-remove", "preview-play", "add", "remove", "sort", "fullscreen", "exit-fullscreen", "store", "ai", "sliders", "search-ai"];
+export declare const BAR_BUTTON_ICONS: readonly ["play", "pause", "stop", "back", "forward", "open", "volume", "mute", "playlist", "detach", "attach", "close", "failed", "move-top", "move-up", "move-down", "move-bottom", "search", "chapter", "bookmark", "check-task", "check-box", "menu-check", "submenu", "scroll-up", "scroll-down", "caret-down", "sort-asc", "sort-desc", "tag-remove", "preview-play", "add", "remove", "sort", "fullscreen", "exit-fullscreen", "store", "ai", "sliders", "search-ai", "update"];
 /**
  * The player's limits on bottom-bar buttons (`CommandOptions.button`), the same
  * values as the player's (its tests check that they agree). A button past
@@ -368,6 +369,8 @@ export type CommandState = {
     busy: boolean;
     /** Source text, or a text value. */
     reason: string | TextJson | ListJson | null;
+    /** Something new about the command's bottom-bar button; sent only while there is. */
+    notice?: "content" | "button" | null;
 };
 /**
  * A command's conditions: `enabled` and `checked` evaluated by the player
