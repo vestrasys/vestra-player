@@ -168,23 +168,25 @@ Kept so that old commits and comments make sense:
 
 ### State
 
-Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
+Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design: https://github.com/vestrasys/vestra-player-plugins/issues/90
 
-| Item      | State                                                                                                                                      |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Goal      | Picture effects back as GPU work (GLSL shaders / mpv render options) in the built-in video plugin; decoding stays zero-copy                |
-| Done when | PR open with effects implemented, reviewed, measured on the 4K60 HEVC clip (each effect 60 fps, hwdec d3d11va), NOT merged (owner reviews) |
-| Step 1    | Design and API survey (read-only): what the SDK/host already offer, shader choices and licences, order with Shader Upscale, CPU mode       |
-| Step 2    | Implement in `src/plugins/video` (plugin author)                                                                                           |
-| Step 3    | Independent review; GPU measurement by the coordinator (isolated profile, quiet.flag)                                                      |
-| Step 4    | PR opened, left unmerged; report                                                                                                           |
+| Item      | State |
+| --------- | ----- |
+| Goal      | `zysilm.livetv`: iptv-org channels in a sidebar tab like VestraTube's (search, country, category, favourites); a channel that is listed as playable plays |
+| Done when | Live TV 0.1.0 and VestraTube 0.5.8 reviewed, checked in the real player (isolated profile, muted), merged and published in the store |
+| VestraTube | 0.5.8 implemented (branch `vestratube-session-retry`, 5ee0b2e); independent review running |
+| Live TV 1 | Implement in `plugins/livetv` (plugin author, branch `livetv`, worktree C:\vestra\wt-livetv): running |
+| Live TV 2 | Independent review |
+| Live TV 3 | Coordinator: GUI check, real playback of a channel sample |
+| Live TV 4 | Merge, publish, report |
 
 ### User rulings (this project)
 
-- 11-30: effects are done with GLSL ("就是用glsl来做这个").
-- 11-30: the owner expects no SDK or host (core) change; if one is needed, tell the owner BEFORE making it.
-- 11-30: the PR is not merged when done.
-- 12-01: approved the host change: colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback (like deinterlace=auto) and as lavfi offline (snapshots, exports). This also returns the values when the plugin stops. Fable designs (careful host review) and reviews; Opus implements. Palette commands (SDK data patch) not decided.
+- 12-22: browse many channels in one list and play the one clicked, like VestraTube's sidebar, plus search, country, category and favourites. Not several channels at once.
+- 12-22: YouTube sources are not needed; what matters is that a channel plays.
+- 12-22: avoid SDK changes; when one is unavoidable, tell the owner, who decides.
+- 12-22: VestraTube 0.5.8 (fresh session when YouTube refuses one) approved; ships alongside.
+- 12-01 (GPU Picture effects, done): colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback and as lavfi offline (snapshots, exports).
 
 ### Open items
 
@@ -196,6 +198,7 @@ Project: GPU (GLSL) Picture effects, issue #506 (loop, started 11-30 evening).
 
 ### Log (newest first)
 
+- 12-22: loop started: Live TV plugin and VestraTube 0.5.8. Measured: YouTube refused 6 of 30 fresh sessions (403 for some videos while the session lives), a fresh session fixed all 10 cases; VestraTube's new code resolved 24 of 24 videos, 3 after a retry. iptv-org: 18 974 usable streams, 52 of 80 sampled decoded; Famelack's TV URLs are 99 % the same, so iptv-org is the source. Coordinator: no recently-watched list in version 1 (not in the owner's list). Corrected: the GPU Picture effects PRs #512/#513 were merged 12-01 and shipped in 0.11.15.
 - 12-21: side lane "Loop Chain" done: `zysilm.loopchain` 0.1.0 merged (plugins #88, 2374bd5) and published (four attempts: GitHub had no macOS runners). The tab was redone on the Playback panel's A-B Loop model after the owner saw the first version; owner rulings: no per-segment repeat count, no hint line, Add segment / Done directly under the B row, no transition effects between segments (live playback can only do a fade through black, and not under GPU rendering). Fable: eight review rounds; real GUI checks on 0.11.18, the last on ddb016a (the commits after it were not checked on screen). Not checked: macOS, narrowest sidebar, es/fr/ja/ko layouts, Esc after Done in fullscreen. Two defects only a real player showed: a `ToolTipArea` outside a layout has zero size (rows dead), and a `TouchArea` sends `pointer-event(up)` after `double-clicked`. SDK/host limits met, no change planned (owner): no host-side jump at a position; no way to hold the playlist at the end of a file; seek-bar range titles not shown; no OSD duration; no picture layer above the video; TestHost keeps memory per request and `settle()` never returns while a plugin keeps requesting. Seen, not looked at: the player window changes size and position on the playlist's next item.
 - 12-20: side lane "Loop Chain" started: new store plugin `zysilm.loopchain` (several A-B segments per video, played in order). Owner approved the design: sidebar tab "Loops"; Mark start / Mark end; rows with drag reorder, editable times, repeat count, eye (deactivate) and delete with Undo; switches Play segments and Repeat all; segments saved per video; Play segments is off at every player start and keeps its state across file changes; no bottom-bar button; no default shortcuts; the host A-B loop is not used (plugin seeks only); icons designed by the implementer. Opus implements on branch `loopchain` (plugins repo, worktree C:\vestra\wt-loopchain); Fable reviews; GUI check and jump-precision measurement by the coordinator. Framework gap noted, not scheduled: host-side jump at a position (frame-exact segment chaining). Also 12-14..12-19: demand-scan process discussed (manual start, at most five issue suggestions, ask before opening), trial run blocked on reading Reddit; research report C:\vestra\demand-scan\reports; owner paused the Arctic Shift route.
 - 12-08 (Mac session): side lane "display sleeps on battery" done: host held only system sleep under GPU rendering (FrameShown came from the software path only); fixed in #532 (26ce035e), not released; Fable review: merge; measured on an M2 Air on battery (playing 1, paused 0, resumed 1, audio-only 0). Installed app on the Mac updated to 0.11.17. Reviews now run on Fable (user, 12-08).
