@@ -220,6 +220,8 @@ export class Store {
   #menuCount = -1;
   #menuChain: Promise<void> = Promise.resolve();
   #announced = false;
+  /** The command opened the window on Updates: the tab the user picked last comes back when it closes. */
+  #ledToUpdates = false;
   #disposed = false;
   /** Bumped when the search box is to be emptied (`clear-search`): the box's text is the window's own. */
   #clearSearch = 0;
@@ -331,7 +333,13 @@ export class Store {
     storeWindow.on("settings", () => plugin.settings.show(SettingsPage.ID));
     storeWindow.on("refresh", () => this.refreshAll(true));
     storeWindow.on("cancel", () => this.#operation?.cancel?.());
-    storeWindow.onClose(() => this.#docAbort?.abort());
+    storeWindow.onClose(() => {
+      this.#docAbort?.abort();
+      if (this.#ledToUpdates) {
+        this.#ledToUpdates = false;
+        this.category = tabOf(this.settings.value.tab);
+      }
+    });
     storeWindow.bind(() => this.props());
 
     plugin.packages.onChange((list) => this.#accept(list));
@@ -399,7 +407,29 @@ export class Store {
     this.rebuild(true);
   }
 
-  /** The menu command (and the window button): show the window, refresh stale repositories. */
+  /** The menu item and the bottom-bar button: on Updates while there are any (what the button's dot is about). */
+  async openFromCommand() {
+    if (updateCount(this.items) > 0) this.#showUpdates();
+    await this.open();
+  }
+
+  /**
+   * The grid's Updates tab with nothing filtered out: a page, a search or a
+   * category would hide what the count promised. The remembered tab stays.
+   */
+  #showUpdates() {
+    if (this.category !== UPDATES) this.#ledToUpdates = true;
+    this.category = UPDATES;
+    this.selected = null;
+    this.#pending = null;
+    this.goal = 0;
+    if (this.search) {
+      this.search = "";
+      this.#clearSearch++;
+    }
+  }
+
+  /** Show the window, refresh stale repositories. */
   async open(refresh = true) {
     this.#sizes.clear();
     await this.storeWindow.show();
@@ -438,6 +468,7 @@ export class Store {
   /** Switch tabs and remember the tab in settings.json: the next open, also after a restart, starts there. */
   #setCategory(index: number) {
     this.category = index;
+    this.#ledToUpdates = false;
     const name = TAB_NAMES[index];
     if (name !== undefined && this.settings.value.tab !== name) this.settings.save({ ...this.settings.value, tab: name });
   }
@@ -525,7 +556,12 @@ export class Store {
     }
   }
 
-  /** Tools ▸ "Plugin Store…", with the number of updates in the title (design §1.2). */
+  /**
+   * Tools ▸ "Plugin Store…", with the number of updates in the title (design
+   * §1.2), which is the button's tooltip too, and a dot on the button while
+   * there are any (#543). A title cannot change in place, so another number
+   * is another registration, with its notice from the start.
+   */
   updateMenu(afterRefresh = false): Promise<void> {
     this.#menuChain = this.#menuChain.then(async () => {
       if (this.#disposed) return;
@@ -544,8 +580,8 @@ export class Store {
         path: ["@tools", count > 0 ? this.plugin.i18n.text("Plugin Store ({} updates)…", [count]) : "Plugin Store…"],
         order: MENU_ORDER,
         group: "windows",
-        button: { icon: "store", order: BUTTON_ORDER },
-        run: () => this.open(),
+        button: { icon: "store", order: BUTTON_ORDER, notice: count > 0 ? "content" : null },
+        run: () => this.openFromCommand(),
       });
       if (afterRefresh && count > 0 && before <= 0 && !this.#announced) {
         this.#announced = true;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.6
+
+- Updates show on the bottom bar (#543): the store's button has a small blue dot (`notice: "content"`) while an installed plugin has an update, and none otherwise; its tooltip has the number, as the menu title does ("Plugin Store (2 updates)"). Both go down as updates are installed.
+- While there are updates, the button and Tools ▸ Plugin Store… (one command) open the store on Updates; an open window comes to the front and goes there too, leaving a plugin's page and clearing the search and the category. The remembered tab is not changed: it is back once the window was closed. Without updates the store opens as before.
+- The one-time message on the video is unchanged; no new texts. Needs player 0.11.19 (SDK 1.11.8). Who must change: nobody.
+
 ## 0.3.5
 
 - Hardening (code scanning): the log line about a revocation that left the official index replaces every whitespace run in the version range with one space (it replaced only the first newline). An installed plugin’s icon is read through the handle its size and date were checked on. Who must change: nobody.

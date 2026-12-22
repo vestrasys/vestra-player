@@ -1,4 +1,4 @@
-import type { Disposable, I18n, PlaybackStats, PlayerState, Plugin, StateStream, TextArg, TextList, TextValue } from "@vestra-player/sdk";
+import type { Command, Disposable, I18n, PlaybackStats, PlayerState, Plugin, StateStream, TextArg, TextList, TextValue } from "@vestra-player/sdk";
 import { aboutWindow } from "./about.ts";
 import { propertiesWindow } from "./dialog.ts";
 import { Updater } from "./updates.ts";
@@ -180,7 +180,8 @@ const BRIEF_MS = 3000;
  * short first, a blank line between; each refreshes every second while shown.
  * Ctrl+F1 opens Playback Properties (I05) and F1 About Vestra Player (I09), tool windows.
  * Check for Updates… (J10) opens About and checks the player's releases; the
- * automatic check (Options ▸ General ▸ Updates) runs at most once a day.
+ * automatic check (Options ▸ General ▸ Updates) runs at most once a day. While a
+ * newer version is known, a button in the bottom bar opens About.
  */
 export default async function activate(plugin: Plugin) {
   await plugin.player.read();
@@ -328,6 +329,40 @@ export default async function activate(plugin: Plugin) {
       await updater.check(true);
     },
   });
+  // A newer player version (#543): a button of its own at the left end of the bottom bar's strip, only while one is
+  // known, and with it the Tools ▸ item a button needs, right before About. A title cannot change in place, so
+  // another text is another registration; it is made during activation too, for the recording a restart shows.
+  let newer: { title: string; command: Command } | null = null;
+  const showNewer = () => {
+    const offer = updater.offer;
+    const title = offer ? `${offer.version} ${offer.downloaded}` : "";
+    if (title === (newer?.title ?? "")) return;
+    void newer?.command.dispose();
+    newer = null;
+    if (!offer) return;
+    const { text } = plugin.i18n;
+    // TRANSLATORS: a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window.
+    const available = text("Vestra Player {} is available…", [offer.version]);
+    // TRANSLATORS: a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window, where Run Installer is.
+    const downloaded = text("Vestra Player {} is downloaded: click to install…", [offer.version]);
+    const command = plugin.commands.add({
+      id: "info.newer",
+      category: category.help,
+      home: "info.about",
+      path: ["@tools", offer.downloaded ? downloaded : available],
+      order: 879,
+      group: "settings-main",
+      button: { icon: "update", order: 0, notice: "button" },
+      // Only opens the window: nothing downloads or installs by itself.
+      run: () => {
+        updater.showOffer();
+        return showAbout();
+      },
+    });
+    newer = { title, command };
+  };
+  updater.onOffer = showNewer;
+  showNewer();
   // Options ▸ General ▸ Updates: the automatic check on or off.
   const page = plugin.settings.page("ui/updates.slint", { id: "info.updates", category: "general", title: "Updates", order: 20 });
   page.bind(() => ({ autoCheck: updater.auto }));

@@ -214,7 +214,7 @@ test("the choice is kept in settings.json; settings saved before the option hide
   const data = join(scratch, "kept");
   const first = await ready(data);
   await showBuiltins(first.host);
-  // The tab is kept too: the next start opens on Installed.
+  // The tab is kept too.
   await tab(first.host, INSTALLED);
   await first.stop();
   assert.equal(JSON.parse(readFileSync(join(data, "settings.json"), "utf8")).hideBuiltins, false);
@@ -222,6 +222,10 @@ test("the choice is kept in settings.json; settings saved before the option hide
   const second = await ready(data);
   try {
     assert.equal(props(second.host)["hide-builtins"], false);
+    // Old has an update, known from the cached index: the command opens on Updates (#543); the kept tab is still Installed.
+    assert.deepEqual(names(second.host), ["Old"]);
+    assert.equal(second.store.settings.value.tab, "installed");
+    await tab(second.host, INSTALLED);
     assert.deepEqual(names(second.host), ["vestra.video", "Alpha", "Old"]);
     // The settings page's check box keeps it.
     second.host.settingsPage("store.repos").emit("toggleAuto", false);

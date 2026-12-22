@@ -83,6 +83,7 @@ test("bottom-bar button: store icon at 200, the menu title as tooltip, a click o
     assert.equal(button?.enabled, true, "the command has no disabled or busy state");
     assert.equal(button?.checked, false);
     assert.equal(button?.tooltip, "插件商城", "the menu title without its …");
+    assert.equal(button?.notice, null, "no updates known: no dot");
 
     await button?.click();
     assert.equal(host.window("store").visible, true, "opens like the menu item");
@@ -92,9 +93,116 @@ test("bottom-bar button: store icon at 200, the menu title as tooltip, a click o
     await until(host, () => path(host)?.[1] !== "Plugin Store…", "menu title");
     assert.equal(host.barButtons.length, 1);
     assert.equal(host.barButtons[0]?.tooltip, "插件商城（1 个可更新）");
+    assert.equal(host.barButtons[0]?.notice, "content", "the dot (#543)");
     assert.equal(host.barButtons[0]?.order, 200);
   } finally {
     await stop();
+  }
+});
+
+/** Two installed plugins with an update each, the repository read. */
+async function twoUpdates(options: { dataDirectory?: string } = {}) {
+  const net = new FakeNet();
+  publish(net, OFFICIAL, [
+    { id: "a.alpha", name: "Alpha", versions: [{ version: "2.0.0" }, { version: "1.0.0" }] },
+    { id: "b.beta", name: "Beta", versions: [{ version: "2.0.0" }, { version: "1.0.0" }] },
+    { id: "c.gamma", name: "Gamma", versions: [{ version: "1.0.0" }] },
+  ]);
+  const source = { kind: "repository", url: OFFICIAL } as const;
+  const run = await start({
+    net,
+    locale: "en",
+    ...options,
+    packages: [BUILTIN, info("a.alpha", { version: "1.0.0", source }), info("b.beta", { version: "1.0.0", source, state: "disabled" })],
+  });
+  return run;
+}
+const button = (host: TestHost) => host.barButtons.map((b) => [b.tooltip, b.notice]);
+
+test("#543: the button's dot and number go down as updates are installed, and go with the last one", async () => {
+  const { host, store, stop } = await twoUpdates();
+  try {
+    assert.deepEqual(button(host), [["Plugin Store", null]]);
+    await store.refreshAll(true);
+    await until(host, () => button(host)[0]?.[1] === "content", "the dot");
+    assert.deepEqual(button(host), [["Plugin Store (2 updates)", "content"]]);
+    assert.equal(host.osd.length, 1, "the one-time message as before");
+    await host.barButtons[0]!.click();
+    for (const [name, left] of [
+      ["Alpha", ["Plugin Store (1 updates)", "content"]],
+      ["Beta", ["Plugin Store", null]],
+    ] as const) {
+      const row = rows(host).find((r) => r.name === name)!;
+      host.dialogAnswers.push(yes);
+      host.window("store").emit("cardAct", row.key, "update");
+      await until(host, () => button(host)[0]?.[0] === left[0], `${name} updated`);
+      await until(host, () => !store.busy);
+      assert.deepEqual(button(host), [left]);
+    }
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: with updates the command opens the store on Updates, an open window too; the remembered tab stays", async () => {
+  const { host, store, stop } = await twoUpdates();
+  try {
+    // Without known updates: the tab used last.
+    await host.barButtons[0]!.click();
+    await until(host, () => button(host)[0]?.[1] === "content", "the dot (the open window refreshed)");
+    assert.equal(props(host)["category"], ALL, "a check that finds updates does not move an open window");
+    // An open window, on another tab, on a plugin's page, with a search and a category that match no update.
+    await tab(host, INSTALLED);
+    await choose(host, "Alpha");
+    host.window("store").emit("search", "gamma");
+    host.window("store").emit("setGoal", 1);
+    await host.settle();
+    const shows = host.calls.filter((call) => call.method === "ui.show").length;
+    await host.barButtons[0]!.click();
+    assert.equal(host.window("store").visible, true);
+    assert.ok(host.calls.filter((call) => call.method === "ui.show").length > shows, "shown again: to the front");
+    assert.equal(props(host)["category"], UPDATES);
+    assert.equal(props(host)["detail-open"], false);
+    assert.deepEqual(rows(host).map((r) => r.name), ["Alpha", "Beta"]);
+    assert.equal(store.settings.value.tab, "installed", "the remembered tab is the user's");
+    // Closed: the next plain open (a dropped .vxp, say) is on the user's tab; the command goes to Updates again.
+    host.window("store").userClose();
+    await host.settle();
+    await store.open(false);
+    await host.settle();
+    assert.equal(props(host)["category"], INSTALLED);
+    await host.command("open").run();
+    await host.settle();
+    assert.equal(props(host)["category"], UPDATES, "the menu item is the same command");
+    // A tab picked there is remembered as ever.
+    await tab(host, ALL);
+    host.window("store").userClose();
+    await host.settle();
+    assert.equal(store.settings.value.tab, "all");
+  } finally {
+    await stop();
+  }
+});
+
+test("#543: after a restart the dot is there from the cached index, before any check", async () => {
+  const data = mkdtempSync(join(tmpdir(), "vestra-store-notice-"));
+  try {
+    const first = await twoUpdates({ dataDirectory: data });
+    await first.store.refreshAll(true);
+    await until(first.host, () => button(first.host)[0]?.[1] === "content", "the dot");
+    await first.stop();
+    const second = await twoUpdates({ dataDirectory: data });
+    try {
+      assert.equal(second.net.count(OFFICIAL), 0);
+      assert.deepEqual(button(second.host), [["Plugin Store (2 updates)", "content"]]);
+      assert.deepEqual(second.host.osd, [], "no message at a start");
+      await second.host.barButtons[0]!.click();
+      assert.equal(props(second.host)["category"], UPDATES, "the first click after a wake too");
+    } finally {
+      await second.stop();
+    }
+  } finally {
+    rmSync(data, { recursive: true, force: true });
   }
 });
 

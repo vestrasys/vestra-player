@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join } from "node:path";
@@ -421,6 +421,8 @@ export interface UpdateSettings {
   notified: string;
   /** The last release read, so the About window can show it without going online. */
   latest: Release | null;
+  /** Where `latest`'s installer was downloaded to ("" or absent = not): it stays ready to run after standby and a restart. */
+  installer?: string;
 }
 export const UPDATE_DEFAULTS: UpdateSettings = { auto: true, lastCheck: 0, lastFailed: false, notified: "", latest: null };
 const isRelease = (v: unknown): v is Release =>
@@ -436,7 +438,8 @@ export const isUpdateSettings = (v: unknown): v is UpdateSettings =>
   typeof v.lastCheck === "number" &&
   (v.lastFailed === undefined || typeof v.lastFailed === "boolean") &&
   typeof v.notified === "string" &&
-  (v.latest === null || isRelease(v.latest));
+  (v.latest === null || isRelease(v.latest)) &&
+  (v.installer === undefined || typeof v.installer === "string");
 
 /**
  * The update state the About window shows (`about.slint` words the codes):
@@ -445,6 +448,21 @@ export const isUpdateSettings = (v: unknown): v is UpdateSettings =>
  * it), `downloading`, `downloaded`, `failed` (the check) and `download-failed`.
  */
 export type UpdateState = "" | "checking" | "current" | "available" | "unknown" | "downloading" | "downloaded" | "failed" | "download-failed";
+/** The newer player version the bottom bar's button names, and whether its installer is downloaded. */
+export interface Offer {
+  version: string;
+  downloaded: boolean;
+}
+/** Whether a downloaded installer is still there (its name and size; `Updater.run` checks the sha256). */
+function stillThere(path: string, installer: Installer | null) {
+  if (!path || !installer) return false;
+  try {
+    const info = statSync(path);
+    return info.isFile() && info.size === installer.size;
+  } catch {
+    return false;
+  }
+}
 /** The About window's update properties. */
 export interface UpdateProps {
   updateState: UpdateState;
@@ -493,6 +511,8 @@ export class Updater {
   #disposed = false;
   #lastDraw = 0;
   command: Command | null = null;
+  /** Told whenever `offer` may have changed (main.ts keeps the bottom bar's button by it). */
+  onOffer: () => void = () => {};
 
   constructor(plugin: Plugin) {
     this.plugin = plugin;
@@ -508,6 +528,11 @@ export class Updater {
     if (latest) {
       const state = this.#stateFor(latest);
       this.#st.state = state === "available" || settings.value.lastCheck ? state : "";
+      const installer = settings.value.installer ?? "";
+      if (state === "available" && stillThere(installer, latest.installer)) {
+        this.#st.installer = installer;
+        this.#st.state = "downloaded";
+      }
     }
     plugin.onDispose(() => {
       this.#disposed = true;
@@ -540,6 +565,28 @@ export class Updater {
   #stateFor(release: Release): "available" | "current" | "unknown" {
     const order = this.#compare(release);
     return order === null ? "unknown" : order > 0 ? "available" : "current";
+  }
+  /**
+   * The newer version known, from the last release read (this run's or the
+   * saved one: a failed check or the automatic check switched off changes
+   * nothing); `null` when there is none.
+   */
+  get offer(): Offer | null {
+    const latest = this.#st.settings.latest;
+    if (!latest || !this.#newer(latest)) return null;
+    return { version: latest.version, downloaded: this.#st.installer !== "" && this.#st.state !== "download-failed" };
+  }
+  /** The bottom bar's button was clicked: the update row shows the version it names, not that a later check failed. */
+  showOffer() {
+    const offer = this.offer;
+    if (!offer || this.#st.state !== "failed") return;
+    this.#st.error = null;
+    this.#st.state = offer.downloaded ? "downloaded" : "available";
+  }
+  /** The downloaded installer ("" none), kept for the next run too. */
+  #setInstaller(path: string) {
+    this.#st.installer = path;
+    if ((this.#st.settings.installer ?? "") !== path) this.#save({ installer: path });
   }
   #save(patch: Partial<UpdateSettings>) {
     const next = { ...this.#st.settings, ...patch };
@@ -636,7 +683,7 @@ export class Updater {
       this.#st.error = null;
       const state = this.#stateFor(release);
       if (state !== "available") {
-        this.#st.installer = "";
+        this.#setInstaller("");
         this.#st.state = state;
         return;
       }
@@ -646,11 +693,12 @@ export class Updater {
       // The installer downloaded for the same release stays ready to run.
       const same = previous?.version === release.version && previous.installer?.sha256 === release.installer?.sha256;
       const kept = this.#st.installer !== "" && same;
-      if (!kept) this.#st.installer = "";
+      if (!kept) this.#setInstaller("");
       this.#st.state = kept ? "downloaded" : "available";
     })().finally(() => {
       this.#checking = null;
       this.#manual = false;
+      if (!this.#disposed) this.onOffer();
     });
     return this.#checking;
   }
@@ -715,7 +763,7 @@ export class Updater {
         },
         controller.signal,
       );
-      this.#st.installer = path;
+      this.#setInstaller(path);
       this.#st.state = "downloaded";
     } catch (error) {
       const failure = error instanceof UpdateError ? error : new UpdateError("disk", String(error));
@@ -731,7 +779,10 @@ export class Updater {
       }
     } finally {
       this.#download = null;
-      if (!this.#disposed) this.command?.set({ busy: false, reason: null });
+      if (!this.#disposed) {
+        this.command?.set({ busy: false, reason: null });
+        this.onOffer();
+      }
     }
   }
 
@@ -741,8 +792,9 @@ export class Updater {
     if (!installer || !this.#st.installer) return;
     const fail = (error: UpdateError) => {
       this.#st.error = error;
-      this.#st.installer = "";
+      this.#setInstaller("");
       this.#st.state = "download-failed";
+      this.onOffer();
     };
     if (!isInstallerFor(this.#st.installer, await this.#platformKey())) return fail(new UpdateError("invalid", `${this.#st.installer} is not an installer for this system`));
     if (!(await matches(this.#st.installer, installer))) return fail(new UpdateError("sha256", "the downloaded file changed"));
@@ -752,6 +804,7 @@ export class Updater {
       console.warn(`[info] run installer: ${(error as Error).message}`);
       this.#st.error = new UpdateError("open", (error as Error).message);
       this.#st.state = "download-failed";
+      this.onOffer();
     }
   }
 

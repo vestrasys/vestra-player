@@ -1,110 +1,110 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: vestra.info 0.1.13\n"
+"Project-Id-Version: vestra.info 0.1.20\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: about.ts:7
+#: about.ts:14
 msgid "{} (build {})"
 msgstr ""
 
-#: about.ts:33 about.ts:110 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:112 ui/about.slint:202
+#: about.ts:40 about.ts:117 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:114 ui/about.slint:206
 msgid "Unknown"
 msgstr ""
 
-#: about.ts:35 ui/about.slint:195 ui/about.slint:241
+#: about.ts:42 ui/about.slint:199 ui/about.slint:246
 msgid "Plugin API"
 msgstr ""
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 msgid "GPU"
 msgstr ""
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 msgid "Software"
 msgstr ""
 
-#: about.ts:70 ui/about.slint:130
+#: about.ts:77 ui/about.slint:132
 msgid "{} — {}"
 msgstr ""
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 msgid "Version {} (build {})"
 msgstr ""
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 msgid "Version {}"
 msgstr ""
 
-#: about.ts:102 about.ts:103 properties.ts:61
+#: about.ts:109 about.ts:110 properties.ts:61
 msgid "{}: {}"
 msgstr ""
 
-#: about.ts:103 ui/about.slint:196 ui/about.slint:258
+#: about.ts:110 ui/about.slint:200 ui/about.slint:263
 msgid "Rendering"
 msgstr ""
 
-#: about.ts:104 ui/about.slint:335
+#: about.ts:111 ui/about.slint:340
 msgid "Loaded plugins"
 msgstr ""
 
-#: about.ts:105 ui/about.slint:346
+#: about.ts:112 ui/about.slint:351
 msgid "Unknown (cannot read the plugin list)"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:116
+#: about.ts:115 ui/about.slint:118
 msgid "Built-in"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:117
+#: about.ts:115 ui/about.slint:119
 msgid "Repository"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:118
+#: about.ts:115 ui/about.slint:120
 msgid "Link"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:119
+#: about.ts:115 ui/about.slint:121
 msgid "Local file"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:120
+#: about.ts:115 ui/about.slint:122
 msgid "Workshop"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:121
+#: about.ts:115 ui/about.slint:123
 msgid "Installed"
 msgstr ""
 
-#: about.ts:108 ui/about.slint:122
+#: about.ts:115 ui/about.slint:124
 msgid "Development"
 msgstr ""
 
-#: about.ts:109 ui/about.slint:178
+#: about.ts:116 ui/about.slint:180
 msgid "Starting"
 msgstr ""
 
-#: about.ts:109 ui/about.slint:179
+#: about.ts:116 ui/about.slint:181
 msgid "Running"
 msgstr ""
 
-#: about.ts:109 ui/about.slint:180
+#: about.ts:116 ui/about.slint:182
 msgid "Disabled"
 msgstr ""
 
-#: about.ts:109 ui/about.slint:181
+#: about.ts:116 ui/about.slint:183
 msgid "Failed"
 msgstr ""
 
-#: about.ts:109 ui/about.slint:182
+#: about.ts:116 ui/about.slint:184
 msgid "Stopped"
 msgstr ""
 
-#: about.ts:110
+#: about.ts:117
 msgid "{}  {}  {}  {}"
 msgstr ""
 
-#: about.ts:168
+#: about.ts:177
 msgid "Version info copied"
 msgstr ""
 
@@ -124,19 +124,19 @@ msgstr ""
 msgid "ffprobe failed"
 msgstr ""
 
-#: dialog.ts:66 main.ts:59 main.ts:150 properties.ts:151
+#: dialog.ts:69 main.ts:59 main.ts:150 properties.ts:151
 msgid "No media open"
 msgstr ""
 
-#: dialog.ts:68 properties.ts:152 properties.ts:322
+#: dialog.ts:71 properties.ts:152 properties.ts:322
 msgid "Reading…"
 msgstr ""
 
-#: dialog.ts:92
+#: dialog.ts:94
 msgid "File not found"
 msgstr ""
 
-#: dialog.ts:99
+#: dialog.ts:101
 msgid "Cannot parse the ffprobe output"
 msgstr ""
 
@@ -249,35 +249,45 @@ msgstr ""
 msgid "{} · {}"
 msgstr ""
 
-#: main.ts:243 manifest.json
+#: main.ts:260 manifest.json
 msgid "Info"
 msgstr ""
 
-#: main.ts:243
+#: main.ts:260
 msgid "Help"
 msgstr ""
 
-#: main.ts:247 manifest.json
+#: main.ts:265 manifest.json
 msgid "Playback Info"
 msgstr ""
 
-#: main.ts:262
+#: main.ts:280
 msgid "Brief Info"
 msgstr ""
 
-#: main.ts:282
+#: main.ts:300
 msgid "Playback Properties…"
 msgstr ""
 
-#: main.ts:293
+#: main.ts:312
 msgid "About Vestra Player…"
 msgstr ""
 
-#: main.ts:304
+#: main.ts:324
 msgid "Check for Updates…"
 msgstr ""
 
-#: main.ts:313 ui/about.slint:197 ui/about.slint:279 ui/updates.slint:21
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window.
+#: main.ts:345
+msgid "Vestra Player {} is available…"
+msgstr ""
+
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window, where Run Installer is.
+#: main.ts:347
+msgid "Vestra Player {} is downloaded: click to install…"
+msgstr ""
+
+#: main.ts:367 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 msgid "Updates"
 msgstr ""
 
@@ -547,7 +557,7 @@ msgstr ""
 msgid "Creation time"
 msgstr ""
 
-#: properties.ts:247 properties.ts:275 ui/about.slint:205 ui/about.slint:335
+#: properties.ts:247 properties.ts:275 ui/about.slint:209 ui/about.slint:340
 msgid "Source"
 msgstr ""
 
@@ -696,136 +706,136 @@ msgstr ""
 msgid "About Vestra Player"
 msgstr ""
 
-#: ui/about.slint:134
+#: ui/about.slint:136
 msgid "no connection to GitHub"
 msgstr ""
 
-#: ui/about.slint:135
+#: ui/about.slint:137
 msgid "the server did not answer in time"
 msgstr ""
 
-#: ui/about.slint:136
+#: ui/about.slint:138
 msgid "no data arrived for 30 seconds"
 msgstr ""
 
-#: ui/about.slint:137
+#: ui/about.slint:139
 msgid "no release information was found (HTTP 404)"
 msgstr ""
 
-#: ui/about.slint:138
+#: ui/about.slint:140
 msgid "GitHub is limiting requests (HTTP {}); try again later"
 msgstr ""
 
-#: ui/about.slint:139
+#: ui/about.slint:141
 msgid "the server answered HTTP {}"
 msgstr ""
 
-#: ui/about.slint:140
+#: ui/about.slint:142
 msgid "the update information is not valid"
 msgstr ""
 
-#: ui/about.slint:141
+#: ui/about.slint:143
 msgid "the update information needs a newer player; see the release notes"
 msgstr ""
 
-#: ui/about.slint:142
+#: ui/about.slint:144
 msgid "the file size does not match the release"
 msgstr ""
 
-#: ui/about.slint:143
+#: ui/about.slint:145
 msgid "the file's checksum does not match the release"
 msgstr ""
 
-#: ui/about.slint:144
+#: ui/about.slint:146
 msgid "the Downloads folder cannot be written"
 msgstr ""
 
-#: ui/about.slint:145
+#: ui/about.slint:147
 msgid "the installer could not be started"
 msgstr ""
 
-#: ui/about.slint:153
+#: ui/about.slint:155
 msgid "Checking for updates…"
 msgstr ""
 
-#: ui/about.slint:154
+#: ui/about.slint:156
 msgid "Vestra Player is up to date (latest version {})."
 msgstr ""
 
-#: ui/about.slint:156
+#: ui/about.slint:158
 msgid "The latest version is {}."
 msgstr ""
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 msgid "Version {} is available (released {})."
 msgstr ""
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 msgid "Version {} is available."
 msgstr ""
 
 #. {0} is the version, {1} and {2} megabytes downloaded and in all.
-#: ui/about.slint:159
+#: ui/about.slint:161
 msgid "Downloading version {0}: {1} of {2} MB"
 msgstr ""
 
-#: ui/about.slint:160
+#: ui/about.slint:162
 msgid "Version {} is downloaded to {}. Run the installer to update."
 msgstr ""
 
-#: ui/about.slint:161
+#: ui/about.slint:163
 msgid "Could not check for updates: {}."
 msgstr ""
 
-#: ui/about.slint:162
+#: ui/about.slint:164
 msgid "Could not download version {}: {}."
 msgstr ""
 
-#: ui/about.slint:163
+#: ui/about.slint:165
 msgid "Not checked yet."
 msgstr ""
 
-#: ui/about.slint:166
+#: ui/about.slint:168
 msgid "Download"
 msgstr ""
 
-#: ui/about.slint:167
+#: ui/about.slint:169
 msgid "Open Release Page"
 msgstr ""
 
-#: ui/about.slint:168
+#: ui/about.slint:170
 msgid "Cancel"
 msgstr ""
 
-#: ui/about.slint:169
+#: ui/about.slint:171
 msgid "Run Installer"
 msgstr ""
 
-#: ui/about.slint:170
+#: ui/about.slint:172
 msgid "Check Now"
 msgstr ""
 
-#: ui/about.slint:201 ui/about.slint:335
+#: ui/about.slint:205 ui/about.slint:340
 msgid "Version"
 msgstr ""
 
-#: ui/about.slint:209 ui/about.slint:335
+#: ui/about.slint:213 ui/about.slint:340
 msgid "State"
 msgstr ""
 
-#: ui/about.slint:321
+#: ui/about.slint:326
 msgid "Release Notes"
 msgstr ""
 
-#: ui/about.slint:376 ui/properties.slint:116
+#: ui/about.slint:381 ui/properties.slint:118
 msgid "Copy failed"
 msgstr ""
 
-#: ui/about.slint:382
+#: ui/about.slint:387
 msgid "Copy Info"
 msgstr ""
 
-#: ui/about.slint:383 ui/properties.slint:127
+#: ui/about.slint:388 ui/properties.slint:129
 msgid "Close"
 msgstr ""
 
@@ -848,19 +858,19 @@ msgctxt "tab"
 msgid "System"
 msgstr ""
 
-#: ui/properties.slint:117
+#: ui/properties.slint:119
 msgid "Save failed: {}"
 msgstr ""
 
-#: ui/properties.slint:124
+#: ui/properties.slint:126
 msgid "Refresh"
 msgstr ""
 
-#: ui/properties.slint:125
+#: ui/properties.slint:127
 msgid "Copy"
 msgstr ""
 
-#: ui/properties.slint:126
+#: ui/properties.slint:128
 msgid "Save As…"
 msgstr ""
 
@@ -872,11 +882,11 @@ msgstr ""
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr ""
 
-#: updates.ts:651
+#: updates.ts:709
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr ""
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:694
+#: updates.ts:747
 msgid "Downloading the update…"
 msgstr ""

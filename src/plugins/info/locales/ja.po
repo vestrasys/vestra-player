@@ -6,132 +6,132 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: about.ts:7
+#: about.ts:14
 #, x-machine
 msgid "{} (build {})"
 msgstr "{}（ビルド {}）"
 
-#: about.ts:33 about.ts:110 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:112 ui/about.slint:202
+#: about.ts:40 about.ts:117 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:114 ui/about.slint:206
 #, x-machine
 msgid "Unknown"
 msgstr "不明"
 
-#: about.ts:35 ui/about.slint:195 ui/about.slint:241
+#: about.ts:42 ui/about.slint:199 ui/about.slint:246
 #, x-machine
 msgid "Plugin API"
 msgstr "プラグイン API"
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 #, x-machine
 msgid "GPU"
 msgstr "GPU"
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 #, x-machine
 msgid "Software"
 msgstr "ソフトウェア"
 
-#: about.ts:70 ui/about.slint:130
+#: about.ts:77 ui/about.slint:132
 #, x-machine
 msgid "{} — {}"
 msgstr "{} — {}"
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 #, x-machine
 msgid "Version {} (build {})"
 msgstr "バージョン {}（ビルド {}）"
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 #, x-machine
 msgid "Version {}"
 msgstr "バージョン {}"
 
-#: about.ts:102 about.ts:103 properties.ts:61
+#: about.ts:109 about.ts:110 properties.ts:61
 #, x-machine
 msgid "{}: {}"
 msgstr "{}：{}"
 
-#: about.ts:103 ui/about.slint:196 ui/about.slint:258
+#: about.ts:110 ui/about.slint:200 ui/about.slint:263
 #, x-machine
 msgid "Rendering"
 msgstr "レンダリング"
 
-#: about.ts:104 ui/about.slint:335
+#: about.ts:111 ui/about.slint:340
 #, x-machine
 msgid "Loaded plugins"
 msgstr "読み込まれたプラグイン"
 
-#: about.ts:105 ui/about.slint:346
+#: about.ts:112 ui/about.slint:351
 #, x-machine
 msgid "Unknown (cannot read the plugin list)"
 msgstr "不明（プラグイン一覧を読み取れません）"
 
-#: about.ts:108 ui/about.slint:116
+#: about.ts:115 ui/about.slint:118
 #, x-machine
 msgid "Built-in"
 msgstr "内蔵"
 
-#: about.ts:108 ui/about.slint:117
+#: about.ts:115 ui/about.slint:119
 #, x-machine
 msgid "Repository"
 msgstr "リポジトリ"
 
-#: about.ts:108 ui/about.slint:118
+#: about.ts:115 ui/about.slint:120
 #, x-machine
 msgid "Link"
 msgstr "リンク"
 
-#: about.ts:108 ui/about.slint:119
+#: about.ts:115 ui/about.slint:121
 #, x-machine
 msgid "Local file"
 msgstr "ローカルファイル"
 
-#: about.ts:108 ui/about.slint:120
+#: about.ts:115 ui/about.slint:122
 #, x-machine
 msgid "Workshop"
 msgstr "ワークショップ"
 
-#: about.ts:108 ui/about.slint:121
+#: about.ts:115 ui/about.slint:123
 #, x-machine
 msgid "Installed"
 msgstr "インストール済み"
 
-#: about.ts:108 ui/about.slint:122
+#: about.ts:115 ui/about.slint:124
 #, x-machine
 msgid "Development"
 msgstr "開発用読み込み"
 
-#: about.ts:109 ui/about.slint:178
+#: about.ts:116 ui/about.slint:180
 #, x-machine
 msgid "Starting"
 msgstr "起動中"
 
-#: about.ts:109 ui/about.slint:179
+#: about.ts:116 ui/about.slint:181
 #, x-machine
 msgid "Running"
 msgstr "実行中"
 
-#: about.ts:109 ui/about.slint:180
+#: about.ts:116 ui/about.slint:182
 #, x-machine
 msgid "Disabled"
 msgstr "無効"
 
-#: about.ts:109 ui/about.slint:181
+#: about.ts:116 ui/about.slint:183
 #, x-machine
 msgid "Failed"
 msgstr "失敗"
 
-#: about.ts:109 ui/about.slint:182
+#: about.ts:116 ui/about.slint:184
 #, x-machine
 msgid "Stopped"
 msgstr "停止"
 
-#: about.ts:110
+#: about.ts:117
 #, x-machine
 msgid "{}  {}  {}  {}"
 msgstr "{}  {}  {}  {}"
 
-#: about.ts:168
+#: about.ts:177
 #, x-machine
 msgid "Version info copied"
 msgstr "バージョン情報をコピーしました"
@@ -156,22 +156,22 @@ msgstr "ファイル情報を読み取れません：{}"
 msgid "ffprobe failed"
 msgstr "ffprobe が失敗しました"
 
-#: dialog.ts:66 main.ts:59 main.ts:150 properties.ts:151
+#: dialog.ts:69 main.ts:59 main.ts:150 properties.ts:151
 #, x-machine
 msgid "No media open"
 msgstr "メディアが開かれていません"
 
-#: dialog.ts:68 properties.ts:152 properties.ts:322
+#: dialog.ts:71 properties.ts:152 properties.ts:322
 #, x-machine
 msgid "Reading…"
 msgstr "読み取り中…"
 
-#: dialog.ts:92
+#: dialog.ts:94
 #, x-machine
 msgid "File not found"
 msgstr "ファイルが見つかりません"
 
-#: dialog.ts:99
+#: dialog.ts:101
 #, x-machine
 msgid "Cannot parse the ffprobe output"
 msgstr "ffprobe の出力を解析できません"
@@ -311,42 +311,54 @@ msgstr "{} {}"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: main.ts:243 manifest.json
+#: main.ts:260 manifest.json
 #, x-machine
 msgid "Info"
 msgstr "情報"
 
-#: main.ts:243
+#: main.ts:260
 #, x-machine
 msgid "Help"
 msgstr "ヘルプ"
 
-#: main.ts:247 manifest.json
+#: main.ts:265 manifest.json
 #, x-machine
 msgid "Playback Info"
 msgstr "再生情報"
 
-#: main.ts:262
+#: main.ts:280
 #, x-machine
 msgid "Brief Info"
 msgstr "簡易情報"
 
-#: main.ts:282
+#: main.ts:300
 #, x-machine
 msgid "Playback Properties…"
 msgstr "再生のプロパティ…"
 
-#: main.ts:293
+#: main.ts:312
 #, x-machine
 msgid "About Vestra Player…"
 msgstr "Vestra Player について…"
 
-#: main.ts:304
+#: main.ts:324
 #, x-machine
 msgid "Check for Updates…"
 msgstr "アップデートを確認…"
 
-#: main.ts:313 ui/about.slint:197 ui/about.slint:279 ui/updates.slint:21
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window.
+#: main.ts:345
+#, x-machine
+msgid "Vestra Player {} is available…"
+msgstr "Vestra Player {} が利用可能です…"
+
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window, where Run Installer is.
+#: main.ts:347
+#, x-machine
+msgid "Vestra Player {} is downloaded: click to install…"
+msgstr "Vestra Player {} をダウンロード済み：クリックしてインストール…"
+
+#: main.ts:367 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 #, x-machine
 msgid "Updates"
 msgstr "アップデート"
@@ -685,7 +697,7 @@ msgstr "エンコーダ"
 msgid "Creation time"
 msgstr "作成日時"
 
-#: properties.ts:247 properties.ts:275 ui/about.slint:205 ui/about.slint:335
+#: properties.ts:247 properties.ts:275 ui/about.slint:209 ui/about.slint:340
 #, x-machine
 msgid "Source"
 msgstr "ソース"
@@ -871,168 +883,168 @@ msgstr "{} 情報.txt"
 msgid "About Vestra Player"
 msgstr "Vestra Player について"
 
-#: ui/about.slint:134
+#: ui/about.slint:136
 #, x-machine
 msgid "no connection to GitHub"
 msgstr "GitHub に接続できません"
 
-#: ui/about.slint:135
+#: ui/about.slint:137
 #, x-machine
 msgid "the server did not answer in time"
 msgstr "サーバーが時間内に応答しませんでした"
 
-#: ui/about.slint:136
+#: ui/about.slint:138
 #, x-machine
 msgid "no data arrived for 30 seconds"
 msgstr "30 秒間データを受信できませんでした"
 
-#: ui/about.slint:137
+#: ui/about.slint:139
 #, x-machine
 msgid "no release information was found (HTTP 404)"
 msgstr "リリース情報が見つかりません（HTTP 404）"
 
-#: ui/about.slint:138
+#: ui/about.slint:140
 #, x-machine
 msgid "GitHub is limiting requests (HTTP {}); try again later"
 msgstr "GitHub がリクエストを制限しています（HTTP {}）。後でもう一度お試しください"
 
-#: ui/about.slint:139
+#: ui/about.slint:141
 #, x-machine
 msgid "the server answered HTTP {}"
 msgstr "サーバーの応答は HTTP {} でした"
 
-#: ui/about.slint:140
+#: ui/about.slint:142
 #, x-machine
 msgid "the update information is not valid"
 msgstr "アップデート情報が無効です"
 
-#: ui/about.slint:141
+#: ui/about.slint:143
 #, x-machine
 msgid "the update information needs a newer player; see the release notes"
 msgstr "アップデート情報の読み取りには新しいプレーヤーが必要です。リリースノートをご覧ください"
 
-#: ui/about.slint:142
+#: ui/about.slint:144
 #, x-machine
 msgid "the file size does not match the release"
 msgstr "ファイルサイズがリリース情報と一致しません"
 
-#: ui/about.slint:143
+#: ui/about.slint:145
 #, x-machine
 msgid "the file's checksum does not match the release"
 msgstr "ファイルのチェックサムがリリース情報と一致しません"
 
-#: ui/about.slint:144
+#: ui/about.slint:146
 #, x-machine
 msgid "the Downloads folder cannot be written"
 msgstr "ダウンロードフォルダーに書き込めません"
 
-#: ui/about.slint:145
+#: ui/about.slint:147
 #, x-machine
 msgid "the installer could not be started"
 msgstr "インストーラーを起動できませんでした"
 
-#: ui/about.slint:153
+#: ui/about.slint:155
 #, x-machine
 msgid "Checking for updates…"
 msgstr "アップデートを確認しています…"
 
-#: ui/about.slint:154
+#: ui/about.slint:156
 #, x-machine
 msgid "Vestra Player is up to date (latest version {})."
 msgstr "Vestra Player は最新です（最新バージョン {}）。"
 
-#: ui/about.slint:156
+#: ui/about.slint:158
 #, x-machine
 msgid "The latest version is {}."
 msgstr "最新バージョンは {} です。"
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 #, x-machine
 msgid "Version {} is available (released {})."
 msgstr "バージョン {} が利用可能です（{} 公開）。"
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 #, x-machine
 msgid "Version {} is available."
 msgstr "バージョン {} が利用可能です。"
 
 #. {0} is the version, {1} and {2} megabytes downloaded and in all.
-#: ui/about.slint:159
+#: ui/about.slint:161
 #, x-machine
 msgid "Downloading version {0}: {1} of {2} MB"
 msgstr "バージョン {0} をダウンロード中：{1} / {2} MB"
 
-#: ui/about.slint:160
+#: ui/about.slint:162
 #, x-machine
 msgid "Version {} is downloaded to {}. Run the installer to update."
 msgstr "バージョン {} を {} にダウンロードしました。インストーラーを実行して更新してください。"
 
-#: ui/about.slint:161
+#: ui/about.slint:163
 #, x-machine
 msgid "Could not check for updates: {}."
 msgstr "アップデートを確認できませんでした：{}。"
 
-#: ui/about.slint:162
+#: ui/about.slint:164
 #, x-machine
 msgid "Could not download version {}: {}."
 msgstr "バージョン {} をダウンロードできませんでした：{}。"
 
-#: ui/about.slint:163
+#: ui/about.slint:165
 #, x-machine
 msgid "Not checked yet."
 msgstr "まだ確認していません。"
 
-#: ui/about.slint:166
+#: ui/about.slint:168
 #, x-machine
 msgid "Download"
 msgstr "ダウンロード"
 
-#: ui/about.slint:167
+#: ui/about.slint:169
 #, x-machine
 msgid "Open Release Page"
 msgstr "リリースページを開く"
 
-#: ui/about.slint:168
+#: ui/about.slint:170
 #, x-machine
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: ui/about.slint:169
+#: ui/about.slint:171
 #, x-machine
 msgid "Run Installer"
 msgstr "インストーラーを実行"
 
-#: ui/about.slint:170
+#: ui/about.slint:172
 #, x-machine
 msgid "Check Now"
 msgstr "今すぐ確認"
 
-#: ui/about.slint:201 ui/about.slint:335
+#: ui/about.slint:205 ui/about.slint:340
 #, x-machine
 msgid "Version"
 msgstr "バージョン"
 
-#: ui/about.slint:209 ui/about.slint:335
+#: ui/about.slint:213 ui/about.slint:340
 #, x-machine
 msgid "State"
 msgstr "状態"
 
-#: ui/about.slint:321
+#: ui/about.slint:326
 #, x-machine
 msgid "Release Notes"
 msgstr "リリースノート"
 
-#: ui/about.slint:376 ui/properties.slint:116
+#: ui/about.slint:381 ui/properties.slint:118
 #, x-machine
 msgid "Copy failed"
 msgstr "コピーに失敗しました"
 
-#: ui/about.slint:382
+#: ui/about.slint:387
 #, x-machine
 msgid "Copy Info"
 msgstr "情報をコピー"
 
-#: ui/about.slint:383 ui/properties.slint:127
+#: ui/about.slint:388 ui/properties.slint:129
 #, x-machine
 msgid "Close"
 msgstr "閉じる"
@@ -1060,22 +1072,22 @@ msgctxt "tab"
 msgid "System"
 msgstr "システム"
 
-#: ui/properties.slint:117
+#: ui/properties.slint:119
 #, x-machine
 msgid "Save failed: {}"
 msgstr "保存に失敗しました：{}"
 
-#: ui/properties.slint:124
+#: ui/properties.slint:126
 #, x-machine
 msgid "Refresh"
 msgstr "更新"
 
-#: ui/properties.slint:125
+#: ui/properties.slint:127
 #, x-machine
 msgid "Copy"
 msgstr "コピー"
 
-#: ui/properties.slint:126
+#: ui/properties.slint:128
 #, x-machine
 msgid "Save As…"
 msgstr "名前を付けて保存…"
@@ -1090,13 +1102,13 @@ msgstr "プレーヤーのアップデートを自動的に確認する（起動
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr "新しいバージョンが出ると、ビデオ上に一度だけメッセージが表示され、「Vestra Player について…」からダウンロードできます。勝手にインストールされることはありません。インストーラーはダウンロードフォルダーに保存され、ご自身で起動します。オフにすると、メニューの「アップデートを確認…」を選んだときだけ確認します。"
 
-#: updates.ts:651
+#: updates.ts:709
 #, x-machine
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr "Vestra Player {} が利用可能です。「Vestra Player について…」からダウンロードできます。"
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:694
+#: updates.ts:747
 #, x-machine
 msgid "Downloading the update…"
 msgstr "アップデートをダウンロードしています…"
