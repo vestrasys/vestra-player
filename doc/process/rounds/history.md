@@ -168,17 +168,7 @@ Kept so that old commits and comments make sense:
 
 ### State
 
-Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design: https://github.com/vestrasys/vestra-player-plugins/issues/90
-
-| Item      | State |
-| --------- | ----- |
-| Goal      | `zysilm.livetv`: iptv-org channels in a sidebar tab like VestraTube's (search, country, category, favourites); a channel that is listed as playable plays |
-| Done when | Live TV 0.1.0 and VestraTube 0.5.8 reviewed, checked in the real player (isolated profile, muted), merged and published in the store |
-| VestraTube | Done: 0.5.8 merged (plugins #91, f5cdd31) and published 12-22 |
-| Live TV 1 | Done: 403d1dd on branch `livetv`, worktree C:\vestra\wt-livetv |
-| Live TV 2 | Done: three reviews, the last says merge (63446eb); three small fixes running |
-| Live TV 3 | Done offscreen and in a real window; the owner is trying it too |
-| Live TV 4 | Merge, publish, report |
+No project is running. The last one, Live TV with VestraTube 0.5.8 and the update marks, ended 12-22.
 
 ### User rulings (this project)
 
@@ -193,6 +183,11 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 
 ### Open items
 
+- Live TV 0.1.1: three small fixes on the local branch `livetv-0.1.1` (C:\\vestra\\wt-livetv, 7c1bcf8), not reviewed, version not bumped. Its test "a source that fails again and again" failed once on Ubuntu (the last "stopped" text never came); 28 stressed runs passed; cause open. A line in the tab that names iptv-org was offered to the owner, not decided.
+- Player: some live DASH manifests stop after their first segments (BBC News: three segments, 11.56 s) while ffmpeg plays them; not looked at.
+- VestraTube: a session answered with the bot check stays cached 30 min; a refusal by the fallback clients alone drops a working session; the probe timeout shows the library's text.
+- Info plugin: the test "lazy activation: the window reads the player's state…" fails about 2 in 100 runs under load, on main too.
+- Update marks: both plugins start at each player start even with the automatic check off; a failing check is retried every hour without a limit.
 - Effect-off lag that survives until restart (11-29): not reproduced; host.log does not record hwdec switches, filter-graph installs/teardowns or the uncertain video stage. Proposed logging waits for the owner.
 - Memory stays about 1 GB higher after a CPU effect was used, until restart (mpv buffers); not looked at.
 - Clip Export merged export of 4K parts grew to 15 GB (ffmpeg xfade graph); not looked at.
@@ -201,6 +196,7 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 
 ### Log (newest first)
 
+- 12-22: done. Live TV 0.1.0 (plugins #92, a3105b1), VestraTube 0.5.8 (plugins #91), SDK 1.11.8 (SDK #152) and player 0.11.19 (#544, 42026b6) are published. The released Windows build showed both update marks in a test profile; macOS was only smoke-tested by CI. macOS runners were missing all day: every publish needed reruns.
 - 12-22: owner: release player 0.11.19 right after its merge. SDK 1.11.8 is on npm (SDK #152, tag v1.11.8). Player PR #544 (733ba64f) carries the update marks, the SDK upgrade and the bump; full local checks running. Live TV PR #92: one test ("fails again and again") failed once on Ubuntu, 28 stressed local runs passed, rerun; cause open, for 0.1.1.
 - 12-22: owner: publish Live TV first, then the SDK and the update marks; save tokens. Live TV 0.1.0 is 63446eb (plugins #92). Three small fixes wait on the local branch `livetv-0.1.1` (C:\vestra\wt-livetv), not reviewed, version not bumped yet. Update marks bbe22b0a: review says merge.
 - 12-22: Live TV 63446eb: BBC News 38 s without a gap, country search, Favourites and last channel seen in the real player; final review: merge. Update marks: the real player showed that the automatic checks of the store and info plugins never ran after their first run (timers live only while the process does); now woken by `app.started` (bbe22b0a), both marks seen in the real player with a real store check; in review. SDK CI: semver 7.8.6 and a minimatch exception (SDK #153, merged); SDK 1.11.8 is PR #152. The player part (branch `button-notice`, up to bbe22b0a) merges with the SDK upgrade, the workshop vendor refresh and the bump to 0.11.19.
