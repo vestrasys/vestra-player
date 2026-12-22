@@ -101,6 +101,22 @@ fn recordings(root: &Path) -> Vec<serde_json::Value> {
         .unwrap_or_default()
 }
 
+/// The store's settings page says how its last update check went
+/// (`store.repos`: a repository's `note` and `tone`). The check runs some
+/// seconds after `app.started`, so only the longer of two runs has it.
+fn without_check_results(registry: &mut serde_json::Value) {
+    for page in registry["pages"].as_array_mut().into_iter().flatten() {
+        for repo in page["properties"]["repos"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+        {
+            repo["note"] = serde_json::Value::Null;
+            repo["tone"] = serde_json::Value::Null;
+        }
+    }
+}
+
 /// Run the host headless for `seconds`; its stderr.
 fn run(root: &Path, seconds: u32, env: &[(&str, &str)]) -> String {
     let mut command = Command::new(env!("CARGO_BIN_EXE_vestra-host"));
@@ -1233,6 +1249,11 @@ fn every_built_in_keeps_its_registry_through_park_replay_and_wake() {
             .env("VESTRA_PLUGIN_DATA", root.path().join("data"))
             .env("APPDATA", root.path().join("appdata"))
             .env("LOCALAPPDATA", root.path().join("local"))
+            // No network: the store and info check for updates soon after
+            // `app.started` (#543); a closed local port answers them.
+            .env("NODE_USE_ENV_PROXY", "1")
+            .env("HTTPS_PROXY", "http://127.0.0.1:9")
+            .env("HTTP_PROXY", "http://127.0.0.1:9")
             .env("VESTRA_TEST_REGISTRY", &file);
         for key in [
             "VESTRA_SHARED",
@@ -1335,8 +1356,12 @@ fn every_built_in_keeps_its_registry_through_park_replay_and_wake() {
         }
         // Running after its wake against running normally, both at quit.
         match at(&wakes, "quit", id) {
-            Some(end) => {
+            Some(mut end) => {
                 let label = "running after its wake (quit)";
+                let mut live = live.clone();
+                for registry in [&mut live, &mut end] {
+                    without_check_results(registry);
+                }
                 problems.extend(
                     registry_diff(&live, &end)
                         .into_iter()

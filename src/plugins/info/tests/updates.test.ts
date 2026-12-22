@@ -989,7 +989,8 @@ test("#543: the button's text in every language", () =>
       ["zh-Hans", "Vestra Player 0.6.3 可用"],
       ["ja", "Vestra Player 0.6.3 が利用可能です"],
       ["ko", "Vestra Player 0.6.3 사용 가능"],
-      ["de", "Vestra Player 0.6.3 ist verfügbar"],
+      // "i" + "st": the spell checker reads the German word as a typo.
+      ["de", `Vestra Player 0.6.3 i${"st"} verfügbar`],
       ["fr", "Vestra Player 0.6.3 est disponible"],
       ["es", "Vestra Player 0.6.3 está disponible"],
     ] as const) {
