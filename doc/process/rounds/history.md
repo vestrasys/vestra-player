@@ -186,6 +186,7 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 - 12-22: YouTube sources are not needed; what matters is that a channel plays.
 - 12-22: avoid SDK changes; when one is unavoidable, tell the owner, who decides.
 - 12-22: VestraTube 0.5.8 (fresh session when YouTube refuses one) approved; ships alongside.
+- 12-22: Live TV remembers the channel watched last across a restart but never plays it by itself (coordinator: first row of the unfiltered list, selected).
 - 12-22 (after trying Live TV): favourites get an entry in the category filter; the country filter must be searchable; the window title need not show the channel name.
 - 12-22 (side lane, update marks): store button gets a blue dot, the player update its own blue circle-arrow button; the owner approved the player change and a small SDK release for it. Player part ships with the next player release.
 - 12-01 (GPU Picture effects, done): colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback and as lavfi offline (snapshots, exports).
