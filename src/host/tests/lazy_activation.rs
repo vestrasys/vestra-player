@@ -101,6 +101,22 @@ fn recordings(root: &Path) -> Vec<serde_json::Value> {
         .unwrap_or_default()
 }
 
+/// The store's settings page says how its last update check went
+/// (`store.repos`: a repository's `note` and `tone`). The check runs some
+/// seconds after `app.started`, so only the longer of two runs has it.
+fn without_check_results(registry: &mut serde_json::Value) {
+    for page in registry["pages"].as_array_mut().into_iter().flatten() {
+        for repo in page["properties"]["repos"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+        {
+            repo["note"] = serde_json::Value::Null;
+            repo["tone"] = serde_json::Value::Null;
+        }
+    }
+}
+
 /// Run the host headless for `seconds`; its stderr.
 fn run(root: &Path, seconds: u32, env: &[(&str, &str)]) -> String {
     let mut command = Command::new(env!("CARGO_BIN_EXE_vestra-host"));
@@ -1233,6 +1249,11 @@ fn every_built_in_keeps_its_registry_through_park_replay_and_wake() {
             .env("VESTRA_PLUGIN_DATA", root.path().join("data"))
             .env("APPDATA", root.path().join("appdata"))
             .env("LOCALAPPDATA", root.path().join("local"))
+            // No network: the store and info check for updates soon after
+            // `app.started` (#543); a closed local port answers them.
+            .env("NODE_USE_ENV_PROXY", "1")
+            .env("HTTPS_PROXY", "http://127.0.0.1:9")
+            .env("HTTP_PROXY", "http://127.0.0.1:9")
             .env("VESTRA_TEST_REGISTRY", &file);
         for key in [
             "VESTRA_SHARED",
@@ -1335,8 +1356,12 @@ fn every_built_in_keeps_its_registry_through_park_replay_and_wake() {
         }
         // Running after its wake against running normally, both at quit.
         match at(&wakes, "quit", id) {
-            Some(end) => {
+            Some(mut end) => {
                 let label = "running after its wake (quit)";
+                let mut live = live.clone();
+                for registry in [&mut live, &mut end] {
+                    without_check_results(registry);
+                }
                 problems.extend(
                     registry_diff(&live, &end)
                         .into_iter()
@@ -1685,4 +1710,98 @@ fn source_events_wake_their_listeners_in_order() {
         !log.contains(&format!("{ENDED} heard source.ended 6 quit")),
         "{log}"
     );
+}
+
+const NOTICE: &str = "vestra.fixture-notice";
+
+/// A bar button's notice (SDK 1.11.8) set while the plugin ran stays while
+/// its process is stopped and after a restart of the player, where its
+/// recording is replayed without a process. An unknown notice, or one on a
+/// command without a button, is refused and changes nothing. Registered in
+/// wire form, so the test does not depend on the installed SDK's version.
+#[test]
+#[ignore = "needs Node 26 and libmpv: run with --include-ignored (ci:local)"]
+fn a_button_notice_stays_through_standby_and_a_restart() {
+    let root = root_with(|plugins| {
+        vec![package(
+            plugins,
+            NOTICE,
+            &["commands"],
+            format!(
+                "export default async function activate(plugin) {{\n\
+                 console.error(`{NOTICE} start`);\n\
+                 const add = (id, button) => plugin.wire.commands.register({{ id, declaration: {{\n\
+                 title: id, path: [\"Tools\", id], order: 0, group: \"domain\", radio: false,\n\
+                 bindings: [], focus: null, repeat: false, ...button }} }});\n\
+                 const open = add(\"open\", {{ button: {{ icon: \"store\", order: 5 }} }});\n\
+                 const plain = add(\"plain\", {{}});\n\
+                 await Promise.all([open.ready, plain.ready]);\n\
+                 await open.update({{ notice: \"content\" }});\n\
+                 const said = (command, notice) => command.update({{ notice }})\n\
+                 .then(() => \"taken\", (error) => `${{error.code}} ${{error.message}}`);\n\
+                 console.error(`{NOTICE} unknown: ${{await said(open, \"sparkle\")}}`);\n\
+                 console.error(`{NOTICE} plain: ${{await said(plain, \"content\")}}`);\n}}\n"
+            ),
+        )]
+    });
+    // The button and its notice at each probed moment of a run.
+    let probed = |name: &str| {
+        let file = root.path().join(format!("{name}.jsonl"));
+        let log = run(
+            root.path(),
+            5,
+            &[
+                ("VESTRA_IDLE_MS", "500"),
+                ("VESTRA_TEST_REGISTRY", file.to_str().unwrap()),
+            ],
+        );
+        let moments = std::fs::read_to_string(&file)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .map(|line| {
+                let commands = line["registry"]["commands"].as_array().unwrap();
+                let open = commands.iter().find(|c| c["id"] == "open").unwrap();
+                assert_eq!(open["button"]["order"], 5);
+                (
+                    line["moment"].as_str().unwrap().to_owned(),
+                    open["state"]["notice"].clone(),
+                )
+            })
+            .collect::<Vec<_>>();
+        (log, moments)
+    };
+    let (first, moments) = probed("first");
+    assert!(
+        first.contains(&format!(
+            "{NOTICE} unknown: invalid unknown button notice \"sparkle\""
+        )),
+        "{first}"
+    );
+    assert!(
+        first.contains(&format!("{NOTICE} plain: command "))
+            && first.contains("notice needs a button"),
+        "{first}"
+    );
+    let has = |moments: &[(String, serde_json::Value)], moment: &str| {
+        moments
+            .iter()
+            .any(|(m, notice)| m == moment && notice == "content")
+    };
+    assert!(has(&moments, "parked"), "{moments:?}: {first}");
+    let recorded = recordings(root.path());
+    let calls = recorded[0]["calls"].as_array().unwrap();
+    let open = calls
+        .iter()
+        .find(|call| call["params"]["id"] == "open")
+        .unwrap_or_else(|| panic!("{recorded:?}"));
+    assert_eq!(open["params"]["state"]["notice"], "content");
+
+    let (second, moments) = probed("second");
+    assert!(
+        !second.contains(&format!("{NOTICE} start")),
+        "no process: {second}"
+    );
+    assert!(has(&moments, "replayed"), "{moments:?}: {second}");
+    assert!(has(&moments, "quit"), "{moments:?}: {second}");
 }

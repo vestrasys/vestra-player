@@ -16,7 +16,7 @@ import { textOf, type Msg } from "../text.ts";
 export const directory = new URL("..", import.meta.url);
 
 // The automatic check stays out of the way unless a test shortens it.
-Object.assign(timing, { firstCheck: 1_000_000_000, tick: 1_000_000_000, interval: 86_400_000 });
+Object.assign(timing, { startDelay: 1_000_000_000 });
 
 export const pair = generateKeyPairSync("ed25519");
 export const other = generateKeyPairSync("ed25519");
@@ -295,6 +295,9 @@ export async function start(
   latest = { host, plugin: started.plugin };
   return { host, net, store, logs, plugin: started.plugin, stop: started.stop };
 }
+
+/** The player's start-up settled: what it sends after every start. */
+export const playerStarted = (host: TestHost) => host.emit("app.started", { version: host.app.version, previous: host.app.version });
 
 /** Wait until `check()` holds (the store's own network work is not awaited by settle). */
 export async function until(host: TestHost, check: () => boolean, what = "condition") {

@@ -25,7 +25,7 @@ export component UpdatesSettingsPage inherits Rectangle {
             color: Theme.text;
         }
         Check {
-            text: @tr("Check for player updates automatically (30 seconds after start, then at most once a day)");
+            text: @tr("Check for player updates automatically (after start, at most once a day)");
             checked <=> UpdatesPage.auto-check;
             toggled(on) => { UpdatesPage.toggle-auto(on); }
         }

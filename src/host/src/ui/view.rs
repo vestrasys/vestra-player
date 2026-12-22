@@ -1437,6 +1437,7 @@ export component W inherits Window {
                         checked: None,
                         busy: false,
                         reason: None,
+                        notice: None,
                     },
                     manifest: "m".into(),
                     sequence: 1,
@@ -1659,6 +1660,7 @@ export component W inherits Window {
                         checked: (title == "播放/暂停").then(|| paused.get()),
                         busy: false,
                         reason: None,
+                        notice: None,
                     },
                     manifest: "m".into(),
                     sequence: 1,
@@ -3612,6 +3614,7 @@ export component W inherits Window {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         let cells = vec![
             cell(Some(&item("ai", "ai")), None),
@@ -3711,6 +3714,7 @@ export component W inherits Window {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         let cells = ["a", "b", "c", "d", "e"]
             .map(|id| cell(Some(&item(id, "ai")), None))
@@ -3824,6 +3828,7 @@ export component W inherits Window {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         // The built-ins: AI (100) and Store (200).
         let cells = vec![
@@ -3931,6 +3936,7 @@ export component W inherits Window {
             checkable: false,
             checked: false,
             dimmed: false,
+            notice: None,
         };
         shell
             .set_global_property(
@@ -4026,6 +4032,7 @@ export component MenuWindow inherits Window {
                 checked: None,
                 busy: false,
                 reason: None,
+                notice: None,
             };
             let paths: &[&[&str]] = &[
                 &["Open File…"],
@@ -4624,6 +4631,7 @@ export component MenuWindow inherits Window {
             checked: None,
             busy: false,
             reason: None,
+            notice: None,
         };
         let mut index = 0;
         let mut add = |path: Vec<String>| {

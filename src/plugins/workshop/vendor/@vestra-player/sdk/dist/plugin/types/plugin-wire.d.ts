@@ -445,7 +445,8 @@ export interface WireCommandOptions {
 }
 /**
  * A command's state as the player takes it: `enabled`, `checked` (`null`:
- * no check mark), `busy` and `reason` (a text, or `null`).
+ * no check mark), `busy`, `reason` (a text, or `null`) and `notice` (what is
+ * new about its button).
  *
  * @remarks
  * Experimental: the wire protocol is not semver; this member changes with
@@ -473,6 +474,15 @@ export interface WireCommandState {
     readonly busy?: boolean;
     /** Why it is disabled: source text or a text value in wire form, or `null` (default). */
     readonly reason?: Json;
+    /**
+     * What is new about its bottom-bar button, as `CommandButton.notice`;
+     * `null` or omitted for nothing. The player refuses it on a command without
+     * a button.
+     *
+     * @player 0.11.19
+     * @since 1.11.8
+     */
+    readonly notice?: "content" | "button" | null;
 }
 /**
  * A command registered with {@link WireCommands.register}: its id, its

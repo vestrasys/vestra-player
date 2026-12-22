@@ -99,6 +99,16 @@ function button(id, value, inMenu) {
         throw fail(`button order must be an integer 0–${BAR_BUTTON_LIMITS.maxOrder}`);
     return { icon: iconJson(icon, fail, "button"), order };
 }
+/** `CommandButton.notice`, checked; `null` for nothing new. */
+function noticeJson(id, notice, hasButton) {
+    if (notice === null || notice === undefined)
+        return null;
+    if (notice !== "content" && notice !== "button")
+        throw failure("invalid", `command ${id}: unknown button notice ${JSON.stringify(notice)}: "content" or "button", or null for none`);
+    if (!hasButton)
+        throw failure("invalid", `command ${id}: notice needs a button: it marks the command's bottom-bar button`);
+    return notice;
+}
 /** An icon name of the player's set or an image, checked, in wire form. */
 function iconJson(icon, fail, what) {
     if (icon instanceof ImageHandle) {
@@ -126,6 +136,8 @@ class CommandHandle {
     #refused = false;
     #pump;
     #label;
+    /** Declared with a `button`: what a `notice` is about. */
+    #button;
     /** Where the plugin added it, for the player's log. */
     #where;
     /**
@@ -150,8 +162,10 @@ class CommandHandle {
             checked: options.checked ?? null,
             busy: options.busy ?? false,
             reason: options.reason ?? null,
+            notice: options.button?.notice ?? null,
         };
         const declaration = declare(options);
+        this.#button = declaration.button !== undefined;
         // The host requires a strictly increasing revision per update; the
         // registration itself is revision 1, so every later state follows it.
         const previous = runtime.removals.get(this.id);
@@ -213,11 +227,15 @@ class CommandHandle {
             if (problem)
                 throw failure("invalid", `command ${this.id}: ${problem}`);
         }
+        const busy = as("busy", () => value(spec.busy));
+        const notice = noticeJson(this.id, as("notice", () => value(spec.notice)), this.#button);
+        // Only while there is one: players before 0.11.19 refuse the field.
         const state = {
             enabled,
             checked,
-            busy: as("busy", () => value(spec.busy)),
+            busy,
             reason,
+            ...(notice === null ? {} : { notice }),
         };
         return Object.keys(when).length ? { state, when } : { state };
     }

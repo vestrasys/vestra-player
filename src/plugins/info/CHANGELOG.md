@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.20
+
+- A newer player version stays visible (#543): while one is known, a button of its own (icon `update`, order 0, the left end of the strip, drawn in blue: `notice: "button"`) is in the bottom bar. Its tooltip is "Vestra Player 0.6.3 is available", and once the installer is downloaded "Vestra Player 0.6.3 is downloaded: click to install". A click opens About Vestra Player with its Updates row; nothing downloads or installs by itself. A button needs a menu item, so Tools ▸ has the same text right before About while the button shows (command `info.newer`, order 879).
+- It follows the last release read, which is kept in `updates.json`: it is there right after a start, in standby, with the automatic check off and after a failed check, and it is gone after the player was updated, before the first check. A click after a failed check shows the known version in the Updates row again instead of the failure.
+- A downloaded installer is remembered (`installer` in `updates.json`), so after standby or a restart the Updates row still offers Run Installer while the file is there; its checksum is checked before it starts, as before. Only a file in the Downloads folder with the known release's file name (or that name numbered) is accepted; any other is forgotten.
+- **The automatic check really runs** (#543): its timers ended when the plugin went into standby (after 30 s without use), and from the second start on the plugin was not started at all, so nothing was checked until About was opened. Now the player wakes the plugin: at every start (`app.started`, once start-up has settled), and for a player left running at the next due time (a clock trigger the player keeps). When a check is due it runs 5 seconds later and holds the plugin running until the button has its result; not due, the plugin does nothing and goes back to standby. A check cut off by a quit counts as failed: the next one comes an hour later. The settings page's text no longer says "30 seconds".
+- The one-time message on the video is unchanged. New texts translated by machine (marked `x-machine`). Needs player 0.11.19 (SDK 1.11.8). Who must change: nobody.
+
 ## 0.1.19
 
 - About Vestra Player shows the author's copyright, `© 2026 Ziyang Song`, under the version (user ruling 2026-11-27), in the secondary text colour; Copy Info copies it as the third line. A name, not translated. Who must change: nobody.

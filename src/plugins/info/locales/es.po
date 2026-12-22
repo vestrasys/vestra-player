@@ -6,132 +6,132 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: about.ts:7
+#: about.ts:14
 #, x-machine
 msgid "{} (build {})"
 msgstr "{} (compilación {})"
 
-#: about.ts:33 about.ts:110 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:112 ui/about.slint:202
+#: about.ts:40 about.ts:117 properties.ts:221 properties.ts:310 properties.ts:311 ui/about.slint:114 ui/about.slint:206
 #, x-machine
 msgid "Unknown"
 msgstr "Desconocido"
 
-#: about.ts:35 ui/about.slint:195 ui/about.slint:241
+#: about.ts:42 ui/about.slint:199 ui/about.slint:246
 #, x-machine
 msgid "Plugin API"
 msgstr "API de complementos"
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 #, x-machine
 msgid "GPU"
 msgstr "GPU"
 
-#: about.ts:69 ui/about.slint:127
+#: about.ts:76 ui/about.slint:129
 #, x-machine
 msgid "Software"
 msgstr "Software"
 
-#: about.ts:70 ui/about.slint:130
+#: about.ts:77 ui/about.slint:132
 #, x-machine
 msgid "{} — {}"
 msgstr "{} — {}"
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 #, x-machine
 msgid "Version {} (build {})"
 msgstr "Versión {} (compilación {})"
 
-#: about.ts:101 ui/about.slint:237
+#: about.ts:108 ui/about.slint:241
 #, x-machine
 msgid "Version {}"
 msgstr "Versión {}"
 
-#: about.ts:102 about.ts:103 properties.ts:61
+#: about.ts:109 about.ts:110 properties.ts:61
 #, x-machine
 msgid "{}: {}"
 msgstr "{}: {}"
 
-#: about.ts:103 ui/about.slint:196 ui/about.slint:258
+#: about.ts:110 ui/about.slint:200 ui/about.slint:263
 #, x-machine
 msgid "Rendering"
 msgstr "Renderizado"
 
-#: about.ts:104 ui/about.slint:335
+#: about.ts:111 ui/about.slint:340
 #, x-machine
 msgid "Loaded plugins"
 msgstr "Complementos cargados"
 
-#: about.ts:105 ui/about.slint:346
+#: about.ts:112 ui/about.slint:351
 #, x-machine
 msgid "Unknown (cannot read the plugin list)"
 msgstr "Desconocido (no se puede leer la lista de complementos)"
 
-#: about.ts:108 ui/about.slint:116
+#: about.ts:115 ui/about.slint:118
 #, x-machine
 msgid "Built-in"
 msgstr "Integrado"
 
-#: about.ts:108 ui/about.slint:117
+#: about.ts:115 ui/about.slint:119
 #, x-machine
 msgid "Repository"
 msgstr "Repositorio"
 
-#: about.ts:108 ui/about.slint:118
+#: about.ts:115 ui/about.slint:120
 #, x-machine
 msgid "Link"
 msgstr "Enlace"
 
-#: about.ts:108 ui/about.slint:119
+#: about.ts:115 ui/about.slint:121
 #, x-machine
 msgid "Local file"
 msgstr "Archivo local"
 
-#: about.ts:108 ui/about.slint:120
+#: about.ts:115 ui/about.slint:122
 #, x-machine
 msgid "Workshop"
 msgstr "Taller"
 
-#: about.ts:108 ui/about.slint:121
+#: about.ts:115 ui/about.slint:123
 #, x-machine
 msgid "Installed"
 msgstr "Instalado"
 
-#: about.ts:108 ui/about.slint:122
+#: about.ts:115 ui/about.slint:124
 #, x-machine
 msgid "Development"
 msgstr "Desarrollo"
 
-#: about.ts:109 ui/about.slint:178
+#: about.ts:116 ui/about.slint:180
 #, x-machine
 msgid "Starting"
 msgstr "Iniciando"
 
-#: about.ts:109 ui/about.slint:179
+#: about.ts:116 ui/about.slint:181
 #, x-machine
 msgid "Running"
 msgstr "En ejecución"
 
-#: about.ts:109 ui/about.slint:180
+#: about.ts:116 ui/about.slint:182
 #, x-machine
 msgid "Disabled"
 msgstr "Desactivado"
 
-#: about.ts:109 ui/about.slint:181
+#: about.ts:116 ui/about.slint:183
 #, x-machine
 msgid "Failed"
 msgstr "Error"
 
-#: about.ts:109 ui/about.slint:182
+#: about.ts:116 ui/about.slint:184
 #, x-machine
 msgid "Stopped"
 msgstr "Detenido"
 
-#: about.ts:110
+#: about.ts:117
 #, x-machine
 msgid "{}  {}  {}  {}"
 msgstr "{}  {}  {}  {}"
 
-#: about.ts:168
+#: about.ts:177
 #, x-machine
 msgid "Version info copied"
 msgstr "Se copió la información de versión"
@@ -156,22 +156,22 @@ msgstr "No se puede leer la información del archivo: {}"
 msgid "ffprobe failed"
 msgstr "Error de ffprobe"
 
-#: dialog.ts:66 main.ts:59 main.ts:150 properties.ts:151
+#: dialog.ts:69 main.ts:59 main.ts:150 properties.ts:151
 #, x-machine
 msgid "No media open"
 msgstr "No hay ningún medio abierto"
 
-#: dialog.ts:68 properties.ts:152 properties.ts:322
+#: dialog.ts:71 properties.ts:152 properties.ts:322
 #, x-machine
 msgid "Reading…"
 msgstr "Leyendo…"
 
-#: dialog.ts:92
+#: dialog.ts:94
 #, x-machine
 msgid "File not found"
 msgstr "Archivo no encontrado"
 
-#: dialog.ts:99
+#: dialog.ts:101
 #, x-machine
 msgid "Cannot parse the ffprobe output"
 msgstr "No se puede analizar la salida de ffprobe"
@@ -311,42 +311,54 @@ msgstr "{} {}"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: main.ts:243 manifest.json
+#: main.ts:261 manifest.json
 #, x-machine
 msgid "Info"
 msgstr "Información"
 
-#: main.ts:243
+#: main.ts:261
 #, x-machine
 msgid "Help"
 msgstr "Ayuda"
 
-#: main.ts:247 manifest.json
+#: main.ts:266 manifest.json
 #, x-machine
 msgid "Playback Info"
 msgstr "Información de reproducción"
 
-#: main.ts:262
+#: main.ts:281
 #, x-machine
 msgid "Brief Info"
 msgstr "Información breve"
 
-#: main.ts:282
+#: main.ts:301
 #, x-machine
 msgid "Playback Properties…"
 msgstr "Propiedades de reproducción…"
 
-#: main.ts:293
+#: main.ts:312
 #, x-machine
 msgid "About Vestra Player…"
 msgstr "Acerca de Vestra Player…"
 
-#: main.ts:304
+#: main.ts:324
 #, x-machine
 msgid "Check for Updates…"
 msgstr "Buscar actualizaciones…"
 
-#: main.ts:313 ui/about.slint:197 ui/about.slint:279 ui/updates.slint:21
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window.
+#: main.ts:345
+#, x-machine
+msgid "Vestra Player {} is available…"
+msgstr "Vestra Player {} está disponible…"
+
+#. a menu item and a button's tooltip; {} is the version, e.g. 0.6.3. A click opens the About window, where Run Installer is.
+#: main.ts:347
+#, x-machine
+msgid "Vestra Player {} is downloaded: click to install…"
+msgstr "Vestra Player {} está descargado: haga clic para instalar…"
+
+#: main.ts:368 ui/about.slint:201 ui/about.slint:284 ui/updates.slint:21
 #, x-machine
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -685,7 +697,7 @@ msgstr "Codificador"
 msgid "Creation time"
 msgstr "Fecha de creación"
 
-#: properties.ts:247 properties.ts:275 ui/about.slint:205 ui/about.slint:335
+#: properties.ts:247 properties.ts:275 ui/about.slint:209 ui/about.slint:340
 #, x-machine
 msgid "Source"
 msgstr "Origen"
@@ -871,168 +883,168 @@ msgstr "Información de {}.txt"
 msgid "About Vestra Player"
 msgstr "Acerca de Vestra Player"
 
-#: ui/about.slint:134
+#: ui/about.slint:136
 #, x-machine
 msgid "no connection to GitHub"
 msgstr "sin conexión con GitHub"
 
-#: ui/about.slint:135
+#: ui/about.slint:137
 #, x-machine
 msgid "the server did not answer in time"
 msgstr "el servidor no respondió a tiempo"
 
-#: ui/about.slint:136
+#: ui/about.slint:138
 #, x-machine
 msgid "no data arrived for 30 seconds"
 msgstr "no llegaron datos durante 30 segundos"
 
-#: ui/about.slint:137
+#: ui/about.slint:139
 #, x-machine
 msgid "no release information was found (HTTP 404)"
 msgstr "no se encontró información de la versión (HTTP 404)"
 
-#: ui/about.slint:138
+#: ui/about.slint:140
 #, x-machine
 msgid "GitHub is limiting requests (HTTP {}); try again later"
 msgstr "GitHub está limitando las solicitudes (HTTP {}); inténtelo más tarde"
 
-#: ui/about.slint:139
+#: ui/about.slint:141
 #, x-machine
 msgid "the server answered HTTP {}"
 msgstr "el servidor respondió HTTP {}"
 
-#: ui/about.slint:140
+#: ui/about.slint:142
 #, x-machine
 msgid "the update information is not valid"
 msgstr "la información de actualización no es válida"
 
-#: ui/about.slint:141
+#: ui/about.slint:143
 #, x-machine
 msgid "the update information needs a newer player; see the release notes"
 msgstr "la información de actualización requiere un reproductor más reciente; consulte las notas de la versión"
 
-#: ui/about.slint:142
+#: ui/about.slint:144
 #, x-machine
 msgid "the file size does not match the release"
 msgstr "el tamaño del archivo no coincide con la versión"
 
-#: ui/about.slint:143
+#: ui/about.slint:145
 #, x-machine
 msgid "the file's checksum does not match the release"
 msgstr "la suma de comprobación del archivo no coincide con la versión"
 
-#: ui/about.slint:144
+#: ui/about.slint:146
 #, x-machine
 msgid "the Downloads folder cannot be written"
 msgstr "no se puede escribir en la carpeta Descargas"
 
-#: ui/about.slint:145
+#: ui/about.slint:147
 #, x-machine
 msgid "the installer could not be started"
 msgstr "no se pudo iniciar el instalador"
 
-#: ui/about.slint:153
+#: ui/about.slint:155
 #, x-machine
 msgid "Checking for updates…"
 msgstr "Buscando actualizaciones…"
 
-#: ui/about.slint:154
+#: ui/about.slint:156
 #, x-machine
 msgid "Vestra Player is up to date (latest version {})."
 msgstr "Vestra Player está actualizado (última versión {})."
 
-#: ui/about.slint:156
+#: ui/about.slint:158
 #, x-machine
 msgid "The latest version is {}."
 msgstr "La versión más reciente es {}."
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 #, x-machine
 msgid "Version {} is available (released {})."
 msgstr "La versión {} está disponible (publicada el {})."
 
-#: ui/about.slint:157
+#: ui/about.slint:159
 #, x-machine
 msgid "Version {} is available."
 msgstr "La versión {} está disponible."
 
 #. {0} is the version, {1} and {2} megabytes downloaded and in all.
-#: ui/about.slint:159
+#: ui/about.slint:161
 #, x-machine
 msgid "Downloading version {0}: {1} of {2} MB"
 msgstr "Descargando la versión {0}: {1} de {2} MB"
 
-#: ui/about.slint:160
+#: ui/about.slint:162
 #, x-machine
 msgid "Version {} is downloaded to {}. Run the installer to update."
 msgstr "La versión {} se descargó en {}. Ejecute el instalador para actualizar."
 
-#: ui/about.slint:161
+#: ui/about.slint:163
 #, x-machine
 msgid "Could not check for updates: {}."
 msgstr "No se pudieron buscar actualizaciones: {}."
 
-#: ui/about.slint:162
+#: ui/about.slint:164
 #, x-machine
 msgid "Could not download version {}: {}."
 msgstr "No se pudo descargar la versión {}: {}."
 
-#: ui/about.slint:163
+#: ui/about.slint:165
 #, x-machine
 msgid "Not checked yet."
 msgstr "Aún no se ha comprobado."
 
-#: ui/about.slint:166
+#: ui/about.slint:168
 #, x-machine
 msgid "Download"
 msgstr "Descargar"
 
-#: ui/about.slint:167
+#: ui/about.slint:169
 #, x-machine
 msgid "Open Release Page"
 msgstr "Abrir página de la versión"
 
-#: ui/about.slint:168
+#: ui/about.slint:170
 #, x-machine
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/about.slint:169
+#: ui/about.slint:171
 #, x-machine
 msgid "Run Installer"
 msgstr "Ejecutar instalador"
 
-#: ui/about.slint:170
+#: ui/about.slint:172
 #, x-machine
 msgid "Check Now"
 msgstr "Comprobar ahora"
 
-#: ui/about.slint:201 ui/about.slint:335
+#: ui/about.slint:205 ui/about.slint:340
 #, x-machine
 msgid "Version"
 msgstr "Versión"
 
-#: ui/about.slint:209 ui/about.slint:335
+#: ui/about.slint:213 ui/about.slint:340
 #, x-machine
 msgid "State"
 msgstr "Estado"
 
-#: ui/about.slint:321
+#: ui/about.slint:326
 #, x-machine
 msgid "Release Notes"
 msgstr "Notas de la versión"
 
-#: ui/about.slint:376 ui/properties.slint:116
+#: ui/about.slint:381 ui/properties.slint:118
 #, x-machine
 msgid "Copy failed"
 msgstr "Error al copiar"
 
-#: ui/about.slint:382
+#: ui/about.slint:387
 #, x-machine
 msgid "Copy Info"
 msgstr "Copiar información"
 
-#: ui/about.slint:383 ui/properties.slint:127
+#: ui/about.slint:388 ui/properties.slint:129
 #, x-machine
 msgid "Close"
 msgstr "Cerrar"
@@ -1060,43 +1072,43 @@ msgctxt "tab"
 msgid "System"
 msgstr "Sistema"
 
-#: ui/properties.slint:117
+#: ui/properties.slint:119
 #, x-machine
 msgid "Save failed: {}"
 msgstr "Error al guardar: {}"
 
-#: ui/properties.slint:124
+#: ui/properties.slint:126
 #, x-machine
 msgid "Refresh"
 msgstr "Actualizar"
 
-#: ui/properties.slint:125
+#: ui/properties.slint:127
 #, x-machine
 msgid "Copy"
 msgstr "Copiar"
 
-#: ui/properties.slint:126
+#: ui/properties.slint:128
 #, x-machine
 msgid "Save As…"
 msgstr "Guardar como…"
 
 #: ui/updates.slint:28
 #, x-machine
-msgid "Check for player updates automatically (30 seconds after start, then at most once a day)"
-msgstr "Buscar actualizaciones del reproductor automáticamente (30 segundos después de iniciar y luego como máximo una vez al día)"
+msgid "Check for player updates automatically (after start, at most once a day)"
+msgstr "Buscar actualizaciones del reproductor automáticamente (después de iniciar, como máximo una vez al día)"
 
 #: ui/updates.slint:33
 #, x-machine
 msgid "When a new version is out, a message shows once on the video and About Vestra Player… offers to download it. Nothing is installed without you: the installer is saved to your Downloads folder and you start it. When off, the player looks for updates only when you choose “Check for Updates…” in the menu."
 msgstr "Cuando sale una nueva versión, se muestra un mensaje una vez sobre el vídeo y «Acerca de Vestra Player…» ofrece descargarla. No se instala nada sin usted: el instalador se guarda en la carpeta Descargas y usted lo inicia. Si está desactivado, el reproductor solo busca actualizaciones cuando elige «Buscar actualizaciones…» en el menú."
 
-#: updates.ts:651
+#: updates.ts:758
 #, x-machine
 msgid "Vestra Player {} is available. Open About Vestra Player… to download it."
 msgstr "Vestra Player {} está disponible. Abra «Acerca de Vestra Player…» para descargarla."
 
 #. why "Check for Updates…" is greyed out: an installer is being downloaded.
-#: updates.ts:694
+#: updates.ts:796
 #, x-machine
 msgid "Downloading the update…"
 msgstr "Descargando la actualización…"

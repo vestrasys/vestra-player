@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.57
+
+- The vendored `@vestra-player/sdk` is 1.11.8 (was 1.11.7; `npm run vendor:sdk`): the AI knows `button.notice` and the icon `"update"`. Who must change: nobody.
+
 ## 2.2.56
 
 - The vendored `@types/node` is 26.6.11 (was 26.6.5; `npm run vendor:sdk`): the player's `src/` now pins `@types/node` ^26.6.11, so npm resolves the SDK's `@types/node` to that copy. Type declarations only; the AI's tools check plugins against the newer Node 26 types. Who must change: nobody.
