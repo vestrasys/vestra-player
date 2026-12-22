@@ -186,6 +186,7 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 - 12-22: YouTube sources are not needed; what matters is that a channel plays.
 - 12-22: avoid SDK changes; when one is unavoidable, tell the owner, who decides.
 - 12-22: VestraTube 0.5.8 (fresh session when YouTube refuses one) approved; ships alongside.
+- 12-22 (after trying Live TV): favourites get an entry in the category filter; the country filter must be searchable; the window title need not show the channel name.
 - 12-22 (side lane, update marks): store button gets a blue dot, the player update its own blue circle-arrow button; the owner approved the player change and a small SDK release for it. Player part ships with the next player release.
 - 12-01 (GPU Picture effects, done): colour, hue, sharpen and deband stay processing-chain nodes; under GPU rendering the host runs them as mpv render options during playback and as lavfi offline (snapshots, exports).
 
@@ -199,6 +200,7 @@ Project: Live TV store plugin and VestraTube 0.5.8 (loop, started 12-22). Design
 
 ### Log (newest first)
 
+- 12-22: Live TV: first review fix first (portal logins, global source cap), fixed, re-review merge (31cdc41); plugins PR #92 is a draft. Real window: BBC News froze at 11.56 s every time: its DASH source stops after three segments in the player (ffmpeg plays it; 6 of 8 other DASH hosts fine; 225 of 19 053 streams are DASH). Fix in the plugin only (HLS first, faster switch, no credit for a source that froze). Player follow-up, not started: why some live DASH manifests stop. Update marks: player f9439f91 and SDK 987e437 in review; store and info plugins being written (branch `button-notice-plugins`).
 - 12-22: Live TV in the installed 0.11.18 (offscreen, muted): 11 of 15 random channels played, 2 said that no source works, 1 failed to load, 1 had no picture after 17 s. Player defect found by reading the code: `Media::playback()` (source_resolvers.rs) drops the resolver's `title`, so the window title shows the address (Live TV, VestraTube); owner's ruling 12-22: not needed, the player stays as it is and the title shows the address. Offscreen screenshots work: `VESTRA_TEST_OFFSCREEN=1 --snapshot x.png --seconds n`, tab chosen in the profile's ui-state.json.
 - 12-22: side lane "update marks" started (https://github.com/vestrasys/vestra-player/issues/543): branch `button-notice` in the player (C:\vestra\wt-notice) and the SDK (C:\vestra\wt-sdk-notice); API maintainer first, then the store and info plugins. Mockup: C:\vestra\design\update-badges.
 - 12-22: VestraTube 0.5.8 in the installed 0.11.18, offscreen and muted: 6 of 6 opens after activation played, 2 of them after a refused session. Follow-ups, not started: a session answered with the bot check stays cached 30 min; a refusal by fallback clients alone drops a working session; the probe timeout shows the library's text.
