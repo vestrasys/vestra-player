@@ -26,8 +26,8 @@
     "@vestra-player/sdk": "^1.11.8"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "prettier": "^3.10.1",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.0"
   }
 }
